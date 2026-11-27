@@ -8,7 +8,7 @@ sources:
   - resource: /concepts/product-vision.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T17:00:00Z'
+  at: '2026-11-27T22:02:00Z'
 ---
 
 # Vision checklist
@@ -45,6 +45,7 @@ agent in `3d-house-renderer/` and by design reviews of the viewer
 
 - [ ] Smooth camera move/zoom into the room.
 - [ ] Camera-facing walls fade out; other rooms dim.
+- [ ] Tapping the open room again returns to the home view.
 - [ ] Furniture and devices of the room are shown in more detail and devices are tappable.
 - [ ] The room offers its own temperature, lighting and media controls (native UI).
 

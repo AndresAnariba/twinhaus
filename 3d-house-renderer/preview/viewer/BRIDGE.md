@@ -1,4 +1,4 @@
-# twinhaus viewer: JS bridge API (version 1.0)
+# twinhaus viewer: JS bridge API (version 1.1)
 
 The viewer is a self-contained web page (`viewer/index.html` + `viewer/viewer.js`, three.js
 bundled, no network access). The host app loads it in a WebView and talks to it through
@@ -33,6 +33,7 @@ Call these on `window.twinhaus` (for example with `evaluateJavascript`), after t
 | `setDeviceStates({ deviceId: state, ... })` | Same, for many devices at once (initial sync) |
 | `focusRoom(roomId)` | Smoothly move into the room: camera-facing walls fade, other rooms dim. `focusRoom(null)` returns to the home view |
 | `resetCamera()` | Return to the default isometric angle. Keeps the current room focus |
+| `setView({ azimuth, elevation })` | Look from another side (degrees). Either value may be omitted |
 | `setRotationEnabled(true \| false)` | Turn drag-to-rotate (around the vertical axis) on or off |
 | `setBackground(color \| "transparent")` | Change the background |
 | `setDaylight(level)` | `1` = the baked daylight (default), `0` = night. Lamps that are on stand out more the darker it is. The app can drive this from the sun or the time of day |
@@ -76,7 +77,7 @@ Every event is delivered on all transports that exist:
 |---|---|---|
 | `ready` | `onReady` | `{ bridgeVersion, rooms: [{ id, name, haArea }], devices: [{ id, entityId, type, roomId }] }` |
 | `deviceTapped` | `onDeviceTapped` | `{ deviceId, entityId, type, roomId }` |
-| `roomTapped` | `onRoomTapped` | `{ roomId }` |
+| `roomTapped` | `onRoomTapped` | `{ roomId, wasFocused }`. `wasFocused` is true when the tapped room was already open |
 | `backgroundTapped` | `onBackgroundTapped` | `{ focusedRoom }` |
 | `cameraChanged` | `onCameraChanged` | `{ azimuth, isDefault, focusedRoom }`. Use `isDefault` to show or hide the reset-camera button |
 | `error` | `onError` | `{ message }` |
@@ -85,10 +86,18 @@ Tap rules:
 
 - **Home view:** a tap selects the room under the finger (`roomTapped`). Devices are not tappable.
 - **Room view:** a tap on a device of that room emits `deviceTapped`. A tap on another room
-  emits `roomTapped`. A tap outside the house emits `backgroundTapped`.
+  emits `roomTapped` and moves there. A tap on the open room itself emits `roomTapped` with
+  `wasFocused: true` and returns to the home view. A tap outside the house emits `backgroundTapped`.
 - The viewer never changes device state on its own (except with `demo=1`). The app decides
   what a tap means, for example toggling a lamp, calls Home Assistant and reports the new
   state with `setDeviceState`.
+
+## Versions
+
+| Version | Change |
+|---|---|
+| 1.1 | `setView`. `roomTapped` carries `wasFocused`, and a tap on the open room returns to the home view |
+| 1.0 | First version |
 
 ## Rendering notes for other engines
 

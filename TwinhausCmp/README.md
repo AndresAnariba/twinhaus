@@ -3,7 +3,7 @@
 The twinhaus app: Kotlin Multiplatform with Compose Multiplatform, for Android and iOS.
 
 > **Status: first screen.** The app shows the 3D dollhouse of the home in a WebView: drag to
-> rotate, tap a room to move into it, "Reset view" to return. It does not talk to Home
+> rotate, tap a room to move into it, tap it again (or "Reset view") to return. It does not talk to Home
 > Assistant yet. The iOS side is written but has not been built or run yet.
 
 ## What it will be

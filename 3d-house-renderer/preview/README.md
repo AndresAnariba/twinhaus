@@ -27,4 +27,19 @@ node build_viewer.mjs --out <folder>
 node screenshot.mjs --artifacts <folder> [--shots shots.json] [--width 1280] [--height 960]
 ```
 
+A shots file is a JSON array. Every field except `name` is optional:
+
+```json
+[
+  { "name": "home" },
+  { "name": "room_a_evening", "focusRoom": "room_a", "daylight": 0.2, "states": { "lamp_a": { "on": true } } },
+  { "name": "home_from_north", "azimuth": 180, "elevation": 35 },
+  { "name": "floor_plan", "azimuth": 0, "elevation": 90 }
+]
+```
+
+`azimuth` and `elevation` (degrees) look at the house from another side; `elevation: 90` is a
+top view, which shows the floor plan undistorted. `python tools/check_square.py <screenshots>`
+measures in such images whether the rooms are right-angled.
+
 The viewer source here is public code. What it displays (your artifacts) is private.

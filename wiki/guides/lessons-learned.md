@@ -6,7 +6,7 @@ tags: [lessons, pitfalls, tooling]
 status: stable
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T17:00:00Z'
+  at: '2026-11-27T22:02:00Z'
 ---
 
 # Lessons learned
@@ -149,3 +149,35 @@ Found by the security review of the whole repo; context in the
   does not link or run there.
 - Windows batch files must keep CRLF line endings; with `* text=auto eol=lf` in
   `.gitattributes`, add `*.bat text eol=crlf`.
+
+## Right angles look skewed in an orthographic view that rotates
+
+- **What happened:** while rotating the house in the app, the rooms did not feel square.
+- **Why:** they are square. The camera is orthographic at about 35 degrees elevation, so a
+  90 degree corner is drawn anywhere between 60 and 120 degrees on screen, depending on the
+  rotation, and there is no perspective to tell the eye that this is depth. While dragging,
+  that drawn angle changes continuously, which reads as the room shearing.
+- **How to check instead of trusting the eye:**
+  - `3d-house-renderer/tools/check_square.py` finds the two wall directions in a screenshot
+    and undoes the projection. It works on desktop and phone screenshots and does not need
+    to know the rotation.
+  - A top view (`"elevation": 90` in a shots file) shows the floor plan undistorted, so the
+    scale can be compared in both directions against known room sizes.
+  - In the data: every wall segment of `house.json` should run along one of two perpendicular
+    directions.
+- **Pitfalls of measuring edges in a screenshot:**
+  - Gradient directions on raw pixels lock on to the pixel staircase (an edge at 30 degrees
+    reports 26.6 or 33.7). Blur first.
+  - The blur creates a dark frame at the image border that counts as the strongest edge.
+    Crop it away.
+  - When one wall direction is level on screen, the other coincides with the upright wall
+    edges. That rotation cannot measure the angle.
+  - Measuring a room wall to wall along one pixel row fails when the row passes through a
+    door opening. Pick rows and columns that end on walls.
+
+## Testing taps in a view that zooms
+
+- Tapping the same screen point twice is not tapping the same room twice: after the first tap
+  the camera has moved and another room is under that point.
+- Take the second point from a screenshot of the zoomed view, and compare the result with
+  the home screenshot by pixel difference instead of by eye.

@@ -7,7 +7,8 @@
 //   node screenshot.mjs --help
 //
 // Without --shots it takes the standard set: home view, every room, and every light switched on.
-// A shots file is a JSON array of { "name", "focusRoom"?, "daylight"?, "states"?: { deviceId: state } }.
+// A shots file is a JSON array of
+//   { "name", "focusRoom"?, "azimuth"?, "elevation"?, "daylight"?, "states"?: { deviceId: state } }.
 
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
@@ -81,6 +82,11 @@ try {
     await page.evaluate(async (current) => {
       const viewer = window.twinhaus;
       viewer.focusRoom(current.focusRoom ?? null, { animate: false });
+      if (current.azimuth !== undefined || current.elevation !== undefined) {
+        viewer.setView({ azimuth: current.azimuth, elevation: current.elevation }, { animate: false });
+      } else {
+        viewer.resetCamera({ animate: false });
+      }
       viewer.setDaylight(current.daylight ?? 1);
       if (current.states) viewer.setDeviceStates(current.states);
       await viewer.whenIdle();

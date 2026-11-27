@@ -1,3 +1,6 @@
 # Python dependencies of the renderer tools (outside Blender).
 # Install: python -m pip install -r 3d-house-renderer/requirements.txt
 jsonschema==4.17.3
+# Only for tools/check_square.py (screenshot analysis):
+numpy==2.2.6
+pillow==11.3.0

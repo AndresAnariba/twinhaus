@@ -350,6 +350,17 @@ function resetCamera({ animate = true } = {}) {
   emitCamera();
 }
 
+/** Look at the house from another side. Any of azimuth and elevation (degrees) may be given. */
+function setView(view, { animate = true } = {}) {
+  const next = {};
+  if (typeof view?.azimuth === "number") next.azimuth = view.azimuth;
+  if (typeof view?.elevation === "number") next.elevation = Math.min(90, Math.max(10, view.elevation));
+  state.camera.moveTo(next, animate ? undefined : 0);
+  updateTargets();
+  state.dirty = true;
+  emitCamera();
+}
+
 function setDeviceState(deviceId, partial) {
   const device = state.devices.get(deviceId);
   if (!device) {
@@ -384,6 +395,7 @@ const api = {
   setDeviceStates,
   focusRoom: (roomId, settings) => focusRoom(roomId, settings),
   resetCamera,
+  setView,
   setRotationEnabled(enabled) {
     state.rotationEnabled = Boolean(enabled);
   },
@@ -442,9 +454,10 @@ function handleTap(clientX, clientY) {
     emit("deviceTapped", { deviceId: device.id, entityId: device.entry.entityId, type: device.type, roomId: device.roomId });
     if (options.demo && device.type === "light") setDeviceState(device.id, { on: !device.isActive() });
   } else if (result.type === "room") {
-    if (result.roomId === state.focusedRoom) return;
-    emit("roomTapped", { roomId: result.roomId });
-    if (options.autoFocus) focusRoom(result.roomId);
+    // Tapping the room you are in takes you back out to the whole house.
+    const leaving = result.roomId === state.focusedRoom;
+    emit("roomTapped", { roomId: result.roomId, wasFocused: leaving });
+    if (options.autoFocus) focusRoom(leaving ? null : result.roomId);
   } else {
     emit("backgroundTapped", { focusedRoom: state.focusedRoom });
     if (options.demo) focusRoom(null);

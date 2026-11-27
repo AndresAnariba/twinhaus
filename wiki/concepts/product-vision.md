@@ -8,7 +8,7 @@ sources:
   - resource: /sources/planning-brief.md
 generated:
   by: human:owner
-  at: '2026-11-27T19:30:00Z'
+  at: '2026-11-27T22:02:00Z'
 ---
 
 # Product vision
@@ -43,6 +43,7 @@ Source: [planning brief](/sources/planning-brief.md). Related: [3D pipeline](/de
 
 - I want the lamps in the model, and **when a lamp is turned on it should look like the lamp is really on**: it casts light with shadows, in the color and intensity of the light bulb.
 - **A small animation when a speaker or a radiator is on.**
+- **Tapping the room that is open zooms all the way back out** to the whole house.
 
 ## Look of the model
 

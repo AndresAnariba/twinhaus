@@ -28,8 +28,8 @@ import org.jetbrains.compose.resources.MissingResourceException
 import twinhauscmp.shared.generated.resources.Res
 
 /**
- * The screen: the 3D dollhouse of the home. Drag to rotate, tap a room to move into it,
- * "Reset view" returns to the whole house.
+ * The screen: the 3D dollhouse of the home. Drag to rotate, tap a room to move into it, tap
+ * it again to move back out. "Reset view" returns to the whole house at the default angle.
  */
 @Composable
 fun App() {

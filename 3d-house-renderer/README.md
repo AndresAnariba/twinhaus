@@ -88,8 +88,9 @@ recognizable. No decoration.
 
 | Kind | Available now |
 |---|---|
-| Furniture types | `sofa` (option `chaise` for a corner sofa), `bed`, `dining_table`, `box` (generic block, also the fallback for unknown types) |
+| Furniture types | `sofa` (option `chaise` for a corner sofa), `armchair`, `bed`, `dining_table`, `coffee_table`, `desk`, `cabinet` (sideboards, dressers, wardrobes: doors, drawers, handles, legs), `kitchen_counter`, `shelf_open`, `bathtub`, `vanity`, `tv`, `laptop`, `plant` (styles `bush`, `monstera`, `cactus`, `fern`), `rug`, `box` (generic block, also the fallback for unknown types) |
 | Device models | `lamp_floor`, `radiator_panel`, `speaker_compact` (generic; real devices get their own models from photos) |
+| Surface patterns | Chosen by material name prefix: `floor_parquet` (mosaic), `floor_laminate` / `floor_oak` (planks), `floor_tile` (running bond), `floor_tilesq` (diagonal squares), `floor_stone`, `wall_wood_panel`, `wall_cork`, `wainscot_` |
 | Named materials | see `DEFAULT_PALETTE` in `renderer/twinhaus_blender/materials.py`; override per house with `render.palette` in `house.json` |
 
 ## The viewer

@@ -76,7 +76,10 @@ def _select_only(objects: list[bpy.types.Object]) -> None:
     bpy.context.view_layer.objects.active = objects[0]
 
 
-def unwrap_lightmap(objects: list[bpy.types.Object]) -> None:
+GROUND_UV_SCALE = 0.3  # the ground is large and only needs a blurry shadow: give it less atlas space
+
+
+def unwrap_lightmap(objects: list[bpy.types.Object], ground: bpy.types.Object | None = None) -> None:
     """Unwrap all static objects into one shared lightmap atlas (UV layer 'Lightmap')."""
     for obj in objects:
         layer = obj.data.uv_layers[UV_LIGHTMAP]
@@ -85,9 +88,39 @@ def unwrap_lightmap(objects: list[bpy.types.Object]) -> None:
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    if ground is not None:
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for loop in ground.data.uv_layers[UV_LIGHTMAP].data:
+            loop.uv = loop.uv * GROUND_UV_SCALE
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(margin=0.004, rotate=True)
     bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def ground_light(image: bpy.types.Image, ground: bpy.types.Object) -> list[float]:
+    """Baked light on the ground far from the house (at a corner of the plane), as linear RGB.
+
+    The viewer divides by it, so open ground takes exactly the background color and only the
+    shadow of the house remains visible.
+    """
+    mesh = ground.data
+    top = max(mesh.polygons, key=lambda polygon: polygon.normal.z)
+    layer = mesh.uv_layers[UV_LIGHTMAP].data
+    width, height = image.size
+    pixels = numpy.empty(width * height * 4, dtype=numpy.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(height, width, 4)
+    us = [layer[index].uv.x for index in top.loop_indices]
+    vs = [layer[index].uv.y for index in top.loop_indices]
+    inset_u, inset_v = (max(us) - min(us)) * 0.04, (max(vs) - min(vs)) * 0.04
+    x0, x1 = int((min(us) + inset_u) * width), int((max(us) - inset_u) * width)
+    y0, y1 = int((min(vs) + inset_v) * height), int((max(vs) - inset_v) * height)
+    region = pixels[y0:y1, x0:x1, :3].reshape(-1, 3)
+    # Most of the plane is open ground; the house and its shadow only darken part of it.
+    open_ground = numpy.percentile(region, 80, axis=0)
+    return [round(float(value), 4) for value in open_ground]
 
 
 def bake_lightmap(objects: list[bpy.types.Object], size: int) -> bpy.types.Image:

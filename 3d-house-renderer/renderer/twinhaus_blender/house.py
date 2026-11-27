@@ -6,13 +6,15 @@ import math
 
 import bpy
 
-from houselib.geometry import floor_node, floor_thickness, furniture_node, polygon_area, room_node, wall_segments
+from houselib.geometry import floor_node, floor_thickness, furniture_node, house_bounds, polygon_area, room_node, wall_segments
 from twinhaus_blender.decor import build_decor
 from twinhaus_blender.furniture import build_furniture
 from twinhaus_blender.materials import MaterialLibrary
 from twinhaus_blender.meshes import add_uv_layers, assign_material, mesh_from_prisms, new_empty, new_object
 
 GLASS_THICKNESS = 0.03
+GROUND_MARGIN = 3.5  # meters of ground around the house; must exceed the longest shadow
+GROUND_NODE = "ground"
 
 
 class HouseScene:
@@ -22,6 +24,7 @@ class HouseScene:
         self.root: bpy.types.Object | None = None
         self.static: list[bpy.types.Object] = []  # baked: walls, floors, furniture
         self.glass: list[bpy.types.Object] = []  # not baked, does not cast shadows
+        self.ground: bpy.types.Object | None = None  # catches the shadow of the house; baked
 
 
 def _tag(obj: bpy.types.Object, kind: str, **extra: str) -> None:
@@ -32,7 +35,8 @@ def _tag(obj: bpy.types.Object, kind: str, **extra: str) -> None:
 
 
 def build_house(house: dict) -> HouseScene:
-    materials = MaterialLibrary(house.get("render", {}).get("palette"))
+    render = house.get("render", {})
+    materials = MaterialLibrary(render.get("palette"), render.get("patternRotation"))
     scene = HouseScene()
     scene.root = new_empty("house")
     walls_root = new_empty("walls", scene.root)
@@ -104,13 +108,14 @@ def build_house(house: dict) -> HouseScene:
         scene.static.append(floor)
 
     for item in house.get("furniture", []):
-        mesh, material_name = build_furniture(item)
+        mesh, specs, main_material = build_furniture(item)
         obj = new_object(furniture_node(item["id"]), mesh)
         obj.parent = room_roots[item["roomId"]]
         obj.location = tuple(item["position"])
         obj.rotation_euler = (0.0, 0.0, math.radians(item.get("rotation", 0.0)))
         add_uv_layers(mesh)
-        assign_material(obj, materials.get(material_name, item.get("color")))
+        for spec in specs:
+            obj.data.materials.append(materials.resolve(spec, main_material, item.get("color")))
         _tag(obj, "furniture", roomId=item["roomId"], furnitureType=item["type"])
         scene.static.append(obj)
 
@@ -123,6 +128,20 @@ def build_house(house: dict) -> HouseScene:
         assign_material(obj, materials.get(item["material"]))
         _tag(obj, "decor", roomId=item["roomId"])
         scene.static.append(obj)
+
+    # Ground: a plane that only exists to receive the soft shadow of the house.
+    (x0, y0, z0), (x1, y1, _z1) = house_bounds(house, segments)
+    outline = [(x0 - GROUND_MARGIN, y0 - GROUND_MARGIN), (x1 + GROUND_MARGIN, y0 - GROUND_MARGIN), (x1 + GROUND_MARGIN, y1 + GROUND_MARGIN), (x0 - GROUND_MARGIN, y1 + GROUND_MARGIN)]
+    ground_mesh = bpy.data.meshes.new(GROUND_NODE)  # one flat face: side faces would show as a dark edge
+    ground_mesh.from_pydata([(x, y, z0 - 0.004) for x, y in outline], [], [[0, 1, 2, 3]])
+    ground_mesh.update()
+    ground = new_object(GROUND_NODE, ground_mesh)
+    ground.parent = scene.root
+    add_uv_layers(ground_mesh)
+    assign_material(ground, materials.get("ground"))
+    _tag(ground, "ground")
+    scene.static.append(ground)
+    scene.ground = ground
 
     bpy.context.view_layer.update()
     return scene

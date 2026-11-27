@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import bpy
 
+from twinhaus_blender.textures import apply_pattern
+
 # sRGB hex colors. house.json render.palette can override any entry.
 DEFAULT_PALETTE = {
     "wall_white": "#f3f0ea",
@@ -23,18 +25,23 @@ DEFAULT_PALETTE = {
     "white_matte": "#f4f2ee",
     "metal_dark": "#2e2d2c",
     "metal_brushed": "#b8b6b1",
+    "brass": "#b8975a",
     "glass": "#cfe3ea",
+    "ground": "#f4f1ec",
+    "plant_green": "#4f7a4a",
+    "terracotta": "#b6714d",
     "shade_fabric": "#f1ebe0",
 }
 
 ROUGHNESS = {
     "metal_dark": 0.45,
     "metal_brushed": 0.35,
+    "brass": 0.35,
     "glass": 0.05,
     "floor_tile_light": 0.5,
     "floor_tile_grey": 0.5,
 }
-METALLIC = {"metal_dark": 0.6, "metal_brushed": 0.9}
+METALLIC = {"metal_dark": 0.6, "metal_brushed": 0.9, "brass": 0.9}
 DEFAULT_ROUGHNESS = 0.82
 
 
@@ -50,8 +57,9 @@ def hex_to_linear(color: str) -> tuple[float, float, float]:
 class MaterialLibrary:
     """Creates each named material once and hands it out."""
 
-    def __init__(self, overrides: dict[str, str] | None = None) -> None:
+    def __init__(self, overrides: dict[str, str] | None = None, pattern_rotation: dict[str, float] | None = None) -> None:
         self.palette = {**DEFAULT_PALETTE, **(overrides or {})}
+        self.pattern_rotation = pattern_rotation or {}
         self._cache: dict[str, bpy.types.Material] = {}
 
     def get(self, name: str, color: str | None = None) -> bpy.types.Material:
@@ -64,6 +72,17 @@ class MaterialLibrary:
             self._cache[key] = self._create(key, name, hex_color)
         return self._cache[key]
 
+    def resolve(self, spec: str, main_material: str, main_color: str | None) -> bpy.types.Material:
+        """Material for a furniture part: "main", a palette name, "#rrggbb", or "name:#rrggbb"."""
+        if spec == "main":
+            return self.get(main_material, main_color)
+        if spec.startswith("#"):
+            return self.get("white_matte", spec)
+        if ":" in spec:
+            name, color = spec.split(":", 1)
+            return self.get(name, color)
+        return self.get(spec)
+
     def _create(self, key: str, base_name: str, hex_color: str) -> bpy.types.Material:
         material = bpy.data.materials.new(key)
         material.use_nodes = True
@@ -72,6 +91,8 @@ class MaterialLibrary:
         bsdf.inputs["Base Color"].default_value = (red, green, blue, 1.0)
         bsdf.inputs["Roughness"].default_value = ROUGHNESS.get(base_name, DEFAULT_ROUGHNESS)
         bsdf.inputs["Metallic"].default_value = METALLIC.get(base_name, 0.0)
+        value = hex_color.lstrip("#")
+        apply_pattern(material, base_name, tuple(int(value[i : i + 2], 16) / 255.0 for i in (0, 2, 4)), self.pattern_rotation.get(base_name))
         if base_name == "glass":
             bsdf.inputs["Alpha"].default_value = 0.28
             material.surface_render_method = "BLENDED"

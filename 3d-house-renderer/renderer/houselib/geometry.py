@@ -95,6 +95,7 @@ class Piece:
     z1: float
     left: str = ""  # material of the face on the +normal side of the wall
     right: str = ""  # material of the face on the -normal side
+    plain: bool = False  # True for window frames: keeps the wall's own material on all faces
 
 
 @dataclass
@@ -153,6 +154,18 @@ def _wall_height(house: dict, wall: dict) -> float:
 
 
 # --- walls --------------------------------------------------------------------
+
+FRAME_WIDTH = 0.05  # visible width of a window frame profile
+FRAME_DEPTH = 0.45  # share of the wall thickness the frame occupies, centered
+
+
+def _segment_cut(wall: dict, index: int, default: float) -> float:
+    """Cut height of one wall segment: segmentCutHeights > wall cutHeight > render.wallCutHeight."""
+    per_segment = wall.get("segmentCutHeights", {})
+    if str(index) in per_segment:
+        return float(per_segment[str(index)])
+    return float(wall.get("cutHeight", default))
+
 
 def _raw_segments(house: dict) -> list[tuple[dict, int, Point, Point]]:
     result = []
@@ -215,6 +228,7 @@ def wall_segments(house: dict) -> list[WallSegment]:
         normals = [_left(d) for d in directions]
 
         for index in range(count):
+            top = min(_wall_height(house, wall), _segment_cut(wall, index, cut))
             a, b = points[index], points[(index + 1) % len(points)]
             direction, normal = directions[index], normals[index]
             trim_start = 0.0
@@ -285,6 +299,26 @@ def wall_segments(house: dict) -> list[WallSegment]:
                 add_piece(e0, e1, head, top)
                 kind = opening["type"]
                 center = _add(a, _mul(direction, (s0 + s1) / 2))
+                if kind in ("window", "glass_door"):
+                    glass_bottom = sill if kind == "window" else THRESHOLD_RISE
+                    glass_top = min(head, top)
+                    recess = _mul(normal, half * FRAME_DEPTH)
+
+                    def bar(sa: float, sb: float, z0: float, z1: float, a=a, direction=direction, recess=recess, segment=segment) -> None:
+                        if z1 - z0 < EPS or sb - sa < EPS:
+                            return
+                        ca, cb = _add(a, _mul(direction, sa)), _add(a, _mul(direction, sb))
+                        segment.pieces.append(Piece([_sub(ca, recess), _sub(cb, recess), _add(cb, recess), _add(ca, recess)], z0, z1, plain=True))
+
+                    if glass_top - glass_bottom > FRAME_WIDTH * 2:
+                        bar(s0, s0 + FRAME_WIDTH, glass_bottom, glass_top)
+                        bar(s1 - FRAME_WIDTH, s1, glass_bottom, glass_top)
+                        bar(s0 + FRAME_WIDTH, s1 - FRAME_WIDTH, glass_bottom, glass_bottom + FRAME_WIDTH)
+                        if head <= top + EPS:
+                            bar(s0 + FRAME_WIDTH, s1 - FRAME_WIDTH, glass_top - FRAME_WIDTH, glass_top)
+                        if s1 - s0 > 1.3:
+                            middle = (s0 + s1) / 2
+                            bar(middle - FRAME_WIDTH / 2, middle + FRAME_WIDTH / 2, glass_bottom + FRAME_WIDTH, glass_top - (FRAME_WIDTH if head <= top + EPS else 0.0))
 
                 def resolved(node: str, z0: float, z1: float, kind=kind, center=center, opening=opening) -> ResolvedOpening:
                     return ResolvedOpening(id=opening["id"], type=kind, node=node, center=center, direction=direction,
@@ -364,6 +398,9 @@ def _apply_finishes(house: dict, wall: dict, segment: WallSegment) -> None:
     cuts = sorted({up_to for up_to, _ in [*left, *right] if up_to != math.inf})
     result: list[Piece] = []
     for piece in segment.pieces:
+        if piece.plain:
+            result.append(piece)
+            continue
         levels = [piece.z0, *[cut for cut in cuts if piece.z0 + EPS < cut < piece.z1 - EPS], piece.z1]
         for z0, z1 in zip(levels, levels[1:]):
             middle = (max(z0, 0.0) + z1) / 2

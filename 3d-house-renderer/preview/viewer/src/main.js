@@ -1,7 +1,7 @@
 // twinhaus viewer: isometric dollhouse with home view, room view, device state and taps.
 // Behaviour spec: wiki/concepts/product-vision.md. Bridge API: viewer/BRIDGE.md.
 
-import { Color, LinearFilter, MeshBasicMaterial, PCFSoftShadowMap, PMREMGenerator, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
+import { Color, LinearFilter, MeshBasicMaterial, MultiplyBlending, PCFSoftShadowMap, PMREMGenerator, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -15,6 +15,9 @@ const ROTATE_DEG_PER_PX = 0.35;
 const DIM_AMOUNT = 0.4; // how much other rooms darken in room view
 const FADED_WALL_OPACITY = 0.1;
 const FACING_THRESHOLD = 0.2;
+const GROUND_LIGHTMAP_FACTOR = Math.PI; // three.js applies 1/PI to lightmaps, also on MeshBasicMaterial
+const GROUND_OPEN_MARGIN = 1.04; // open ground lands slightly above 1 and is clamped, hiding bake noise
+const TALL_WALL = 1.6; // walls above this height fade in the home view when they face the camera
 const EASE_PER_SECOND = 7;
 const HOME_MARGIN = 0.35; // meters of air around the house in the home view
 const ROOM_MARGIN = 0.55;
@@ -47,6 +50,10 @@ const state = {
   partByMesh: new Map(),
   devices: new Map(),
   focusedRoom: null,
+  ground: null,
+  background: null,
+  houseCenter: null,
+  wallRooms: new Map(), // wall node name -> centers of the rooms it borders
   daylight: 1,
   rotationEnabled: options.rotation,
   dirty: true,
@@ -55,12 +62,25 @@ const state = {
 };
 
 function setBackground(value) {
-  if (!value || value === "transparent") {
-    renderer.setClearColor(0x000000, 0);
+  state.background = !value || value === "transparent" ? null : new Color(value);
+  if (state.background) {
+    renderer.setClearColor(state.background, 1);
   } else {
-    renderer.setClearColor(new Color(value), 1);
+    renderer.setClearColor(0x000000, 0);
   }
+  updateGround();
   state.dirty = true;
+}
+
+/** The ground only shows the shadow of the house. Without a background color there is nothing to darken. */
+function updateGround() {
+  const ground = state.ground;
+  const light = state.manifest?.house?.ground?.light;
+  if (!ground || !light) return;
+  ground.node.visible = Boolean(state.background) && Boolean(ground.material.lightMap);
+  ground.material.color.setRGB(GROUND_OPEN_MARGIN / light[0], GROUND_OPEN_MARGIN / light[1], GROUND_OPEN_MARGIN / light[2]);
+  const part = state.partByMesh.get(ground.node);
+  if (part) part.baseColor.copy(ground.material.color);
 }
 
 function resize() {
@@ -108,8 +128,20 @@ async function setupHouse(manifest, baseUrl, loader) {
     const owner = !node.userData.twinhaus_kind && parentKind && parentKind !== "room" ? node.parent : node;
     const kind = owner.userData.twinhaus_kind || "static";
     let material = node.material.clone();
+    if (material.map) material.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); // keeps floor patterns crisp at a flat angle
     if (kind === "window") {
       material = new MeshBasicMaterial({ color: material.color, transparent: true, opacity: material.opacity, depthWrite: false });
+    } else if (kind === "ground") {
+      // Shadow catcher: multiplies what is behind it by (baked light / light on open ground),
+      // clamped at 1. Open ground therefore keeps the background exactly; only shadow darkens it.
+      material = new MeshBasicMaterial({ color: 0xffffff, blending: MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false });
+      if (lightMap && manifest.house.ground) {
+        material.lightMap = lightMap;
+        material.lightMapIntensity = manifest.house.lightmap.intensity * GROUND_LIGHTMAP_FACTOR;
+      } else {
+        node.visible = false;
+      }
+      state.ground = { material, node };
     } else if (lightMap) {
       material.lightMap = lightMap;
       // three.js treats the lightmap as irradiance and applies the Lambert 1/PI itself.
@@ -119,8 +151,8 @@ async function setupHouse(manifest, baseUrl, loader) {
       material.emissiveIntensity = 0.75; // unlit fallback for --no-bake builds
     }
     node.material = material;
-    node.castShadow = kind !== "window";
-    node.receiveShadow = kind !== "window";
+    node.castShadow = kind !== "window" && kind !== "ground";
+    node.receiveShadow = kind !== "window" && kind !== "ground";
     const part = {
       mesh: node,
       kind,
@@ -144,10 +176,18 @@ async function setupHouse(manifest, baseUrl, loader) {
   for (const part of state.parts) {
     part.mesh.geometry.computeBoundingBox();
     part.center = part.mesh.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(part.mesh.matrixWorld);
+    part.top = part.mesh.geometry.boundingBox.max.clone().applyMatrix4(part.mesh.matrixWorld).y;
   }
+  const bounds = manifest.house.bounds;
+  state.houseCenter = new Vector3((bounds.min[0] + bounds.max[0]) / 2, 0, (bounds.min[2] + bounds.max[2]) / 2);
+  updateGround();
   for (const entry of manifest.rooms) {
     const target = new Vector3().fromArray(entry.camera.target);
     state.rooms.set(entry.id, { entry, centroid: target, walls: new Set(entry.walls) });
+    for (const wall of entry.walls) {
+      if (!state.wallRooms.has(wall)) state.wallRooms.set(wall, []);
+      state.wallRooms.get(wall).push(target);
+    }
   }
 }
 
@@ -180,7 +220,18 @@ function updateTargets() {
   for (const part of state.parts) {
     part.dimTarget = 0;
     part.fadeTarget = 1;
-    if (!focused) continue;
+    if (part.kind === "ground") continue;
+    if (!focused) {
+      // Home view: a full-height wall between the camera and the house would hide the rooms
+      // (only happens after rotating away from the default corner).
+      const inside = state.wallRooms.get(part.name);
+      if ((part.kind === "wall" || part.kind === "window") && part.top > TALL_WALL && inside?.length === 1) {
+        // An outer wall hides its room when the camera looks at it from outside.
+        offset.set(part.center.x - inside[0].x, part.center.z - inside[0].z);
+        if (offset.lengthSq() > 1e-6 && offset.normalize().dot(flat) > FACING_THRESHOLD) part.fadeTarget = FADED_WALL_OPACITY;
+      }
+      continue;
+    }
     const isBoundary = part.kind === "wall" || part.kind === "window" || part.kind === "threshold";
     if (isBoundary) {
       const borders = focused.walls.has(part.name);

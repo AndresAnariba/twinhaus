@@ -61,6 +61,8 @@ and an optional `note`. Values with low confidence are questions for the owner, 
 | `wall_<wallId>_<segment>` | One wall segment, with its openings cut out |
 | `window_<openingId>` | The glass of a window |
 | `threshold_<openingId>` | The floor strip under a door or passage |
+| `decor_<id>` | A painted wall shape |
+| `ground` | A plane under the house that carries its shadow (see `house.ground` in the manifest) |
 
 Each mesh node also has glTF `extras`: `twinhaus_kind` (`wall`, `floor`, `furniture`,
 `window`, `threshold`, `room`) and where it applies `roomId`.

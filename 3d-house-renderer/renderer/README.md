@@ -9,9 +9,11 @@ You do not open Blender yourself; `python tools/build.py` (in `3d-house-renderer
 | `build_devices.py` | Blender entry script: exports one `.glb` per device model |
 | `houselib/` | Pure Python, no Blender: wall, opening and room geometry, node names. Shared with the tools so the manifest and the model always agree |
 | `twinhaus_blender/house.py` | Walls, floors, windows, thresholds, furniture placement |
-| `twinhaus_blender/furniture.py` | Furniture builders (`sofa`, `bed`, `dining_table`, `box`) |
+| `twinhaus_blender/furniture.py` | Furniture builders (seating, tables, cabinets, kitchen, bathroom); each part can have its own material |
 | `twinhaus_blender/devices/` | Device model builders (`lamp_floor`, `radiator_panel`, `speaker_compact`) and their conventions |
 | `twinhaus_blender/materials.py` | Named materials and the default palette |
+| `twinhaus_blender/textures.py` | Procedural surface patterns (parquet, planks, tiles, wood panels, cork, wainscot) |
+| `twinhaus_blender/decor.py` | Painted wall shapes such as a scalloped band |
 | `twinhaus_blender/lighting.py` | Daylight setup, lightmap unwrap and bake, preview render |
 | `twinhaus_blender/meshes.py`, `export.py` | Mesh helpers and glTF export |
 

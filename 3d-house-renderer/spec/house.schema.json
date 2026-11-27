@@ -44,6 +44,11 @@
             "elevation": { "type": "number", "minimum": 10, "maximum": 80 }
           }
         },
+        "patternRotation": {
+          "type": "object",
+          "description": "Direction of a surface pattern per material name, in degrees. For example floor boards: 0 = boards run north-south, 90 = east-west.",
+          "additionalProperties": { "type": "number" }
+        },
         "exteriorWallMaterial": { "type": "string", "description": "Finish of wall faces that look outside." },
         "palette": {
           "type": "object",
@@ -121,6 +126,8 @@
         "thickness": { "type": "number", "exclusiveMinimum": 0 },
         "height": { "type": "number", "exclusiveMinimum": 0, "description": "Real wall height. The build cuts it at render.wallCutHeight." },
         "kind": { "enum": ["exterior", "interior"], "default": "interior" },
+        "cutHeight": { "type": "number", "exclusiveMinimum": 0, "description": "Cut height of this wall, instead of render.wallCutHeight. Use the full height for walls at the back of the default view and a low value for walls in front." },
+        "segmentCutHeights": { "type": "object", "description": "Cut height per segment index (as a string key), overriding cutHeight.", "additionalProperties": { "type": "number", "exclusiveMinimum": 0 } },
         "material": { "type": "string", "description": "Named material, e.g. wall_white." },
         "provenance": { "$ref": "#/definitions/provenance" }
       }

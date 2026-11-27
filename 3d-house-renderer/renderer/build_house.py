@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from houselib.geometry import house_bounds  # noqa: E402
 from twinhaus_blender.export import export_glb, reset_scene, script_args  # noqa: E402
 from twinhaus_blender.house import build_house  # noqa: E402
-from twinhaus_blender.lighting import bake_lightmap, render_preview, save_lightmap, setup_cycles, setup_daylight, unwrap_lightmap  # noqa: E402
+from twinhaus_blender.lighting import bake_lightmap, ground_light, render_preview, save_lightmap, setup_cycles, setup_daylight, unwrap_lightmap  # noqa: E402
 
 
 def main() -> None:
@@ -47,7 +47,7 @@ def main() -> None:
     print(f"[twinhaus] built {len(scene.static)} static object(s), {len(scene.glass)} window(s)")
 
     report: dict = {"nodes": sorted(obj.name for obj in [*scene.static, *scene.glass]), "lightmap": None}
-    unwrap_lightmap(scene.static)
+    unwrap_lightmap(scene.static, scene.ground)
 
     if not args.no_bake:
         for glass in scene.glass:
@@ -55,6 +55,8 @@ def main() -> None:
         image = bake_lightmap(scene.static, args.lightmap_size)
         intensity = save_lightmap(image, str(args.out_dir / "house_lightmap.png"))
         report["lightmap"] = {"file": "house_lightmap.png", "texCoord": 1, "intensity": intensity}
+        if scene.ground is not None:
+            report["ground"] = {"node": scene.ground.name, "light": ground_light(image, scene.ground)}
         for glass in scene.glass:
             glass.hide_render = False
         print(f"[twinhaus] baked lightmap {args.lightmap_size}px, intensity {intensity}")

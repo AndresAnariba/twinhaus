@@ -51,3 +51,9 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 ## [2026-11-27] ingest | Renderer: wall finishes, decor, glazed doors, camera corner, more furniture
 - Updated /concepts/renderer-architecture.md and /guides/lessons-learned.md
 - First real house traced and built; details are in the private wiki
+
+## [2026-11-27] ingest | Renderer: surface patterns and detailed furniture
+- Updated /concepts/renderer-architecture.md
+
+## [2026-11-27] ingest | Renderer: per-segment wall heights, window frames, ground shadow, rugs and plants
+- Updated /concepts/renderer-architecture.md

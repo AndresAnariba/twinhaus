@@ -97,5 +97,7 @@ The viewer is one way to show the artifacts. `house.glb`, the device models and
 - The house lightmap is a separate sRGB PNG (`manifest.house.lightmap`) that uses the UV set
   `texCoord` (TEXCOORD_1). It stores lighting without surface color: multiply the decoded
   linear texel by `intensity` and by the material's base color.
+- `manifest.house.ground` names a plane that only carries the shadow of the house: multiply
+  the background by `lightmap / light` (clamped at 1) instead of drawing it as a surface.
 - Device models are regular PBR glTF. The glowing part of a light is the node named in
   `emitter.node`.

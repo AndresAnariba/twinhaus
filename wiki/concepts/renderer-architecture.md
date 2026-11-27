@@ -48,6 +48,14 @@ tools, so the manifest and the model cannot disagree about names or positions.
   (`wallFinish`, with `wallOverrides` for accent walls). A finish is a material or height
   bands (a wainscot). Painted shapes such as a scalloped band are thin `decor` panels.
 - Opening types: `door`, `passage`, `window`, and `glass_door` for glazed terrace doors.
+  Windows and glazed doors get a frame.
+- **Cut height per wall segment:** walls at the back of the default view stand at full height,
+  walls in front are cut low, interior walls in between. This is what makes the model read
+  as rooms you look into rather than boxes in a tray. The viewer fades a tall outer wall when
+  the camera is rotated to its outside.
+- **Ground shadow:** a single-face plane under the house is baked with everything else. The
+  viewer multiplies the background by (baked light / light on open ground), clamped at 1, so
+  open ground equals the background exactly and only the shadow shows.
 - The default camera corner is per house (`render.camera`), chosen so the characteristic
   walls are visible.
 
@@ -91,7 +99,9 @@ which keeps the still open [display layer decision](/decisions/0005-3d-display-l
   shadow-casting lamps is a guess that needs measuring on a real phone.
 - Warm color temperatures look more orange than a real warm-white bulb; the Kelvin to color
   conversion needs tuning against the real lamps.
-- Floors and furniture use flat colors. Wood grain and other textures are a later refinement.
+- Surfaces get procedural patterns by material name (parquet, planks, tiles, wood panels,
+  cork, wainscot), tinted with the palette color and embedded in `house.glb`. Furniture is
+  built from parts with their own materials (fronts, handles, legs, worktops).
 - Decor panels do not yet fade together with the wall they are painted on.
 
 ## Open questions for the owner

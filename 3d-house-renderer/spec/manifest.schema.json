@@ -20,6 +20,16 @@
         "model": { "type": "string", "description": "Path to house.glb. Nodes: room_<roomId>, floor_<roomId>, furniture_<id>, wall_<wallId>_<segment>, window_<openingId>, threshold_<openingId>." },
         "bounds": { "$ref": "#/definitions/bounds" },
         "wallCutHeight": { "type": "number" },
+        "ground": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["node", "light"],
+          "description": "A plane under the house that carries its baked shadow. Draw it in the background color multiplied by lightmap / light, so open ground matches the background exactly.",
+          "properties": {
+            "node": { "type": "string" },
+            "light": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "description": "Baked light on open ground, linear RGB, in the same units as lightmap texel * intensity." }
+          }
+        },
         "lightmap": {
           "type": "object",
           "additionalProperties": false,

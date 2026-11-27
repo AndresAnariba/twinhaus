@@ -74,6 +74,8 @@ def build_manifest(house: dict, report: dict) -> dict:
     if report.get("lightmap"):
         lightmap = report["lightmap"]
         house_entry["lightmap"] = {"texture": f"models/{lightmap['file']}", "texCoord": lightmap["texCoord"], "intensity": lightmap["intensity"]}
+    if report.get("ground"):
+        house_entry["ground"] = report["ground"]
 
     return {
         "schemaVersion": SCHEMA_VERSION,

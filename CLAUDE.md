@@ -6,7 +6,7 @@ through Home Assistant.
 
 This file is loaded in every folder of the repo (Claude Code loads `CLAUDE.md`
 from the working directory and every directory above it). Folder-specific rules
-are in `wiki/CLAUDE.md`, `3d-house-renderer/CLAUDE.md` and `cmp-app/CLAUDE.md`.
+are in `wiki/CLAUDE.md`, `3d-house-renderer/CLAUDE.md` and `TwinhausCmp/CLAUDE.md`.
 
 **North star:** [wiki/concepts/product-vision.md](wiki/concepts/product-vision.md).
 Every design, modelling and QA decision is checked against it.
@@ -18,7 +18,7 @@ Every design, modelling and QA decision is checked against it.
 | `tools/` | Shared Python scripts (doctor, secret check, wiki helpers) |
 | `wiki/` | LLM-maintained knowledge base (decisions, concepts, guides) |
 | `3d-house-renderer/` | Builds the 3D assets from references into `artifacts/` |
-| `cmp-app/` | The Compose Multiplatform app (set up by the owner later) |
+| `TwinhausCmp/` | The Compose Multiplatform app (set up by the owner later) |
 
 ## Rule 1: Open source and privacy (highest priority)
 

@@ -60,7 +60,7 @@ Enable **Settings → Code security → Secret scanning → Push protection** on
 ### The Claude Code hook
 
 Claude Code reads project settings only from the folder it is launched in, so the
-root and each subfolder (`wiki/`, `3d-house-renderer/`, `cmp-app/`) carry the same
+root and each subfolder (`wiki/`, `3d-house-renderer/`, `TwinhausCmp/`) carry the same
 small `.claude/settings.json` and a thin `guard_git.py` wrapper that forwards to the
 shared `tools/claude_git_guard.py`. The guard:
 

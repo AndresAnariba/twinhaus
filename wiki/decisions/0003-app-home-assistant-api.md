@@ -48,4 +48,4 @@ That needs both commands and a push channel for state changes.
   ([security decision](/decisions/0006-security-and-privacy.md)).
 - A leaked long-lived token gives full access until revoked. It must be revocable from the
   Home Assistant profile and must never be logged.
-- The app architecture itself is not decided here; the owner sets it up later in `cmp-app/`.
+- The app architecture itself is not decided here; the owner sets it up later in `TwinhausCmp/`.

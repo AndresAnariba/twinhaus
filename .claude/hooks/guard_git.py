@@ -2,7 +2,7 @@
 """Thin Claude Code hook wrapper: forwards to <repo root>/tools/claude_git_guard.py.
 
 An identical copy lives in every folder Claude Code can be launched from
-(root, wiki/, 3d-house-renderer/, cmp-app/), because project settings are only
+(root, wiki/, 3d-house-renderer/, TwinhausCmp/), because project settings are only
 read from the launch directory. All logic lives in the shared script.
 
 Usage: called by Claude Code (PreToolUse) with the hook payload on stdin.

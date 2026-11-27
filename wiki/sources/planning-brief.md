@@ -32,7 +32,7 @@ content is distributed over the pages below.
 
 ## Other agreements in the brief
 
-- **Monorepo** with `tools/`, `wiki/`, `3d-house-renderer/` and `cmp-app/`; each subfolder
+- **Monorepo** with `tools/`, `wiki/`, `3d-house-renderer/` and `TwinhausCmp/`; each subfolder
   works when Claude Code is launched inside it ([Claude Code layout](/concepts/claude-code-layout.md)).
 - **Environment:** the owner works on Windows; tooling is Python 3.10+ and cross-platform;
   tool paths come from a git-ignored `config.local.json`; Blender always runs headless.
@@ -40,6 +40,6 @@ content is distributed over the pages below.
   dependency versions.
 - **Model usage:** Fable for quality-critical agents, Sonnet for routine ones.
 - **Documentation:** a README in every folder a human might open.
-- **App:** only documentation for `cmp-app/` for now; the owner sets up the app architecture later.
+- **App:** only documentation for `TwinhausCmp/` for now; the owner sets up the app architecture later.
 - **Working mode:** phases with a report after each; local commits only, the owner pushes;
   ask instead of guessing; no real references are processed until the owner says they are in place.

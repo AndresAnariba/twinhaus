@@ -17,7 +17,7 @@ generated:
 
 # Claude Code layout in the monorepo
 
-Each of `wiki/`, `3d-house-renderer/` and `cmp-app/` must work when Claude Code is launched
+Each of `wiki/`, `3d-house-renderer/` and `TwinhausCmp/` must work when Claude Code is launched
 inside it. The discovery rules below were checked against the Claude Code documentation on
 2026-11-27 (Claude Code 2.1.x).
 

@@ -37,3 +37,9 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 ## [2026-11-27] decision | Vision extended: lamps look really on, small animations for speaker and radiator
 - Owner added two requirements; recorded in /concepts/product-vision.md and /concepts/vision-checklist.md
 - Implemented in the viewer: lamp light with shadows, setDaylight, sound rings, rising warmth; see /concepts/renderer-architecture.md
+
+## [2026-11-27] decision | App folder renamed to TwinhausCmp
+- The owner renamed cmp-app/ to TwinhausCmp/. Updated the root CLAUDE.md, SECURITY.md, hook wrappers and wiki pages
+
+## [2026-11-27] ingest | Renderer agents and skills, TwinhausCmp docs
+- Added 7 agents and 10 skills under 3d-house-renderer/.claude/, the renderer CLAUDE.md and READMEs, and TwinhausCmp/CLAUDE.md and README.md (docs only, no app code)

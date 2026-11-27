@@ -1,0 +1,22 @@
+# Install once per clone:  pre-commit install
+# Run on everything:       pre-commit run --all-files
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      # Uses the gitleaks binary on PATH (a listed prerequisite) and picks up
+      # .gitleaks.toml from the repo root.
+      - id: gitleaks-system
+        # Required: upstream omits this for the -system variant, so gitleaks
+        # would get file names as its repo path, fail, and report "no leaks".
+        pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: twinhaus-private-paths
+        name: twinhaus private-path guard
+        description: Blocks commits that include private house data or local config files.
+        entry: python tools/secret_check.py --staged --paths-only
+        language: system
+        pass_filenames: false
+        always_run: true

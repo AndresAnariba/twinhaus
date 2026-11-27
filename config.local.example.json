@@ -1,0 +1,8 @@
+{
+  "_comment": "Copy to config.local.json (git-ignored) and fill in your values. Leave a tool as its command name if it is on PATH.",
+  "blenderPath": "",
+  "_blenderPathExamples": "Windows: C:/Program Files/Blender Foundation/Blender <version>/blender.exe | macOS: /Applications/Blender.app/Contents/MacOS/Blender | Linux: /opt/blender/blender or blender",
+  "ffmpegPath": "ffmpeg",
+  "gitleaksPath": "gitleaks",
+  "nodePath": "node"
+}

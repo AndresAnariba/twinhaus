@@ -1,0 +1,84 @@
+# =============================================================================
+# twinhaus .gitignore
+# This repo is PUBLIC. The house it models is PRIVATE.
+# The allowlist in tools/secret_check.py mirrors the private sections below.
+# If you change one, change the other.
+# =============================================================================
+
+# --- Private house data: references (plans, vacuum map, photos, video, style) --
+3d-house-renderer/references/**
+!3d-house-renderer/references/README.md
+!3d-house-renderer/references/house-plan/
+!3d-house-renderer/references/house-plan/.gitkeep
+!3d-house-renderer/references/rooms/
+!3d-house-renderer/references/rooms/.gitkeep
+!3d-house-renderer/references/video/
+!3d-house-renderer/references/video/.gitkeep
+!3d-house-renderer/references/style/
+!3d-house-renderer/references/style/.gitkeep
+
+# --- Private house data: the real house.json ---------------------------------
+3d-house-renderer/model/**
+!3d-house-renderer/model/README.md
+!3d-house-renderer/model/.gitkeep
+house.json
+
+# --- Private house data: generated artifacts (they reveal the floor plan) ----
+3d-house-renderer/artifacts/**
+!3d-house-renderer/artifacts/README.md
+!3d-house-renderer/artifacts/.gitkeep
+
+# --- Private house knowledge in the wiki --------------------------------------
+wiki/private/**
+!wiki/private/README.md
+!wiki/private/.gitkeep
+
+# --- Local configuration and secrets ------------------------------------------
+config.local.json
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.mobileprovision
+local.properties
+google-services.json
+GoogleService-Info.plist
+
+# --- Claude Code local state ---------------------------------------------------
+.claude/settings.local.json
+**/.claude/settings.local.json
+CLAUDE.local.md
+
+# --- Obsidian per-machine state ------------------------------------------------
+.obsidian/workspace*.json
+.obsidian/cache
+.trash/
+
+# --- Build output, caches, temp ------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+dist/
+build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+.vscode/
+*.blend1
+*.log
+tmp/
+.tmp/
+.cache/
+test-results/
+playwright-report/
+
+# --- OS noise -------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini

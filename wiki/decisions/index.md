@@ -1,6 +1,6 @@
 # Accepted
 
-* [0001 Backend is Home Assistant OS on a Raspberry Pi 3 Model B](/decisions/0001-backend-home-assistant-os.md) - Home Assistant OS (64-bit) on a Raspberry Pi 3 Model B is the smart-home backend to start with, with a possible later move to Home Assistant Green.
+* [0001 Backend is Home Assistant OS on a Raspberry Pi 3 Model B+](/decisions/0001-backend-home-assistant-os.md) - Home Assistant OS (64-bit) on a Raspberry Pi 3 Model B+ is the smart-home backend to start with, with a possible later move to Home Assistant Green.
 * [0002 Remote access with Tailscale](/decisions/0002-remote-access-tailscale.md) - The app reaches Home Assistant from outside the home network through the free Tailscale add-on, without opening ports.
 * [0003 App talks to Home Assistant over REST and WebSocket with a long-lived token](/decisions/0003-app-home-assistant-api.md) - The app uses Home Assistant's REST and WebSocket APIs with a long-lived access token kept in the platform keystore, and a configurable base URL.
 * [0004 3D pipeline from references to house.json to headless Blender to artifacts](/decisions/0004-3d-pipeline.md) - The dollhouse is generated from a single house.json by headless Blender scripts, with baked lighting for the static house and separate device models positioned at runtime.

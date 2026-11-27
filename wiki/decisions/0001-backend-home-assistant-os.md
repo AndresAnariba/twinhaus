@@ -1,7 +1,7 @@
 ---
 type: decision
-title: Backend is Home Assistant OS on a Raspberry Pi 3 Model B
-description: Home Assistant OS (64-bit) on a Raspberry Pi 3 Model B is the smart-home backend to start with, with a possible later move to Home Assistant Green.
+title: Backend is Home Assistant OS on a Raspberry Pi 3 Model B+
+description: Home Assistant OS (64-bit) on a Raspberry Pi 3 Model B+ is the smart-home backend to start with, with a possible later move to Home Assistant Green.
 tags: [home-assistant, backend, hardware]
 status: stable
 decision_status: accepted
@@ -12,7 +12,7 @@ generated:
   at: '2026-11-27T17:00:00Z'
 ---
 
-# 0001: Backend is Home Assistant OS on a Raspberry Pi 3 Model B
+# 0001: Backend is Home Assistant OS on a Raspberry Pi 3 Model B+
 
 ## Context
 
@@ -26,7 +26,7 @@ state model.
 
 Use [Home Assistant](/components/home-assistant.md) as the single backend.
 
-- Install **Home Assistant OS, 64-bit**, on a **Raspberry Pi 3 Model B** to start.
+- Install **Home Assistant OS, 64-bit**, on a **Raspberry Pi 3 Model B+** to start.
 - Integrations:
   - Philips Hue (local, via the Hue Bridge)
   - Sonos (local)
@@ -45,11 +45,17 @@ Use [Home Assistant](/components/home-assistant.md) as the single backend.
 
 ## Consequences
 
-- The Pi 3 B has 1 GB of RAM. It is enough to start but leaves little headroom for add-ons
+- The Pi 3 B+ has 1 GB of RAM. It is enough to start but leaves little headroom for add-ons
   and HACS integrations. Keep the add-on list short.
 - Migration path: full backup, then restore on a Home Assistant Green. Entity IDs survive a
   backup/restore, so the app and `house.json` do not change.
 - Radiator control depends on the Homematic IP cloud being reachable.
+
+## Corrections
+
+- 2026-11-27: the board is a Raspberry Pi 3 Model **B+**, not a Model B as first recorded
+  from the planning brief. Confirmed by the owner. The decision itself is unchanged: same
+  1 GB of RAM and the same Home Assistant OS image.
 
 ## Open questions
 

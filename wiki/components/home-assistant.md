@@ -40,7 +40,7 @@ How the app uses them: [API decision](/decisions/0003-app-home-assistant-api.md)
 
 ## Installation used here
 
-Home Assistant OS (64-bit) on a Raspberry Pi 3 Model B, add-ons for
+Home Assistant OS (64-bit) on a Raspberry Pi 3 Model B+, add-ons for
 [Tailscale](/components/tailscale.md). Integrations:
 [Philips Hue](/components/philips-hue.md), [Sonos](/components/sonos.md),
 [Homematic IP](/components/homematic-ip.md),

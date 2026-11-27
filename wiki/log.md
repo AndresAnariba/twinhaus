@@ -23,3 +23,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-27] lint | Initial lint after seeding
 - 0 errors, 0 warnings
+
+## [2026-11-27] decision | 0001 corrected: the board is a Raspberry Pi 3 Model B+
+- Owner confirmed Model B+ (the brief said Model B). Updated /decisions/0001-backend-home-assistant-os.md, /components/home-assistant.md and the decisions index. Decision unchanged.

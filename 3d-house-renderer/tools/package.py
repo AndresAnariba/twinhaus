@@ -23,7 +23,7 @@ from _node import run_node
 from _paths import DEFAULT_ARTIFACTS
 from validate import validate_manifest
 
-BRIDGE_VERSION = "1.1"
+BRIDGE_VERSION = "1.2"
 APP_TARGET = "the app's composeResources/files/house/ folder (see artifacts/README.md)"
 
 

@@ -8,7 +8,7 @@ sources:
   - resource: /concepts/product-vision.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T22:02:00Z'
+  at: '2026-11-27T22:40:00Z'
 ---
 
 # Vision checklist
@@ -59,6 +59,11 @@ agent in `3d-house-renderer/` and by design reviews of the viewer
 - [ ] A playing speaker and a heating radiator each show a small, subtle animation.
 - [ ] Radiators show and set temperature; speakers show what is playing and control volume and playback.
 - [ ] Optional drag-to-rotate around the vertical axis, with a reset-camera control.
+- [ ] Two fingers dragged up or down tilt freely between the top view and the view along the
+      floor; the angle stays where the fingers stop.
+- [ ] Pinch zooms in up to a limit and never further out than the starting view; a double tap
+      while zoomed in returns to it.
+- [ ] The house keeps its size on screen while it is rotated.
 
 ## Interface
 

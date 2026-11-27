@@ -6,12 +6,19 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { BRIDGE_VERSION, emit } from "./bridge.js";
-import { IsoCamera } from "./camera.js";
+import { IsoCamera, SIDE_ELEVATION, TOP_ELEVATION } from "./camera.js";
 import { Device } from "./devices.js";
 
 const DEFAULT_BACKGROUND = "#f4f1ec";
 const TAP_MAX_MOVE_PX = 8;
 const ROTATE_DEG_PER_PX = 0.35;
+const TILT_DEG_PER_PX = 0.25; // two fingers dragged up or down
+const PAIR_SLOP_PX = 12; // movement before a two-finger gesture is read as zoom or as tilt
+const ZOOM_RESET_MS = 380;
+const DOUBLE_TAP_MS = 300;
+const DOUBLE_TAP_PX = 32;
+const WHEEL_ZOOM = 0.0016; // zoom per wheel pixel (desktop)
+const STEEP_VIEW = 70; // from this elevation up nothing stands in front of a room, so no wall fades
 const DIM_AMOUNT = 0.4; // how much other rooms darken in room view
 const FADED_WALL_OPACITY = 0.1;
 const FACING_THRESHOLD = 0.2;
@@ -58,6 +65,7 @@ const state = {
   rotationEnabled: options.rotation,
   dirty: true,
   lastFrame: performance.now(),
+  cameraWasMoving: false,
   idleResolvers: [],
 };
 
@@ -226,6 +234,7 @@ function updateTargets() {
   const focused = state.focusedRoom ? state.rooms.get(state.focusedRoom) : null;
   const toCamera = state.camera.direction();
   const flat = new Vector2(toCamera.x, toCamera.z).normalize();
+  const steep = state.camera.state.elevation >= STEEP_VIEW;
   const offset = new Vector2();
   for (const part of state.parts) {
     part.dimTarget = 0;
@@ -238,7 +247,7 @@ function updateTargets() {
       if ((part.kind === "wall" || part.kind === "window") && part.top > TALL_WALL && inside?.length === 1) {
         // An outer wall hides its room when the camera looks at it from outside.
         offset.set(part.center.x - inside[0].x, part.center.z - inside[0].z);
-        if (offset.lengthSq() > 1e-6 && offset.normalize().dot(flat) > FACING_THRESHOLD) part.fadeTarget = FADED_WALL_OPACITY;
+        if (!steep && offset.lengthSq() > 1e-6 && offset.normalize().dot(flat) > FACING_THRESHOLD) part.fadeTarget = FADED_WALL_OPACITY;
       }
       continue;
     }
@@ -249,7 +258,7 @@ function updateTargets() {
       if (borders && part.kind !== "threshold") {
         // A wall between the room and the camera hides the room: fade it out.
         offset.set(part.center.x - focused.centroid.x, part.center.z - focused.centroid.z);
-        if (offset.lengthSq() > 1e-6 && offset.normalize().dot(flat) > FACING_THRESHOLD) part.fadeTarget = FADED_WALL_OPACITY;
+        if (!steep && offset.lengthSq() > 1e-6 && offset.normalize().dot(flat) > FACING_THRESHOLD) part.fadeTarget = FADED_WALL_OPACITY;
       }
     } else {
       part.dimTarget = part.roomId === state.focusedRoom ? 0 : 1;
@@ -291,10 +300,13 @@ function easeValues(dt) {
       part.dim = dim;
       part.fade = fade;
       applyPart(part);
+      moving = true; // the last step, onto the target, has to be drawn too
     }
   }
   for (const device of state.devices.values()) {
-    device.setDim(step(device.dim, device.dimTarget ?? 0));
+    const dim = step(device.dim, device.dimTarget ?? 0);
+    if (dim !== device.dim) moving = true;
+    device.setDim(dim);
   }
   return moving;
 }
@@ -345,16 +357,18 @@ function focusRoom(roomId, { animate = true } = {}) {
 }
 
 function resetCamera({ animate = true } = {}) {
-  state.camera.moveTo({ azimuth: state.camera.defaults.azimuth, elevation: state.camera.defaults.elevation }, animate ? undefined : 0);
+  state.camera.moveTo({ azimuth: state.camera.defaults.azimuth, elevation: state.camera.defaults.elevation, zoom: 1 }, animate ? undefined : 0);
+  updateTargets();
   state.dirty = true;
   emitCamera();
 }
 
-/** Look at the house from another side. Any of azimuth and elevation (degrees) may be given. */
+/** Look at the house from another side, or closer. Any of azimuth, elevation (degrees) and zoom may be given. */
 function setView(view, { animate = true } = {}) {
   const next = {};
   if (typeof view?.azimuth === "number") next.azimuth = view.azimuth;
-  if (typeof view?.elevation === "number") next.elevation = Math.min(90, Math.max(10, view.elevation));
+  if (typeof view?.elevation === "number") next.elevation = Math.min(TOP_ELEVATION, Math.max(SIDE_ELEVATION, view.elevation));
+  if (typeof view?.zoom === "number") next.zoom = Math.max(1, view.zoom);
   state.camera.moveTo(next, animate ? undefined : 0);
   updateTargets();
   state.dirty = true;
@@ -378,7 +392,15 @@ function setDeviceStates(states) {
 }
 
 function emitCamera() {
-  emit("cameraChanged", { azimuth: Math.round(state.camera.state.azimuth * 10) / 10, isDefault: state.camera.isDefaultAngle && !state.camera.transition, focusedRoom: state.focusedRoom });
+  const camera = state.camera;
+  emit("cameraChanged", {
+    azimuth: Math.round(camera.state.azimuth * 10) / 10,
+    elevation: Math.round(camera.state.elevation * 10) / 10,
+    zoom: Math.round(camera.state.zoom * 100) / 100,
+    view: camera.view,
+    isDefault: camera.isDefaultView && !camera.transition,
+    focusedRoom: state.focusedRoom,
+  });
 }
 
 function whenIdle() {
@@ -410,6 +432,10 @@ const api = {
       focusedRoom: state.focusedRoom,
       daylight: state.daylight,
       azimuth: state.camera?.state.azimuth,
+      elevation: state.camera?.state.elevation,
+      view: state.camera?.view,
+      zoom: state.camera?.state.zoom,
+      maxZoom: state.camera?.maxZoom,
       rooms: [...state.rooms.keys()],
       devices: Object.fromEntries([...state.devices].map(([id, device]) => [id, { ...device.state }])),
     };
@@ -428,11 +454,21 @@ window.twinhaus = Object.assign(window.twinhaus || {}, api);
 
 // --- input -----------------------------------------------------------------------
 
-const pointer = { id: null, startX: 0, startY: 0, lastX: 0, moved: false };
+// One finger: tap, or drag sideways to rotate. Two fingers: pinch to zoom and to move the
+// zoomed view, or drag both up or down to tilt between the view along the floor and the top view.
 
-function pick(clientX, clientY) {
+const touches = new Map(); // pointerId -> { x, y, startX, startY } in canvas pixels
+const gesture = { mode: "idle" }; // idle | single | pair (two fingers, not read yet) | zoom | tilt | spent
+let pendingTap = null; // a tap that waits to see whether a second one follows
+
+function canvasPoint(event) {
   const rect = canvas.getBoundingClientRect();
-  const ndc = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+}
+
+function pick(x, y) {
+  const rect = canvas.getBoundingClientRect();
+  const ndc = new Vector2((x / rect.width) * 2 - 1, -(y / rect.height) * 2 + 1);
   raycaster.setFromCamera(ndc, state.camera.camera);
 
   // In room view the devices of that room are tappable. In home view a tap selects the room.
@@ -447,8 +483,8 @@ function pick(clientX, clientY) {
   return { type: "background" };
 }
 
-function handleTap(clientX, clientY) {
-  const result = pick(clientX, clientY);
+function handleTap(x, y) {
+  const result = pick(x, y);
   if (result.type === "device") {
     const device = result.device;
     emit("deviceTapped", { deviceId: device.id, entityId: device.entry.entityId, type: device.type, roomId: device.roomId });
@@ -464,38 +500,155 @@ function handleTap(clientX, clientY) {
   }
 }
 
+function resetZoom() {
+  state.camera.moveTo({ zoom: 1 }, ZOOM_RESET_MS);
+  state.dirty = true;
+  emitCamera();
+}
+
+/** A tap acts at once. Only while zoomed in it waits a moment: a second tap there means "zoom back out". */
+function tap(x, y) {
+  const earlier = pendingTap;
+  if (earlier) {
+    clearTimeout(earlier.timer);
+    pendingTap = null;
+    if (Math.hypot(x - earlier.x, y - earlier.y) < DOUBLE_TAP_PX) {
+      resetZoom();
+      return;
+    }
+    handleTap(earlier.x, earlier.y); // two quick taps in different places are two taps
+  }
+  if (!state.camera.isZoomed) {
+    handleTap(x, y);
+    return;
+  }
+  const timer = setTimeout(() => {
+    pendingTap = null;
+    handleTap(x, y);
+  }, DOUBLE_TAP_MS);
+  pendingTap = { x, y, timer };
+}
+
+function pairOfTouches() {
+  const [a, b] = [...touches.values()];
+  return { a, b, distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+/** Start measuring the two fingers from where they are now. */
+function startPair(mode) {
+  const pair = pairOfTouches();
+  for (const touch of touches.values()) {
+    touch.startX = touch.x;
+    touch.startY = touch.y;
+  }
+  Object.assign(gesture, { mode, changed: false, distance: pair.distance, x: pair.x, y: pair.y });
+}
+
+/** Two fingers that move the same way, up or down, tilt the view. Anything else zooms. */
+function readPair(pair) {
+  const spread = Math.abs(pair.distance - gesture.distance);
+  const dx = pair.x - gesture.x;
+  const dy = pair.y - gesture.y;
+  const moveA = pair.a.y - pair.a.startY;
+  const moveB = pair.b.y - pair.b.startY;
+  const together = moveA * moveB > 0 && Math.min(Math.abs(moveA), Math.abs(moveB)) > PAIR_SLOP_PX / 2;
+  if (together && Math.abs(dy) > PAIR_SLOP_PX && Math.abs(dy) > 1.5 * spread && Math.abs(dy) > 1.5 * Math.abs(dx)) {
+    startPair("tilt");
+  } else if (spread > PAIR_SLOP_PX || Math.hypot(dx, dy) > PAIR_SLOP_PX * 2) {
+    startPair("zoom");
+  }
+}
+
+/** Runs once per frame, so both fingers have reported their new place before the gesture is read. */
+function updatePair() {
+  if (!gesture.changed || touches.size < 2) return;
+  gesture.changed = false;
+  const camera = state.camera;
+  const pair = pairOfTouches();
+  if (gesture.mode === "pair") readPair(pair);
+  if (gesture.mode === "zoom") {
+    camera.zoomAbout(camera.state.zoom * (pair.distance / gesture.distance), gesture.x, gesture.y, pair.x, pair.y);
+  } else if (gesture.mode === "tilt") {
+    // Dragging up lays the view flatter, dragging down lifts it towards the top view.
+    camera.tiltTo(camera.state.elevation + (pair.y - gesture.y) * TILT_DEG_PER_PX);
+    updateTargets();
+  } else {
+    return;
+  }
+  Object.assign(gesture, { distance: pair.distance, x: pair.x, y: pair.y });
+  state.dirty = true;
+}
+
 canvas.addEventListener("pointerdown", (event) => {
-  if (pointer.id !== null) return;
-  pointer.id = event.pointerId;
-  pointer.startX = pointer.lastX = event.clientX;
-  pointer.startY = event.clientY;
-  pointer.moved = false;
-  canvas.setPointerCapture?.(event.pointerId);
+  if (touches.size >= 2 || !state.camera) return;
+  const point = canvasPoint(event);
+  touches.set(event.pointerId, { x: point.x, y: point.y, startX: point.x, startY: point.y });
+  try {
+    canvas.setPointerCapture?.(event.pointerId);
+  } catch {
+    // Only events dispatched by a script have no pointer to capture. The gesture works without it.
+  }
+  if (touches.size === 1) {
+    Object.assign(gesture, { mode: "single", moved: false });
+  } else if (state.rotationEnabled) {
+    startPair("pair");
+  } else {
+    gesture.mode = "spent";
+  }
 });
 
 canvas.addEventListener("pointermove", (event) => {
-  if (event.pointerId !== pointer.id || !state.camera) return;
-  if (!pointer.moved && Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > TAP_MAX_MOVE_PX) pointer.moved = true;
-  if (pointer.moved && state.rotationEnabled) {
-    state.camera.rotateBy(-(event.clientX - pointer.lastX) * ROTATE_DEG_PER_PX);
+  const touch = touches.get(event.pointerId);
+  if (!touch || !state.camera) return;
+  const point = canvasPoint(event);
+  const previousX = touch.x;
+  touch.x = point.x;
+  touch.y = point.y;
+  if (gesture.mode !== "single") {
+    gesture.changed = true;
+    return;
+  }
+  if (!gesture.moved && Math.hypot(touch.x - touch.startX, touch.y - touch.startY) > TAP_MAX_MOVE_PX) gesture.moved = true;
+  if (gesture.moved && state.rotationEnabled) {
+    state.camera.rotateBy(-(touch.x - previousX) * ROTATE_DEG_PER_PX);
     updateTargets();
     state.dirty = true;
   }
-  pointer.lastX = event.clientX;
 });
 
-function endPointer(event, cancelled) {
-  if (event.pointerId !== pointer.id) return;
-  pointer.id = null;
+function endTouch(event, cancelled) {
+  if (!touches.has(event.pointerId)) return;
+  if (state.camera) updatePair(); // the last movement counts
+  touches.delete(event.pointerId);
+  const mode = gesture.mode;
+  gesture.mode = touches.size ? "spent" : "idle"; // a finger that stays down after a gesture does nothing
   if (!state.camera) return;
-  if (pointer.moved) {
-    if (state.rotationEnabled) emitCamera();
-  } else if (!cancelled) {
-    handleTap(event.clientX, event.clientY);
+  if (mode === "single") {
+    if (gesture.moved) {
+      if (state.rotationEnabled) emitCamera();
+    } else if (!cancelled) {
+      const point = canvasPoint(event);
+      tap(point.x, point.y);
+    }
+  } else if (mode === "tilt" || mode === "zoom") {
+    emitCamera(); // the view stays where the fingers left it
   }
 }
-canvas.addEventListener("pointerup", (event) => endPointer(event, false));
-canvas.addEventListener("pointercancel", (event) => endPointer(event, true));
+canvas.addEventListener("pointerup", (event) => endTouch(event, false));
+canvas.addEventListener("pointercancel", (event) => endTouch(event, true));
+canvas.addEventListener("lostpointercapture", (event) => endTouch(event, true));
+canvas.addEventListener(
+  "wheel",
+  (event) => {
+    if (!state.camera || !state.rotationEnabled) return;
+    event.preventDefault();
+    const point = canvasPoint(event);
+    state.camera.zoomAbout(state.camera.state.zoom * Math.exp(-event.deltaY * WHEEL_ZOOM), point.x, point.y);
+    state.dirty = true;
+    emitCamera();
+  },
+  { passive: false },
+);
 window.addEventListener("resize", resize);
 
 // --- render loop: draws only while something changes --------------------------------
@@ -506,8 +659,11 @@ function frame(now) {
   const dt = Math.min(0.1, (now - state.lastFrame) / 1000);
   state.lastFrame = now;
 
+  updatePair();
   const cameraMoving = state.camera.update(now);
   if (cameraMoving) updateTargets();
+  if (state.cameraWasMoving && !cameraMoving) emitCamera(); // tells the app where the camera came to rest
+  state.cameraWasMoving = cameraMoving;
   const easing = easeValues(dt);
   let pulsing = false;
   for (const device of state.devices.values()) pulsing = device.animate(now) || pulsing;
@@ -516,7 +672,7 @@ function frame(now) {
     renderer.render(scene, state.camera.camera);
     state.dirty = false;
   }
-  if (!cameraMoving && !easing && state.idleResolvers.length) {
+  if (!cameraMoving && !easing && !pendingTap && state.idleResolvers.length) {
     const resolvers = state.idleResolvers.splice(0);
     requestAnimationFrame(() => resolvers.forEach((resolve) => resolve()));
   }

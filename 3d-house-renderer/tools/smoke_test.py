@@ -65,10 +65,10 @@ def main() -> int:
     artifacts = work / "artifacts"
     quality = ["--lightmap-size", "512", "--samples", "16"] if args.fast else ["--lightmap-size", "1024", "--samples", "64"]
 
-    run("1/5 generate the test house", "make_test_house.py", ["--out", str(house)])
-    run("2/5 validate house.json", "validate.py", ["house", "--file", str(house)])
-    run("3/5 build (Blender)", "build.py", ["--house", str(house), "--out", str(artifacts), "--preview", *quality])
-    run("4/5 package (viewer bundle)", "package.py", ["--out", str(artifacts), "--message", "Smoke test with the procedural test house"])
+    run("1/6 generate the test house", "make_test_house.py", ["--out", str(house)])
+    run("2/6 validate house.json", "validate.py", ["house", "--file", str(house)])
+    run("3/6 build (Blender)", "build.py", ["--house", str(house), "--out", str(artifacts), "--preview", *quality])
+    run("4/6 package (viewer bundle)", "package.py", ["--out", str(artifacts), "--message", "Smoke test with the procedural test house"])
 
     lamp_on = {"floor_lamp": {"on": True, "brightness": 230, "color": args.lamp_color}}
     lamp_off = {"floor_lamp": {"on": False}}
@@ -82,7 +82,8 @@ def main() -> int:
     ]
     shots_file = work / "shots.json"
     shots_file.write_text(json.dumps(shots, indent=2), encoding="utf-8")
-    run("5/5 screenshots (Playwright)", "preview.py", ["--out", str(artifacts), "--shots", str(shots_file)])
+    run("5/6 screenshots (Playwright)", "preview.py", ["--out", str(artifacts), "--shots", str(shots_file)])
+    run("6/6 touch gestures (Playwright)", "check_gestures.py", ["--out", str(artifacts)])
 
     missing = [name for name in EXPECTED if not (artifacts / name).is_file() or (artifacts / name).stat().st_size == 0]
     print()

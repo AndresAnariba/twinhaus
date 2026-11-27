@@ -1,4 +1,4 @@
-# twinhaus viewer: JS bridge API (version 1.1)
+# twinhaus viewer: JS bridge API (version 1.2)
 
 The viewer is a self-contained web page (`viewer/index.html` + `viewer/viewer.js`, three.js
 bundled, no network access). The host app loads it in a WebView and talks to it through
@@ -14,7 +14,7 @@ viewer/index.html?manifest=../manifest.json
 |---|---|---|
 | `manifest` | `../manifest.json` | URL of the manifest, relative to `index.html`. Model paths are relative to the manifest |
 | `background` | `#f4f1ec` | Hex color, or `transparent` to let the native UI show through |
-| `rotate` | `0` | `1` enables drag-to-rotate from the start |
+| `rotate` | `0` | `1` enables the camera gestures from the start: rotate, tilt and zoom (see [Gestures](#gestures)) |
 | `autofocus` | `1` | `0`: tapping a room only emits `roomTapped`; the app calls `focusRoom` itself |
 | `demo` | `0` | `1`: standalone demo. Tapping a light toggles it locally, tapping the background returns home |
 
@@ -32,13 +32,13 @@ Call these on `window.twinhaus` (for example with `evaluateJavascript`), after t
 | `setDeviceState(deviceId, state)` | Merge a partial state into a device and update its look immediately. Returns `false` for an unknown id |
 | `setDeviceStates({ deviceId: state, ... })` | Same, for many devices at once (initial sync) |
 | `focusRoom(roomId)` | Smoothly move into the room: camera-facing walls fade, other rooms dim. `focusRoom(null)` returns to the home view |
-| `resetCamera()` | Return to the default isometric angle. Keeps the current room focus |
-| `setView({ azimuth, elevation })` | Look from another side (degrees). Either value may be omitted |
-| `setRotationEnabled(true \| false)` | Turn drag-to-rotate (around the vertical axis) on or off |
+| `resetCamera()` | Return to the default view: the default side, the default angle from above, not zoomed. Keeps the current room focus |
+| `setView({ azimuth, elevation, zoom })` | Look from another side (`azimuth`, degrees), from another height (`elevation`: `0` is along the floor, `90` is straight above) or closer (`zoom`: `1` shows the whole house or room, larger is closer, up to `maxZoom`). Any value may be omitted |
+| `setRotationEnabled(true \| false)` | Turn the camera gestures (rotate, tilt, zoom) on or off |
 | `setBackground(color \| "transparent")` | Change the background |
 | `setDaylight(level)` | `1` = the baked daylight (default), `0` = night. Lamps that are on stand out more the darker it is. The app can drive this from the sun or the time of day |
 | `setPadding({ top, right, bottom, left })` | Screen areas in CSS pixels that native UI covers (a bottom sheet, a top bar). The house or room is framed inside the remaining area |
-| `getState()` | `{ focusedRoom, azimuth, rooms, devices }` for debugging |
+| `getState()` | `{ focusedRoom, azimuth, elevation, view, zoom, maxZoom, rooms, devices }` for debugging and tests |
 | `whenIdle()` | Promise that resolves when camera and fade animations have finished (used by tests) |
 
 `deviceId` is the device `id` from `manifest.json`, not the Home Assistant entity ID.
@@ -79,7 +79,7 @@ Every event is delivered on all transports that exist:
 | `deviceTapped` | `onDeviceTapped` | `{ deviceId, entityId, type, roomId }` |
 | `roomTapped` | `onRoomTapped` | `{ roomId, wasFocused }`. `wasFocused` is true when the tapped room was already open |
 | `backgroundTapped` | `onBackgroundTapped` | `{ focusedRoom }` |
-| `cameraChanged` | `onCameraChanged` | `{ azimuth, isDefault, focusedRoom }`. Use `isDefault` to show or hide the reset-camera button |
+| `cameraChanged` | `onCameraChanged` | `{ azimuth, elevation, zoom, view, isDefault, focusedRoom }`. Sent when a gesture ends and when a camera move comes to rest. `view` is `default`, `top` or `side` at exactly those angles, otherwise `free`. Use `isDefault` to show or hide the reset-camera button |
 | `error` | `onError` | `{ message }` |
 
 Tap rules:
@@ -92,10 +92,28 @@ Tap rules:
   what a tap means, for example toggling a lamp, calls Home Assistant and reports the new
   state with `setDeviceState`.
 
+## Gestures
+
+Active with `rotate=1` or `setRotationEnabled(true)`.
+
+| Gesture | Effect |
+|---|---|
+| One finger dragged sideways | Rotates around the vertical axis. The house keeps its size on screen while it turns |
+| Two fingers dragged up or down | Tilts: up towards the view along the floor, down towards the view from straight above. The angle follows the fingers and stays where they stop |
+| Pinch | Zooms towards the point between the fingers and moves the zoomed view with them. Never further out than the framing of the house or room; in until about 3 m fill the shorter side of the screen |
+| Double tap while zoomed in | Returns to the framing, not zoomed |
+| Mouse wheel (desktop) | Zooms towards the pointer |
+
+- While zoomed in, a single tap acts after 0.3 s, because a second tap would mean "zoom back
+  out". Not zoomed in, a tap acts at once.
+- `focusRoom` and `resetCamera` end the zoom. `resetCamera` also undoes rotation and tilt.
+- From an elevation of 70 degrees up no wall is faded: nothing stands in front of a room.
+
 ## Versions
 
 | Version | Change |
 |---|---|
+| 1.2 | Tilt and zoom gestures, double tap. `setView` takes `zoom` and the full elevation range. `cameraChanged` and `getState` report elevation, zoom and view. The house is framed by its surrounding cylinder, so it keeps its size while rotating |
 | 1.1 | `setView`. `roomTapped` carries `wasFocused`, and a tap on the open room returns to the home view |
 | 1.0 | First version |
 

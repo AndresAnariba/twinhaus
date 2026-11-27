@@ -24,6 +24,7 @@ references/ (private)  ->  model/house.json (private)  ->  headless Blender  -> 
 | Build (geometry + bake + devices + manifest) | `python tools/build.py` (`--no-bake` for a fast geometry check, `--preview` for a Cycles still) |
 | Package (viewer + changelog) | `python tools/package.py --message "<what changed>"` |
 | Screenshots | `python tools/preview.py` |
+| Touch gestures of the viewer | `python tools/check_gestures.py` |
 | Whole pipeline on the test house | `python tools/smoke_test.py` |
 
 ## Rules for this folder

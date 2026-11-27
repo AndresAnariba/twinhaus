@@ -8,13 +8,14 @@
 //
 // Without --shots it takes the standard set: home view, every room, and every light switched on.
 // A shots file is a JSON array of
-//   { "name", "focusRoom"?, "azimuth"?, "elevation"?, "daylight"?, "states"?: { deviceId: state } }.
+//   { "name", "focusRoom"?, "azimuth"?, "elevation"?, "zoom"?, "daylight"?, "states"?: { deviceId: state } }.
 
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import { extname, join, normalize, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { chromium } from "playwright";
+
+import { serveFolder } from "./serve.mjs";
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -31,24 +32,13 @@ const artifacts = resolve(option("artifacts"));
 const width = Number(option("width", 1280));
 const height = Number(option("height", 960));
 const previews = join(artifacts, "previews");
-const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".glb": "model/gltf-binary", ".png": "image/png", ".md": "text/markdown" };
-
 if (!existsSync(join(artifacts, "viewer", "index.html"))) {
   console.error(`[screenshot] ${join(artifacts, "viewer", "index.html")} is missing. Run tools/package.py first.`);
   process.exit(2);
 }
 
-const server = createServer((request, response) => {
-  const path = normalize(join(artifacts, decodeURIComponent(new URL(request.url, "http://localhost").pathname)));
-  if (!path.startsWith(artifacts + sep) || !existsSync(path) || !statSync(path).isFile()) {
-    response.writeHead(404).end("not found");
-    return;
-  }
-  response.writeHead(200, { "Content-Type": MIME[extname(path)] || "application/octet-stream", "Cache-Control": "no-store" });
-  createReadStream(path).pipe(response);
-});
-await new Promise((resolveListen) => server.listen(0, "127.0.0.1", resolveListen));
-const base = `http://127.0.0.1:${server.address().port}`;
+const server = await serveFolder(artifacts);
+const base = server.base;
 
 const manifest = JSON.parse(await readFile(join(artifacts, "manifest.json"), "utf8"));
 const lights = manifest.devices.filter((device) => device.type === "light");
@@ -82,11 +72,8 @@ try {
     await page.evaluate(async (current) => {
       const viewer = window.twinhaus;
       viewer.focusRoom(current.focusRoom ?? null, { animate: false });
-      if (current.azimuth !== undefined || current.elevation !== undefined) {
-        viewer.setView({ azimuth: current.azimuth, elevation: current.elevation }, { animate: false });
-      } else {
-        viewer.resetCamera({ animate: false });
-      }
+      viewer.resetCamera({ animate: false }); // every shot starts from the default view
+      viewer.setView({ azimuth: current.azimuth, elevation: current.elevation, zoom: current.zoom }, { animate: false });
       viewer.setDaylight(current.daylight ?? 1);
       if (current.states) viewer.setDeviceStates(current.states);
       await viewer.whenIdle();

@@ -8,7 +8,7 @@ sources:
   - resource: /sources/planning-brief.md
 generated:
   by: human:owner
-  at: '2026-11-27T22:02:00Z'
+  at: '2026-11-27T22:40:00Z'
 ---
 
 # Product vision
@@ -44,6 +44,8 @@ Source: [planning brief](/sources/planning-brief.md). Related: [3D pipeline](/de
 - I want the lamps in the model, and **when a lamp is turned on it should look like the lamp is really on**: it casts light with shadows, in the color and intensity of the light bulb.
 - **A small animation when a speaker or a radiator is on.**
 - **Tapping the room that is open zooms all the way back out** to the whole house.
+- **Tilt with two fingers.** Dragging two fingers up or down changes the angle freely, anywhere between the view from straight above and the view parallel to the floor, and it stays where the fingers stop. The app starts on the isometric angle.
+- **Pinch to zoom, with limits.** Never further out than the view it started with, and with a cap when zooming in. **A double tap while zoomed in** returns to the starting zoom.
 
 ## Look of the model
 

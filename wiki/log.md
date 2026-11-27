@@ -66,3 +66,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-27] ingest | Second tap leaves a room; right-angle check
 - Bridge 1.1 (setView, roomTapped.wasFocused). Updated /concepts/product-vision.md, /concepts/vision-checklist.md and /guides/lessons-learned.md (orthographic rotation looks skewed, tools/check_square.py, testing taps)
+
+## [2026-11-27] ingest | Viewer camera gestures: tilt, zoom, double tap
+- Bridge 1.2. Updated /concepts/product-vision.md (owner additions), /concepts/vision-checklist.md, /concepts/renderer-architecture.md and /guides/lessons-learned.md (constant size while rotating, exact transition ends, testing multi-touch). Updated private house notes

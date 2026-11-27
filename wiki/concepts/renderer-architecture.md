@@ -8,7 +8,7 @@ sources:
   - resource: /decisions/0004-3d-pipeline.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T20:00:00Z'
+  at: '2026-11-27T22:40:00Z'
 ---
 
 # Renderer architecture
@@ -90,8 +90,12 @@ which keeps the still open [display layer decision](/decisions/0005-3d-display-l
 
 - three.js, bundled into one classic script with no network access, so it can load from app
   assets in a WebView.
-- Orthographic camera at azimuth 45 and elevation 35. It frames a bounding box (the house or
-  a room) and respects screen areas covered by native UI.
+- Orthographic camera at azimuth 45 and elevation 35. It frames the cylinder around a bounding
+  box (the house or a room), so the framing is the same from every side, and respects screen
+  areas covered by native UI.
+- Camera gestures: one finger rotates, two fingers tilt between the view along the floor and
+  the top view, a pinch zooms inside the framing. Zoom and the position of the zoomed view
+  are a layer on top of the framing: at zoom 1 the view is exactly the framing again.
 - Room view: other rooms dim, and walls between the room and the camera fade out. The test is
   made at runtime, so it stays correct while rotating.
 - Draws only while something changes, to save battery.

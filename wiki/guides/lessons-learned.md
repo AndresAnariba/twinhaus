@@ -6,7 +6,7 @@ tags: [lessons, pitfalls, tooling]
 status: stable
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T22:02:00Z'
+  at: '2026-11-27T22:40:00Z'
 ---
 
 # Lessons learned
@@ -181,3 +181,43 @@ Found by the security review of the whole repo; context in the
   the camera has moved and another room is under that point.
 - Take the second point from a screenshot of the zoomed view, and compare the result with
   the home screenshot by pixel difference instead of by eye.
+
+## A model that is fitted to the screen pulses while it rotates
+
+- **What happened:** the camera fitted the bounding box of the house to the screen for every
+  angle. A box is wider seen corner-on than face-on, so on a phone the house grew and shrank
+  by up to 40 percent during one turn. This was a real part of "the rooms do not feel square
+  when I rotate".
+- **Fix:** fit the cylinder around the box. Its width on screen does not depend on the
+  rotation, so the scale stays constant. The default corner view keeps its size, because
+  there the box was already as wide as the cylinder.
+
+## Camera transitions must end exactly on their target
+
+- `a + (b - a) * 1` is not always `b` in floating point. A camera that ends a move on the
+  interpolated value is a fraction of a pixel off, and "back where it started" is no longer
+  the same picture. Assign the target at the end of the transition.
+- The same in the render loop: the step that snaps an eased value onto its target changes
+  materials, so that frame has to be drawn too.
+- Comparing the canvas before and after (`toDataURL`, exact match) finds both mistakes.
+
+## Testing multi-touch gestures without a finger
+
+- **Desktop:** Playwright has no multi-touch API, but the DevTools command
+  `Input.dispatchTouchEvent` sends real touch input to a page opened with `hasTouch`. Every
+  call lists the fingers that are down. It can only lift all fingers at once; lifting one of
+  two needs pointer events dispatched from a script. `3d-house-renderer/tools/check_gestures.py`
+  does both.
+- **Android emulator:** `adb shell input` is single-touch, and a Play Store image has no root
+  for `sendevent`. The emulator console can inject raw multi-touch events without root:
+  `adb emu event send 3:47:<slot> 3:57:<tracking id> 3:53:<x> 3:54:<y> 3:58:<pressure> 0:0:0`
+  (type:code:value; x and y run from 0 to 32767 across the screen; tracking id -1 lifts the
+  finger). Pressure must be above 0 or Android treats the finger as hovering. The kernel
+  drops values that did not change, which is harmless.
+- **Read both fingers before interpreting a gesture.** Pointer events arrive one finger at a
+  time. Interpreting after each event sees one finger moved and the other not, which looks
+  like a pinch at the start of every two-finger drag. Collect the positions and read the
+  gesture once per frame.
+- After a cold boot the emulator can show a "System UI isn't responding" dialog that swallows
+  taps while the screenshots still look almost right. Look at a screenshot before trusting a
+  test that reports "nothing changed".

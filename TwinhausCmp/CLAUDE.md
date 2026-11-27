@@ -2,8 +2,8 @@
 
 The Kotlin Multiplatform app with Compose Multiplatform (Android + iOS). The owner created
 the project (modules `androidApp`, `shared`, `iosApp`). So far it has one screen: the 3D
-dollhouse in a WebView (`shared/.../house/HouseViewer`), with drag-to-rotate and a reset
-button. No Home Assistant connection yet.
+dollhouse in a WebView (`shared/.../house/HouseViewer`), with rotate, tilt and zoom gestures
+and a reset button. No Home Assistant connection yet.
 
 - **The architecture is the owner's to decide.** Add what is asked for, in the smallest way
   that works, and do not introduce frameworks, layers or patterns on your own. Ask first.
@@ -47,10 +47,10 @@ copies `manifest.json`, `models/` and `viewer/` into
 | `models/house.glb`, `models/house_lightmap.png`, `models/devices/*.glb` | glTF, +Y up, meters; node names in `../3d-house-renderer/spec/README.md` |
 | `viewer/`: three.js viewer with a JS bridge | `../3d-house-renderer/preview/viewer/BRIDGE.md` |
 
-Bridge summary (version 1.1; the document above is authoritative):
+Bridge summary (version 1.2; the document above is authoritative):
 
 - App to viewer: `setDeviceState(deviceId, state)`, `setDeviceStates(map)`,
-  `focusRoom(roomId | null)`, `resetCamera()`, `setView({azimuth, elevation})`, `setRotationEnabled(bool)`,
+  `focusRoom(roomId | null)`, `resetCamera()`, `setView({azimuth, elevation, zoom})`, `setRotationEnabled(bool)`,
   `setDaylight(level)`, `setPadding({top, right, bottom, left})`, `setBackground(color)`.
 - Viewer to app: `ready`, `deviceTapped` (`onDeviceTapped`), `roomTapped` (`onRoomTapped`),
   `backgroundTapped`, `cameraChanged`, `error`.

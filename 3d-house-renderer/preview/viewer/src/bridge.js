@@ -1,6 +1,6 @@
 // Outbound half of the JS bridge: viewer -> host app. See viewer/BRIDGE.md.
 
-export const BRIDGE_VERSION = "1.1";
+export const BRIDGE_VERSION = "1.2";
 
 const HANDLER_NAMES = {
   ready: "onReady",

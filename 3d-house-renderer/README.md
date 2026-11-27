@@ -60,6 +60,7 @@ Run in this folder. Every script has `--help`.
 | `python tools/build.py --preview` | Also render `previews/blender_home.png` with Cycles |
 | `python tools/package.py --message "..."` | Validate, bundle the viewer into `artifacts/viewer/`, add a changelog entry |
 | `python tools/preview.py` | Screenshots of the viewer: home view, each room, lights on |
+| `python tools/check_gestures.py` | Checks the viewer's touch gestures: tap, rotate, tilt, pinch zoom, double tap |
 | `python tools/validate.py manifest` | Check `artifacts/manifest.json` and that every referenced file exists |
 | `python tools/copy_to_app.py` | Copy `manifest.json`, `models/` and `viewer/` into the app's git-ignored resources |
 | `python tools/extract_frames.py <video>` | Still frames from a walkthrough video |

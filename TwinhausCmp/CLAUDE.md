@@ -1,14 +1,18 @@
 # TwinhausCmp
 
-The Compose Multiplatform app (Android + iOS). **Not started yet.** The owner sets up the
-app, its architecture, and this folder's agents and skills later, after the 3D render of the
-house is done.
+The Kotlin Multiplatform app with Compose Multiplatform (Android + iOS). The owner created
+the project (modules `androidApp`, `shared`, `iosApp`). So far it has one screen: the 3D
+dollhouse in a WebView (`shared/.../house/HouseViewer`), with drag-to-rotate and a reset
+button. No Home Assistant connection yet.
 
-Until then:
-
-- **Do not scaffold code here and do not propose an architecture.** Wait for the owner.
+- **The architecture is the owner's to decide.** Add what is asked for, in the smallest way
+  that works, and do not introduce frameworks, layers or patterns on your own. Ask first.
+- The owner will add this folder's agents and skills later.
 - The shared rules in the root `CLAUDE.md` apply: privacy first, no secrets, wiki logging,
-  no wildcard imports, pinned dependencies, pushes only with the owner's authorization.
+  no wildcard imports, pinned dependencies (`gradle/libs.versions.toml`), pushes only with
+  the owner's authorization.
+- The iOS code cannot be built on the owner's Windows machine. Say so when you change it,
+  and keep it small.
 
 **North star:** `../wiki/concepts/product-vision.md`. Every design decision is checked against it.
 
@@ -21,8 +25,10 @@ Until then:
    - Never commit `local.properties`, keystores, `google-services.json`,
      `GoogleService-Info.plist`, `.env*`.
    - The copied 3D artifacts describe the real home (floor plan, room names, entity IDs).
-     The folder they are copied into must be git-ignored. Add that ignore rule, and the same
-     path to `PRIVATE_DIRS` in `../tools/secret_check.py`, before the first copy.
+     They live in `shared/src/commonMain/composeResources/files/house/`, which is git-ignored
+     and a private path in `../tools/secret_check.py`. Copy them only with
+     `python ../3d-house-renderer/tools/copy_to_app.py`. A build that contains them contains
+     the home: never attach an APK or IPA to an issue or a release.
    - Run the `secret-check` skill before every commit.
 2. **Decisions go to the wiki.** After a decision, a contract change or a lesson learned, run
    `wiki-ingest`.
@@ -31,9 +37,9 @@ Until then:
 
 ## Artifacts contract (input from `3d-house-renderer/`)
 
-The renderer produces a copy-paste ready folder. Copy `manifest.json`, `models/` and
-`viewer/` into `composeResources/files/house/`, keeping the structure
-(`../3d-house-renderer/artifacts/README.md`).
+The renderer produces a copy-paste ready folder. `python ../3d-house-renderer/tools/copy_to_app.py`
+copies `manifest.json`, `models/` and `viewer/` into
+`shared/src/commonMain/composeResources/files/house/`, keeping the structure.
 
 | Item | Reference |
 |---|---|
@@ -51,11 +57,13 @@ Bridge summary (version 1.0; the document above is authoritative):
 - The viewer only reports taps. The app decides what a tap does, calls Home Assistant, and
   sends the optimistic and then the confirmed state back with `setDeviceState`.
 
-## Open decision: how the app displays 3D
+## How the app displays 3D
 
-**Proposed, not decided:** three.js in a WebView with a native Compose overlay and the JS
-bridge, versus native engines per platform. Pros and cons:
-`../wiki/decisions/0005-3d-display-layer.md`. The artifacts are engine-neutral either way.
+The first screen uses three.js in a WebView, at the owner's request. Android serves the
+files with `WebViewAssetLoader`; iOS with a `WKURLSchemeHandler` (the viewer needs `fetch`,
+which fails on `file://`). Whether this stays the long-term choice, versus native engines
+per platform, is recorded in `../wiki/decisions/0005-3d-display-layer.md`. The artifacts are
+engine-neutral either way.
 
 ## Related decisions
 

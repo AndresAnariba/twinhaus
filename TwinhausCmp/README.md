@@ -1,9 +1,10 @@
 # TwinhausCmp
 
-The twinhaus app: Compose Multiplatform for Android and iOS.
+The twinhaus app: Kotlin Multiplatform with Compose Multiplatform, for Android and iOS.
 
-> **Placeholder.** The app has not been started. It is built after the 3D model of the house
-> is done. This folder currently holds only documentation and the Claude Code safety hook.
+> **Status: first screen.** The app shows the 3D dollhouse of the home in a WebView: drag to
+> rotate, tap a room to move into it, "Reset view" to return. It does not talk to Home
+> Assistant yet. The iOS side is written but has not been built or run yet.
 
 ## What it will be
 
@@ -11,16 +12,48 @@ One app that controls the whole smart home through Home Assistant, with a classi
 and an interactive 3D dollhouse of the home. The requirements are in the
 [product vision](../wiki/concepts/product-vision.md).
 
-## What it consumes: the artifacts contract
+## Run it
 
-The 3D content comes from [3d-house-renderer](../3d-house-renderer/README.md) as a
-copy-paste ready folder.
+1. Build the 3D artifacts of a house and copy them into the app (from the repo root):
 
-| Copy | To |
+   ```
+   python 3d-house-renderer/tools/build.py
+   python 3d-house-renderer/tools/package.py
+   python 3d-house-renderer/tools/copy_to_app.py
+   ```
+
+   Without a house of your own, `python 3d-house-renderer/tools/smoke_test.py` builds the
+   procedural test house; copy it with `copy_to_app.py --from <printed artifacts folder>`.
+
+2. Run the app:
+   - **Android:** use the run configuration in Android Studio, or `./gradlew :androidApp:assembleDebug`.
+   - **iOS:** open [iosApp](./iosApp) in Xcode and run it from there.
+
+If no house was copied, the app shows a hint instead of the 3D view.
+
+## Project layout
+
+| Path | Content |
 |---|---|
-| `artifacts/manifest.json` | `composeResources/files/house/manifest.json` |
-| `artifacts/models/` | `composeResources/files/house/models/` |
-| `artifacts/viewer/` | `composeResources/files/house/viewer/` |
+| [androidApp](./androidApp) | The Android application (entry point `MainActivity`) |
+| [iosApp](./iosApp/iosApp) | The iOS application (entry point for Xcode; SwiftUI code goes here) |
+| [shared](./shared/src) | Code shared by both apps |
+| `shared/src/commonMain/kotlin/com/twinhaus/App.kt` | The screen |
+| `shared/src/commonMain/kotlin/com/twinhaus/house/HouseViewer.kt` | The 3D view (`expect`), with paths and bridge constants |
+| `shared/src/androidMain/.../house/HouseViewer.android.kt` | Android: `WebView` served by `WebViewAssetLoader` |
+| `shared/src/iosMain/.../house/HouseViewer.ios.kt` | iOS: `WKWebView` with a custom URL scheme handler |
+| `shared/src/commonMain/composeResources/files/house/` | **Git-ignored.** The copied artifacts of your home |
+
+## The 3D content: the artifacts contract
+
+The 3D content comes from [3d-house-renderer](../3d-house-renderer/README.md).
+`copy_to_app.py` copies exactly this into `composeResources/files/house/`:
+
+| From | To |
+|---|---|
+| `artifacts/manifest.json` | `files/house/manifest.json` |
+| `artifacts/models/` | `files/house/models/` |
+| `artifacts/viewer/` | `files/house/viewer/` |
 
 - **Manifest:** rooms, devices with their Home Assistant `entityId`, model paths, camera.
   Schema: [manifest.schema.json](../3d-house-renderer/spec/manifest.schema.json), explained in
@@ -28,47 +61,26 @@ copy-paste ready folder.
 - **Viewer and bridge:** a three.js viewer with a JavaScript bridge
   (`setDeviceState`, `focusRoom`, `resetCamera`, `onDeviceTapped`, `onRoomTapped`, and more).
   API: [BRIDGE.md](../3d-house-renderer/preview/viewer/BRIDGE.md).
-- **Copy instructions:** [artifacts/README.md](../3d-house-renderer/artifacts/README.md).
 
-The copied files describe a real home and must stay out of git.
+The viewer needs `fetch`, which does not work on `file://` URLs. On Android the files are
+served from the app's assets under `https://appassets.androidplatform.net/`; on iOS under the
+custom scheme `twinhaus-house://`. Neither touches the network.
 
-## Open decision
+**Privacy:** the copied files describe a real home (floor plan, room names, entity IDs). The
+folder is git-ignored and the repo's secret check blocks it. An APK or IPA built with it
+contains your home, so do not share such builds.
 
-How the app displays the 3D scene is **proposed, not decided**: three.js in a WebView with a
-native Compose overlay, or native engines per platform. See
-[0005 3D display layer](../wiki/decisions/0005-3d-display-layer.md).
+## How the app displays 3D
+
+The first screen uses three.js in a WebView. Whether that stays the long-term choice is
+recorded in [0005 3D display layer](../wiki/decisions/0005-3d-display-layer.md).
+
+## Tests
+
+- Android: `./gradlew :shared:testAndroidHostTest`
+- iOS: `./gradlew :shared:iosSimulatorArm64Test`
 
 ## Rules
 
 Privacy, secrets and conventions: [CLAUDE.md](CLAUDE.md), the root [CLAUDE.md](../CLAUDE.md)
 and [SECURITY.md](../SECURITY.md).
-
----
-
-This is a Kotlin Multiplatform project targeting Android, iOS.
-
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
-
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
-
-### Running the apps
-
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
-
-- Android app: `./gradlew :androidApp:assembleDebug`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
-
-### Running tests
-
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
-
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`

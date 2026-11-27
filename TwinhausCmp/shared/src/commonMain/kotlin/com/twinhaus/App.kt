@@ -1,49 +1,82 @@
 package com.twinhaus
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
-
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.twinhaus.house.HOUSE_BACKGROUND_ARGB
+import com.twinhaus.house.HOUSE_MANIFEST_PATH
+import com.twinhaus.house.HouseViewer
+import org.jetbrains.compose.resources.MissingResourceException
 import twinhauscmp.shared.generated.resources.Res
-import twinhauscmp.shared.generated.resources.compose_multiplatform
 
+/**
+ * The screen: the 3D dollhouse of the home. Drag to rotate, tap a room to move into it,
+ * "Reset view" returns to the whole house.
+ */
 @Composable
-@Preview
 fun App() {
     MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
+        // The house model is private and git-ignored, so a fresh clone has none.
+        val houseAvailable by produceState<Boolean?>(initialValue = null) {
+            value = try {
+                Res.readBytes(HOUSE_MANIFEST_PATH).isNotEmpty()
+            } catch (_: MissingResourceException) {
+                false
             }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
-                }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(HOUSE_BACKGROUND_ARGB))
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            when (houseAvailable) {
+                true -> HouseScreen()
+                false -> MissingHouseHint(Modifier.align(Alignment.Center))
+                null -> Unit
             }
         }
     }
+}
+
+@Composable
+private fun HouseScreen() {
+    var resetSignal by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxSize()) {
+        HouseViewer(modifier = Modifier.fillMaxSize(), resetSignal = resetSignal)
+        FilledTonalButton(
+            onClick = { resetSignal += 1 },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+        ) {
+            Text("Reset view")
+        }
+    }
+}
+
+@Composable
+private fun MissingHouseHint(modifier: Modifier = Modifier) {
+    Text(
+        text = "No house model found.\n\nBuild the artifacts and run\npython 3d-house-renderer/tools/copy_to_app.py\nthen rebuild the app.",
+        modifier = modifier.padding(32.dp),
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+    )
 }

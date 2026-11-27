@@ -57,3 +57,9 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-27] ingest | Renderer: per-segment wall heights, window frames, ground shadow, rugs and plants
 - Updated /concepts/renderer-architecture.md
+
+## [2026-11-27] decision | 0005: first app screen implemented as a WebView (still proposed)
+- Owner asked for a rotatable WebView screen; implemented as option A. Updated /decisions/0005-3d-display-layer.md
+
+## [2026-11-27] ingest | Renderer realism pass; app WebView screen
+- Updated /concepts/renderer-architecture.md and /guides/lessons-learned.md (Android WebView in Compose, app build notes)

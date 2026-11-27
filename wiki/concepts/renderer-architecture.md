@@ -48,7 +48,8 @@ tools, so the manifest and the model cannot disagree about names or positions.
   (`wallFinish`, with `wallOverrides` for accent walls). A finish is a material or height
   bands (a wainscot). Painted shapes such as a scalloped band are thin `decor` panels.
 - Opening types: `door`, `passage`, `window`, and `glass_door` for glazed terrace doors.
-  Windows and glazed doors get a frame.
+  Windows and glazed doors get a frame, doors a casing, and walls a skirting board on every
+  side that faces a room.
 - **Cut height per wall segment:** walls at the back of the default view stand at full height,
   walls in front are cut low, interior walls in between. This is what makes the model read
   as rooms you look into rather than boxes in a tray. The viewer fades a tall outer wall when
@@ -73,6 +74,11 @@ tools, so the manifest and the model cannot disagree about names or positions.
 - `setDaylight(level)` scales the baked daylight, so lamps stand out in the evening. The app
   can drive it from the sun or the time of day.
 - Playing speakers and heating radiators show a small animation (sound rings, rising warmth).
+- A second bake pass (ambient occlusion) is multiplied into the lightmap: the contact shadows
+  in corners and under furniture that make the model read as solid.
+- Glossy and metallic house materials (kitchen fronts, glass, screens, chrome, ceramic)
+  reflect a neutral studio environment in the viewer; matte ones do not, so the baked light
+  is not doubled.
 - Faces that receive no light at all are faces buried inside the model. They are filled with
   a neutral value, so they do not show up black when the wall in front of them fades.
 

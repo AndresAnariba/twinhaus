@@ -68,6 +68,14 @@ Cons:
 - The viewer bundle and its bridge API become part of the artifacts contract.
 - The app needs a small WebView host per platform and a typed wrapper around the bridge.
 
+## Current state (2026-11-27)
+
+The owner asked for the app's first screen to be a WebView that shows the dollhouse and can
+be rotated. It is implemented as option A: `HouseViewer` in `TwinhausCmp/shared`, Android
+`WebView` with `WebViewAssetLoader`, iOS `WKWebView` with a custom URL scheme handler. This
+gives real measurements for the open questions below. The decision stays **proposed** until
+the owner confirms it as the long-term choice.
+
 ## What the pipeline does meanwhile
 
 The renderer builds a three.js viewer in any case, because it is needed for previews and

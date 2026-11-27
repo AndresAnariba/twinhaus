@@ -126,3 +126,26 @@ Found by the security review of the whole repo; context in the
 
 - `tools/build.py --no-bake` deletes the existing lightmap, because it would no longer match.
   Do not use it just to refresh `manifest.json` after a full build; rebuild with the bake.
+
+## Android WebView inside Compose shows a blank page
+
+- **What happened:** the viewer was running (ready, WebGL available, rooms loaded) but nothing
+  was visible. The canvas had a CSS height of 0.
+- **Why:** a `WebView` created in an `AndroidView` factory has wrap-content layout parameters.
+  In that mode the WebView lays the page out with zero height, so anything sized in percent
+  of the page collapses, even though Compose gives the view its full size.
+- **Fix:** set `layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)` on the WebView.
+- **How it was found:** the WebView's JavaScript console is not in logcat by default. A
+  `WebChromeClient.onConsoleMessage` logger plus a one-line status probe
+  (`evaluateJavascript` reporting ready state and canvas size) made the cause obvious.
+
+## App build notes
+
+- The first app build copies nothing by itself: the house model must be copied with
+  `3d-house-renderer/tools/copy_to_app.py` before building, otherwise the app shows its
+  "no house model" hint.
+- The iOS Kotlin code can be type-checked on Windows
+  (`./gradlew :shared:compileKotlinIosArm64`), which catches API mistakes without a Mac. It
+  does not link or run there.
+- Windows batch files must keep CRLF line endings; with `* text=auto eol=lf` in
+  `.gitattributes`, add `*.bat text eol=crlf`.

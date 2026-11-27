@@ -95,3 +95,6 @@ which is why each subfolder has its own `.claude/settings.json` and thin hook wr
 | skill | `secret-check` | before every commit and after larger changes |
 | skill | `wiki-ingest` | file a decision, change or lesson in the wiki |
 | agent | `security-reviewer` (sonnet) | privacy and secret review of a change or the whole repo |
+
+Folder-specific skills and agents are listed in each folder's `CLAUDE.md`. Why it is
+arranged this way: `wiki/concepts/claude-code-layout.md`.

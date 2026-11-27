@@ -1,0 +1,25 @@
+# Wiki log
+
+Append-only, newest entry last. Format: `## [YYYY-MM-DD] ingest|query|lint|decision | Title`.
+Append with `python tools/wiki_log.py`. Show recent entries with `python tools/wiki_log.py --tail 5`.
+
+## [2026-11-27] ingest | Seed: product vision
+- Added /concepts/product-vision.md (owner's requirements, in full) and the derived /concepts/vision-checklist.md
+
+## [2026-11-27] ingest | Sources: LLM-wiki pattern, Open Knowledge Format v0.2, planning brief
+- Added /sources/karpathy-llm-wiki.md, /sources/open-knowledge-format.md, /sources/planning-brief.md
+
+## [2026-11-27] decision | 0001-0004, 0006 accepted; 0005 proposed
+- Backend (Home Assistant OS on Raspberry Pi 3 B), remote access (Tailscale), app API (REST + WebSocket, long-lived token), 3D pipeline, security and privacy
+- 0005 3D display layer is PROPOSED only: three.js in a WebView versus native engines
+
+## [2026-11-27] decision | 0007 Wiki format: LLM-wiki pattern + OKF v0.2
+- Owner approved OKF v0.2 and the LLM-wiki log format; deviations documented in the decision
+
+## [2026-11-27] ingest | Components and guides
+- Added components: home-assistant, tailscale, homematic-ip, philips-hue, sonos, xiaomi-robot-vacuum-x10
+- Added guides: home-assistant-setup-checklist (draft), lessons-learned; concept: claude-code-layout
+- Created private placeholders for house, device inventory and network (git-ignored)
+
+## [2026-11-27] lint | Initial lint after seeding
+- 0 errors, 0 warnings

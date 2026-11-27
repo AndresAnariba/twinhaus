@@ -53,8 +53,9 @@ GoogleService-Info.plist
 CLAUDE.local.md
 
 # --- Obsidian per-machine state ------------------------------------------------
-.obsidian/workspace*.json
-.obsidian/cache
+# Only the shared link settings (app.json) are committed.
+**/.obsidian/*
+!**/.obsidian/app.json
 .trash/
 
 # --- Build output, caches, temp ------------------------------------------------

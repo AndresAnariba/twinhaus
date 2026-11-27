@@ -1,0 +1,9 @@
+{
+  "useMarkdownLinks": true,
+  "newLinkFormat": "absolute",
+  "alwaysUpdateLinks": true,
+  "attachmentFolderPath": "raw/assets",
+  "userIgnoreFilters": [
+    ".claude/"
+  ]
+}

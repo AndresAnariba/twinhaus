@@ -43,7 +43,8 @@ How to work with this:
   and blocks `git add ... && git commit` and `git commit -a`.
 - Never use `--no-verify`, never add allowlist entries or relax `.gitignore` to get a
   commit through. If a check blocks you, fix the cause or ask the owner.
-- Never push. The owner pushes after reviewing.
+- Never push on your own. Push only when the owner explicitly authorizes that push in the
+  conversation; each authorization covers one push, not later ones.
 - If a secret was ever committed, tell the owner; it must be rotated.
 
 The layers (details in [SECURITY.md](SECURITY.md)): `.gitignore`, pre-commit with gitleaks

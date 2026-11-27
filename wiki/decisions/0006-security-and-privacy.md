@@ -44,7 +44,8 @@ Supporting rules:
 - House-specific knowledge goes to `wiki/private/`; public pages are generic.
 - Tests and examples use a procedural test house and invented entity IDs.
 - Commits use a GitHub noreply email address.
-- Claude never pushes; the owner pushes after review.
+- Claude pushes only when the owner explicitly authorizes that specific push; otherwise the
+  owner pushes after review.
 
 ## Alternatives considered
 

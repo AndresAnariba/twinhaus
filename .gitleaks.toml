@@ -45,7 +45,7 @@ description = "Local Home Assistant hostname or URL"
 regex = '''(?i)\bhomeassistant\.(?:local|lan|home|fritz\.box)\b'''
 keywords = ["homeassistant."]
 
-# This file necessarily contains the patterns it looks for.
+# This file necessarily contains the patterns it looks for. Only the root file is exempt.
 [allowlist]
-description = "The gitleaks config itself"
-paths = ['''(^|[/\\])\.gitleaks\.toml$''']
+description = "The gitleaks config itself (repo root only)"
+paths = ['''^\.gitleaks\.toml$''']

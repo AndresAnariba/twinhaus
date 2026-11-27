@@ -26,10 +26,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from twinhaus_common import CONFIG_EXAMPLE_NAME, CONFIG_NAME, find_repo_root, load_local_config, resolve_tool  # noqa: E402
 
-# Minimum versions. Blender: see wiki/guides for the version the pipeline was verified with.
+# Minimum versions.
 MIN_PYTHON = (3, 10)
 MIN_NODE = (20, 0)
-MIN_BLENDER = (4, 2)
+MIN_BLENDER = (5, 3)  # the version the pipeline was built and verified with
 MIN_GITLEAKS = (8, 19)  # `gitleaks git` / `gitleaks dir` subcommands
 
 OK, WARN, FAIL = "OK", "WARN", "FAIL"

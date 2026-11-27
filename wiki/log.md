@@ -43,3 +43,7 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-27] ingest | Renderer agents and skills, TwinhausCmp docs
 - Added 7 agents and 10 skills under 3d-house-renderer/.claude/, the renderer CLAUDE.md and READMEs, and TwinhausCmp/CLAUDE.md and README.md (docs only, no app code)
+
+## [2026-11-27] lint | Final security review of the whole repo
+- Verdict: nothing private in files, images or history. Guard and private-path check hardened after the review (fail closed, wider command coverage, image allowlist)
+- Updated /decisions/0006-security-and-privacy.md and /guides/lessons-learned.md

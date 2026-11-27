@@ -47,6 +47,22 @@ local.properties
 google-services.json
 GoogleService-Info.plist
 
+# --- Models, media and Home Assistant files (could come from a real home) ------
+*.glb
+*.gltf
+*.blend
+*.mp4
+*.mov
+*.mkv
+*.heic
+*.pfx
+id_rsa*
+id_ed25519*
+secrets.yaml
+known_devices.yaml
+.storage/
+.gitleaksignore
+
 # --- Claude Code local state ---------------------------------------------------
 .claude/settings.local.json
 **/.claude/settings.local.json

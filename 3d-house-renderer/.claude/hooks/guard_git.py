@@ -21,7 +21,9 @@ def main() -> int:
     for folder in here.parents:
         guard = folder / "tools" / "claude_git_guard.py"
         if guard.is_file() and (folder / ".gitleaks.toml").is_file():
-            return subprocess.run([sys.executable, str(guard)], stdin=sys.stdin, check=False).returncode
+            code = subprocess.run([sys.executable, str(guard)], stdin=sys.stdin, check=False).returncode
+            # Claude Code only blocks on exit code 2. A crashed guard must block too.
+            return 0 if code == 0 else 2
     print("twinhaus git guard: shared guard script not found, blocking to stay safe.", file=sys.stderr)
     return 2
 

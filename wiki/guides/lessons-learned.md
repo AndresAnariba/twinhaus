@@ -97,3 +97,21 @@ Found while building the [renderer](/concepts/renderer-architecture.md).
   of hanging.
 - **General lesson:** use one place to decide that an animation is finished, and give every
   automated wait a timeout.
+
+## A guard that fails open is not a guard
+
+Found by the security review of the whole repo; context in the
+[security decision](/decisions/0006-security-and-privacy.md).
+
+- **Claude Code blocks a tool call only on exit code 2.** A hook script that crashes exits
+  with 1, which lets the command through. A syntax error in the guard therefore switched the
+  protection off silently. Fix: the thin wrapper turns every non-zero result into 2, and the
+  guard catches its own exceptions and blocks.
+- **Matching command text is easy to get around by accident:** `git.exe push`,
+  `bash -c "git push"`, git aliases, `git commit <path>`, and commands that create commits
+  without the word commit (`merge`, `pull`, `rebase`). The guard now covers these and runs the
+  full check, but it remains a safety net, not a sandbox.
+- **Deny by default for what scanners cannot judge.** Images are blocked everywhere except an
+  explicit allowlist, because no tool can tell a render of a real home from a test render.
+- **General lesson:** after writing a protection, have someone else try to get around it,
+  and test the failure path of the protection itself, not only its success path.

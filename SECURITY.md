@@ -64,14 +64,36 @@ root and each subfolder (`wiki/`, `3d-house-renderer/`, `TwinhausCmp/`) carry th
 small `.claude/settings.json` and a thin `guard_git.py` wrapper that forwards to the
 shared `tools/claude_git_guard.py`. The guard:
 
-- runs `secret_check.py --staged` before a commit and `--all` before a push,
+- watches every shell command for git operations that create or publish commits: `commit`,
+  `push`, `merge`, `pull`, `rebase`, `cherry-pick`, `revert`, `am`, also when written as
+  `git.exe`, wrapped in another shell (`bash -c "..."`), run through a git alias, or done with `gh`,
+- runs `secret_check.py --staged` and `--all` before letting such a command through,
 - refuses commands that stage and commit in one go (`git add ... && git commit`,
-  `git commit -a`), because it can only inspect what is already staged.
+  `git commit -a`), because it can only inspect what is already staged,
+- refuses `--no-verify` and alias definitions inside a command,
+- **fails closed:** if the guard cannot read the command or crashes, the command is blocked.
+
+### What the private-path check blocks
+
+Besides the private folders and local configuration files:
+
+- **Every image outside `docs/images/test-house-*`.** No scanner can tell whether a picture
+  shows a real home, so images are only allowed in listed locations. To add a legitimate image
+  elsewhere, extend `ALLOWED_IMAGE_PREFIXES` in `tools/secret_check.py` in a reviewed change.
+- 3D models and media anywhere (`*.glb`, `*.gltf`, `*.blend`, `*.mp4`, `*.mov`, `*.heic`, lightmaps).
+- Home Assistant files (`secrets.yaml`, `known_devices.yaml`, `.storage/`), SSH keys, certificates.
+- Anything that would switch the scanner off: a `.gitleaksignore` file or an inline gitleaks
+  allow marker.
+
+Paths are compared without regard to case.
 
 ### Known limits
 
-- Scanners cannot recognise a real entity ID, a room name or a photo of a real
-  room. That is what the manual review in layer 5 is for.
+- Scanners cannot recognise a real entity ID or a room name in text. That is what the
+  manual review in layer 5 is for.
+- The Claude Code hook reads command text. It is a safety net against mistakes, not a
+  sandbox: a sufficiently indirect command (a script that runs git) is not seen by it. The
+  git pre-commit hook and the GitHub Action do not have that limit.
 - The layers protect commits. They do not protect text pasted into issues, pull
   request descriptions or discussions.
 

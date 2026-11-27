@@ -36,6 +36,10 @@ that one failing layer does not leak anything:
    entity IDs, room names, images.
 6. **GitHub push protection** as the last net on the server side.
 
+The private-path check denies by default what no scanner can judge: images are only allowed
+in listed locations, and 3D models and media are blocked everywhere. The Claude Code hook
+fails closed.
+
 All layers call one script, `tools/secret_check.py`. The full description is in `SECURITY.md`
 in the repo root.
 

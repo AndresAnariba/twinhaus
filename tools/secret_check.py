@@ -71,26 +71,78 @@ PRIVATE_NAME_PATTERNS = (
     "*.pem",
     "*.key",
     "*.mobileprovision",
+    "*.pfx",
+    "id_rsa*",
+    "id_ed25519*",
+    ".npmrc",
+    "credentials.json",
+    # Home Assistant configuration that holds secrets or device lists
+    "secrets.yaml",
+    "known_devices.yaml",
+    # 3D models, lightmaps and media: generated from, or recorded in, a real home
+    "*.glb",
+    "*.gltf",
+    "*.blend",
+    "house_lightmap.png",
+    "*.mp4",
+    "*.mov",
+    "*.mkv",
+    "*.heic",
+    # Files that would switch the scanner off
+    ".gitleaksignore",
 )
 
-# Path patterns (matched against the whole repo-relative path).
-PRIVATE_PATH_PATTERNS = ("*.obsidian/workspace*.json",)
+# Path patterns (matched against the whole repo-relative path, lowercase).
+PRIVATE_PATH_PATTERNS = ("*.obsidian/*", "*.storage/*", ".storage/*")
+ALLOWED_PATHS = frozenset({"wiki/.obsidian/app.json"})
+
+# Images can show a real home and no scanner can tell. Only listed locations may hold images.
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".svg", ".avif")
+ALLOWED_IMAGE_PREFIXES = ("docs/images/test-house-",)
+
+# An inline marker that tells gitleaks to skip a line. Not allowed in this repo.
+ALLOW_MARKER = "gitleaks:" + "allow"
 
 
 def private_path_reason(rel_path: str) -> str | None:
     """Return why `rel_path` (posix, repo-relative) is private, or None if it is fine."""
     path = rel_path.replace("\\", "/")
+    if path in ALLOWED_IN_PRIVATE_DIRS or path in ALLOWED_PATHS:
+        return None
+    lowered = path.lower()  # Windows and macOS file systems ignore case
     for folder in PRIVATE_DIRS:
-        if path.startswith(folder) and path not in ALLOWED_IN_PRIVATE_DIRS:
+        if lowered.startswith(folder.lower()):
             return f"inside private folder {folder}"
-    name = path.rsplit("/", 1)[-1]
+    name = lowered.rsplit("/", 1)[-1]
     for pattern in PRIVATE_NAME_PATTERNS:
-        if fnmatch.fnmatchcase(name, pattern):
+        if fnmatch.fnmatchcase(name, pattern.lower()):
             return f"private file name ({pattern})"
     for pattern in PRIVATE_PATH_PATTERNS:
-        if fnmatch.fnmatchcase(path, pattern):
+        if fnmatch.fnmatchcase(lowered, pattern):
             return f"private path ({pattern})"
+    if name.endswith(IMAGE_SUFFIXES) and not lowered.startswith(ALLOWED_IMAGE_PREFIXES):
+        return "image outside the allowed locations (" + ", ".join(ALLOWED_IMAGE_PREFIXES) + "*); it could show a real home"
     return None
+
+
+def check_allow_markers(root: Path, paths: list[str], label: str) -> bool:
+    """Fail when a file tells gitleaks to skip a line. Returns True when clean."""
+    marker = ALLOW_MARKER.encode()
+    hits = []
+    for rel in paths:
+        source = root / rel
+        try:
+            if source.is_file() and source.stat().st_size < 5_000_000 and marker in source.read_bytes():
+                hits.append(rel)
+        except OSError:
+            continue
+    if not hits:
+        return True
+    print(f"[FAIL] scanner bypass ({label}): {len(hits)} file(s) contain a gitleaks allow marker")
+    for rel in hits:
+        print(f"         {rel}")
+    print("       Fix: remove the marker and the value it hides.")
+    return False
 
 
 def git_lines(root: Path, *args: str) -> list[str]:
@@ -156,7 +208,7 @@ def scan_working_files(gitleaks: str, root: Path, files: list[str]) -> bool:
         temp_root = Path(temp)
         for rel in files:
             source = root / rel
-            if not source.is_file():
+            if not source.is_file() or rel == ".gitleaks.toml":  # the config contains its own patterns
                 continue
             target = temp_root / rel
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -197,12 +249,14 @@ def main() -> int:
         untracked = git_lines(root, "ls-files", "-z", "--others", "--exclude-standard")
         clean &= check_paths(tracked, "tracked")
         clean &= check_paths(untracked, "untracked, not ignored")
+        clean &= check_allow_markers(root, tracked + untracked, "tracked + untracked files")
         if gitleaks:
             clean &= scan_working_files(gitleaks, root, tracked + untracked)
             clean &= run_gitleaks(gitleaks, root, ["git", str(root)], "git history")
     else:
         staged = git_lines(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
         clean &= check_paths(staged, "staged")
+        clean &= check_allow_markers(root, staged, "staged")
         if gitleaks:
             clean &= run_gitleaks(gitleaks, root, ["git", "--pre-commit", "--staged", str(root)], "staged changes")
 

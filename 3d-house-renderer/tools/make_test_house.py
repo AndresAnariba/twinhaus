@@ -43,11 +43,11 @@ def build_test_house() -> dict:
             },
         ],
         "openings": [
-            {"id": "front_door", "type": "door", "wallId": "outer", "segment": 0, "position": 1.2, "width": 0.95, "height": 2.05, "sillHeight": 0, "provenance": PROCEDURAL},
-            {"id": "living_window", "type": "window", "wallId": "outer", "segment": 3, "position": 2.0, "width": 1.6, "height": 1.3, "sillHeight": 0.6, "provenance": PROCEDURAL},
-            {"id": "living_window_north", "type": "window", "wallId": "outer", "segment": 2, "position": 6.0, "width": 1.8, "height": 1.3, "sillHeight": 0.6, "provenance": PROCEDURAL},
-            {"id": "bedroom_window", "type": "window", "wallId": "outer", "segment": 1, "position": 2.0, "width": 1.4, "height": 1.3, "sillHeight": 0.6, "provenance": PROCEDURAL},
-            {"id": "inner_door", "type": "door", "wallId": "divider", "segment": 0, "position": 1.0, "width": 0.85, "height": 2.0, "sillHeight": 0, "provenance": PROCEDURAL},
+            {"id": "door_entry", "type": "door", "wallId": "outer", "segment": 0, "position": 1.2, "width": 0.95, "height": 2.05, "sillHeight": 0, "provenance": PROCEDURAL},
+            {"id": "window_a_west", "type": "window", "wallId": "outer", "segment": 3, "position": 2.0, "width": 1.6, "height": 1.3, "sillHeight": 0.6, "provenance": PROCEDURAL},
+            {"id": "window_a_north", "type": "window", "wallId": "outer", "segment": 2, "position": 6.0, "width": 1.8, "height": 1.3, "sillHeight": 0.6, "provenance": PROCEDURAL},
+            {"id": "window_b_east", "type": "window", "wallId": "outer", "segment": 1, "position": 2.0, "width": 1.4, "height": 1.3, "sillHeight": 0.6, "provenance": PROCEDURAL},
+            {"id": "door_a_b", "type": "door", "wallId": "divider", "segment": 0, "position": 1.0, "width": 0.85, "height": 2.0, "sillHeight": 0, "provenance": PROCEDURAL},
         ],
         "rooms": [
             {"id": "room_a", "name": "Room A", "haArea": "example_room_a", "polygon": [[0, 0], [5, 0], [5, 4], [0, 4]], "floorMaterial": "floor_oak", "provenance": PROCEDURAL},

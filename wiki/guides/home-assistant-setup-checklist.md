@@ -10,7 +10,7 @@ sources:
   - resource: /decisions/0003-app-home-assistant-api.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T17:00:00Z'
+  at: '2026-11-27T22:47:00Z'
 ---
 
 # Home Assistant setup checklist
@@ -54,5 +54,8 @@ IDs, area names) in `wiki/private/`, never here.
 
 ## 6. Later
 
+- [ ] When the app is connected: pick up the parked idea of
+      [day and night with the real sun](/concepts/day-night-lighting.md). It uses the
+      `sun.sun` entity.
 - [ ] Optional migration to Home Assistant Green: full backup, restore on the new device,
       re-check the Tailscale node and key expiry.

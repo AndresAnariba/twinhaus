@@ -8,7 +8,7 @@ sources:
   - resource: /decisions/0004-3d-pipeline.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T22:40:00Z'
+  at: '2026-11-27T22:46:00Z'
 ---
 
 # Renderer architecture
@@ -72,7 +72,9 @@ tools, so the manifest and the model cannot disagree about names or positions.
   the surroundings and casts shadows at runtime. Up to three lit lamps cast shadows at once,
   those in the focused room first.
 - `setDaylight(level)` scales the baked daylight, so lamps stand out in the evening. The app
-  can drive it from the sun or the time of day.
+  can drive it from the sun or the time of day. The parked idea of following the real sun,
+  including the direction of the shadows, is described in
+  [day and night with the real sun](/concepts/day-night-lighting.md).
 - Playing speakers and heating radiators show a small animation (sound rings, rising warmth).
 - A second bake pass (ambient occlusion) is multiplied into the lightmap: the contact shadows
   in corners and under furniture that make the model read as solid.

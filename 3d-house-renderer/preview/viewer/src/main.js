@@ -1,0 +1,438 @@
+// twinhaus viewer: isometric dollhouse with home view, room view, device state and taps.
+// Behaviour spec: wiki/concepts/product-vision.md. Bridge API: viewer/BRIDGE.md.
+
+import { Color, LinearFilter, MeshBasicMaterial, PMREMGenerator, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import { BRIDGE_VERSION, emit } from "./bridge.js";
+import { IsoCamera } from "./camera.js";
+import { Device } from "./devices.js";
+
+const DEFAULT_BACKGROUND = "#f4f1ec";
+const TAP_MAX_MOVE_PX = 8;
+const ROTATE_DEG_PER_PX = 0.35;
+const DIM_AMOUNT = 0.4; // how much other rooms darken in room view
+const FADED_WALL_OPACITY = 0.1;
+const FACING_THRESHOLD = 0.2;
+const EASE_PER_SECOND = 7;
+const HOME_MARGIN = 0.35; // meters of air around the house in the home view
+const ROOM_MARGIN = 0.55;
+
+const params = new URLSearchParams(window.location.search);
+const options = {
+  manifest: params.get("manifest") || "../manifest.json",
+  background: params.get("background") || DEFAULT_BACKGROUND,
+  demo: params.get("demo") === "1",
+  rotation: params.get("rotate") === "1",
+  autoFocus: params.get("autofocus") !== "0",
+};
+
+const canvas = document.getElementById("twinhaus-canvas");
+const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: params.get("capture") === "1" });
+renderer.outputColorSpace = SRGBColorSpace;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+const scene = new Scene();
+const raycaster = new Raycaster();
+const state = {
+  manifest: null,
+  camera: null,
+  rooms: new Map(), // roomId -> { entry, meshes[], centroid }
+  parts: [], // every static mesh: { mesh, roomId|null, kind, base color, dim/fade values }
+  partsByName: new Map(),
+  devices: new Map(),
+  focusedRoom: null,
+  rotationEnabled: options.rotation,
+  dirty: true,
+  lastFrame: performance.now(),
+  idleResolvers: [],
+};
+
+function setBackground(value) {
+  if (!value || value === "transparent") {
+    renderer.setClearColor(0x000000, 0);
+  } else {
+    renderer.setClearColor(new Color(value), 1);
+  }
+  state.dirty = true;
+}
+
+function resize() {
+  const width = canvas.clientWidth || window.innerWidth;
+  const height = canvas.clientHeight || window.innerHeight;
+  renderer.setSize(width, height, false);
+  state.camera?.setViewport(width, height);
+  state.dirty = true;
+}
+
+// --- loading -------------------------------------------------------------------
+
+function loadGltf(loader, url) {
+  return new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
+}
+
+function loadTexture(url) {
+  return new Promise((resolve, reject) => new TextureLoader().load(url, resolve, undefined, reject));
+}
+
+function roomIdOf(object) {
+  for (let node = object; node; node = node.parent) {
+    if (node.userData?.twinhaus_kind === "room") return node.userData.roomId;
+  }
+  return null;
+}
+
+async function setupHouse(manifest, baseUrl, loader) {
+  const gltf = await loadGltf(loader, new URL(manifest.house.model, baseUrl).href);
+  let lightMap = null;
+  if (manifest.house.lightmap) {
+    lightMap = await loadTexture(new URL(manifest.house.lightmap.texture, baseUrl).href);
+    lightMap.flipY = false; // glTF UV convention
+    lightMap.colorSpace = SRGBColorSpace;
+    lightMap.channel = manifest.house.lightmap.texCoord;
+    // No mipmaps: averaging across atlas islands would bleed dark texels onto edges.
+    lightMap.generateMipmaps = false;
+    lightMap.minFilter = LinearFilter;
+  }
+
+  gltf.scene.traverse((node) => {
+    if (!node.isMesh) return;
+    const kind = node.userData.twinhaus_kind || "static";
+    let material = node.material.clone();
+    if (kind === "window") {
+      material = new MeshBasicMaterial({ color: material.color, transparent: true, opacity: material.opacity, depthWrite: false });
+    } else if (lightMap) {
+      material.lightMap = lightMap;
+      // three.js treats the lightmap as irradiance and applies the Lambert 1/PI itself.
+      material.lightMapIntensity = manifest.house.lightmap.intensity * Math.PI;
+    } else {
+      material.emissive = material.color.clone();
+      material.emissiveIntensity = 0.75; // unlit fallback for --no-bake builds
+    }
+    node.material = material;
+    const part = {
+      mesh: node,
+      kind,
+      roomId: roomIdOf(node),
+      baseColor: material.color.clone(),
+      baseOpacity: material.opacity,
+      dim: 0,
+      dimTarget: 0,
+      fade: 1,
+      fadeTarget: 1,
+      center: null,
+    };
+    state.parts.push(part);
+    state.partsByName.set(node.name, part);
+  });
+  scene.add(gltf.scene);
+  gltf.scene.updateMatrixWorld(true);
+
+  for (const part of state.parts) {
+    part.mesh.geometry.computeBoundingBox();
+    part.center = part.mesh.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(part.mesh.matrixWorld);
+  }
+  for (const entry of manifest.rooms) {
+    const target = new Vector3().fromArray(entry.camera.target);
+    state.rooms.set(entry.id, { entry, centroid: target, walls: new Set(entry.walls) });
+  }
+}
+
+async function setupDevices(manifest, baseUrl, loader) {
+  const pmrem = new PMREMGenerator(renderer);
+  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  const models = new Map();
+  for (const entry of manifest.devices) {
+    if (!models.has(entry.model)) {
+      models.set(entry.model, loadGltf(loader, new URL(entry.model, baseUrl).href));
+    }
+  }
+  for (const entry of manifest.devices) {
+    const gltf = await models.get(entry.model);
+    const device = new Device(entry, gltf.scene, environment);
+    device.refresh();
+    scene.add(device.group);
+    state.devices.set(entry.id, device);
+  }
+}
+
+// --- room focus, dimming, wall fading -------------------------------------------
+
+function updateTargets() {
+  const focused = state.focusedRoom ? state.rooms.get(state.focusedRoom) : null;
+  const toCamera = state.camera.direction();
+  const flat = new Vector2(toCamera.x, toCamera.z).normalize();
+  const offset = new Vector2();
+  for (const part of state.parts) {
+    part.dimTarget = 0;
+    part.fadeTarget = 1;
+    if (!focused) continue;
+    const isBoundary = part.kind === "wall" || part.kind === "window" || part.kind === "threshold";
+    if (isBoundary) {
+      const borders = focused.walls.has(part.mesh.name);
+      part.dimTarget = borders ? 0 : 1;
+      if (borders && part.kind !== "threshold") {
+        // A wall between the room and the camera hides the room: fade it out.
+        offset.set(part.center.x - focused.centroid.x, part.center.z - focused.centroid.z);
+        if (offset.lengthSq() > 1e-6 && offset.normalize().dot(flat) > FACING_THRESHOLD) part.fadeTarget = FADED_WALL_OPACITY;
+      }
+    } else {
+      part.dimTarget = part.roomId === state.focusedRoom ? 0 : 1;
+    }
+  }
+  for (const device of state.devices.values()) {
+    device.dimTarget = focused && device.roomId !== state.focusedRoom ? 1 : 0;
+  }
+}
+
+function applyPart(part) {
+  const material = part.mesh.material;
+  const brightness = 1 - DIM_AMOUNT * part.dim;
+  material.color.copy(part.baseColor).multiplyScalar(brightness);
+  const opacity = part.baseOpacity * part.fade;
+  const transparent = opacity < 0.995;
+  if (material.transparent !== transparent) {
+    material.transparent = transparent;
+    material.needsUpdate = true;
+  }
+  material.opacity = opacity;
+  material.depthWrite = !transparent;
+  part.mesh.renderOrder = transparent ? 5 : 0;
+}
+
+function easeValues(dt) {
+  const k = 1 - Math.exp(-EASE_PER_SECOND * dt);
+  let moving = false;
+  const step = (current, target) => {
+    if (Math.abs(target - current) < 0.002) return target;
+    moving = true;
+    return current + (target - current) * k;
+  };
+  for (const part of state.parts) {
+    const dim = step(part.dim, part.dimTarget);
+    const fade = step(part.fade, part.fadeTarget);
+    if (dim !== part.dim || fade !== part.fade) {
+      part.dim = dim;
+      part.fade = fade;
+      applyPart(part);
+    }
+  }
+  for (const device of state.devices.values()) {
+    device.setDim(step(device.dim, device.dimTarget ?? 0));
+  }
+  return moving;
+}
+
+// --- public API (inbound half of the bridge) -------------------------------------
+
+function focusRoom(roomId, { animate = true } = {}) {
+  const manifest = state.manifest;
+  if (roomId !== null && roomId !== undefined && !state.rooms.has(roomId)) {
+    console.warn(`twinhaus: unknown room '${roomId}'`);
+    return false;
+  }
+  state.focusedRoom = roomId ?? null;
+  const framing = state.focusedRoom
+    ? { bounds: state.rooms.get(state.focusedRoom).entry.bounds, margin: ROOM_MARGIN }
+    : { bounds: manifest.house.bounds, margin: HOME_MARGIN };
+  state.camera.moveTo(framing, animate ? undefined : 0);
+  updateTargets();
+  state.dirty = true;
+  return true;
+}
+
+function resetCamera({ animate = true } = {}) {
+  state.camera.moveTo({ azimuth: state.camera.defaults.azimuth, elevation: state.camera.defaults.elevation }, animate ? undefined : 0);
+  state.dirty = true;
+  emitCamera();
+}
+
+function setDeviceState(deviceId, partial) {
+  const device = state.devices.get(deviceId);
+  if (!device) {
+    console.warn(`twinhaus: unknown device '${deviceId}'`);
+    return false;
+  }
+  device.setState(partial || {});
+  state.dirty = true;
+  return true;
+}
+
+function setDeviceStates(states) {
+  for (const [deviceId, partial] of Object.entries(states || {})) setDeviceState(deviceId, partial);
+}
+
+function emitCamera() {
+  emit("cameraChanged", { azimuth: Math.round(state.camera.state.azimuth * 10) / 10, isDefault: state.camera.isDefaultAngle && !state.camera.transition, focusedRoom: state.focusedRoom });
+}
+
+function whenIdle() {
+  return new Promise((resolve) => {
+    state.idleResolvers.push(resolve);
+    state.dirty = true;
+  });
+}
+
+const api = {
+  version: BRIDGE_VERSION,
+  ready: false,
+  setDeviceState,
+  setDeviceStates,
+  focusRoom: (roomId, settings) => focusRoom(roomId, settings),
+  resetCamera,
+  setRotationEnabled(enabled) {
+    state.rotationEnabled = Boolean(enabled);
+  },
+  setBackground,
+  setPadding(padding) {
+    state.camera?.setPadding(padding || {});
+    state.dirty = true;
+  },
+  getState() {
+    return {
+      focusedRoom: state.focusedRoom,
+      azimuth: state.camera?.state.azimuth,
+      rooms: [...state.rooms.keys()],
+      devices: Object.fromEntries([...state.devices].map(([id, device]) => [id, { ...device.state }])),
+    };
+  },
+  whenIdle,
+  // Assignable callbacks, mainly for browsers and tests. Native hosts receive the same events
+  // through TwinhausNative / webkit.messageHandlers (see BRIDGE.md).
+  onReady: null,
+  onDeviceTapped: null,
+  onRoomTapped: null,
+  onBackgroundTapped: null,
+  onCameraChanged: null,
+  onError: null,
+};
+window.twinhaus = Object.assign(window.twinhaus || {}, api);
+
+// --- input -----------------------------------------------------------------------
+
+const pointer = { id: null, startX: 0, startY: 0, lastX: 0, moved: false };
+
+function pick(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const ndc = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, state.camera.camera);
+
+  // In room view the devices of that room are tappable. In home view a tap selects the room.
+  if (state.focusedRoom) {
+    const proxies = [...state.devices.values()].filter((device) => device.roomId === state.focusedRoom).map((device) => device.hitProxy);
+    const hit = raycaster.intersectObjects(proxies, false)[0];
+    if (hit) return { type: "device", device: state.devices.get(hit.object.userData.deviceId) };
+  }
+  const roomMeshes = state.parts.filter((part) => part.roomId).map((part) => part.mesh);
+  const hit = raycaster.intersectObjects(roomMeshes, false)[0];
+  if (hit) return { type: "room", roomId: state.partsByName.get(hit.object.name).roomId };
+  return { type: "background" };
+}
+
+function handleTap(clientX, clientY) {
+  const result = pick(clientX, clientY);
+  if (result.type === "device") {
+    const device = result.device;
+    emit("deviceTapped", { deviceId: device.id, entityId: device.entry.entityId, type: device.type, roomId: device.roomId });
+    if (options.demo && device.type === "light") setDeviceState(device.id, { on: !device.isActive() });
+  } else if (result.type === "room") {
+    if (result.roomId === state.focusedRoom) return;
+    emit("roomTapped", { roomId: result.roomId });
+    if (options.autoFocus) focusRoom(result.roomId);
+  } else {
+    emit("backgroundTapped", { focusedRoom: state.focusedRoom });
+    if (options.demo) focusRoom(null);
+  }
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (pointer.id !== null) return;
+  pointer.id = event.pointerId;
+  pointer.startX = pointer.lastX = event.clientX;
+  pointer.startY = event.clientY;
+  pointer.moved = false;
+  canvas.setPointerCapture?.(event.pointerId);
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  if (event.pointerId !== pointer.id || !state.camera) return;
+  if (!pointer.moved && Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > TAP_MAX_MOVE_PX) pointer.moved = true;
+  if (pointer.moved && state.rotationEnabled) {
+    state.camera.rotateBy(-(event.clientX - pointer.lastX) * ROTATE_DEG_PER_PX);
+    updateTargets();
+    state.dirty = true;
+  }
+  pointer.lastX = event.clientX;
+});
+
+function endPointer(event, cancelled) {
+  if (event.pointerId !== pointer.id) return;
+  pointer.id = null;
+  if (!state.camera) return;
+  if (pointer.moved) {
+    if (state.rotationEnabled) emitCamera();
+  } else if (!cancelled) {
+    handleTap(event.clientX, event.clientY);
+  }
+}
+canvas.addEventListener("pointerup", (event) => endPointer(event, false));
+canvas.addEventListener("pointercancel", (event) => endPointer(event, true));
+window.addEventListener("resize", resize);
+
+// --- render loop: draws only while something changes --------------------------------
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!state.camera) return;
+  const dt = Math.min(0.1, (now - state.lastFrame) / 1000);
+  state.lastFrame = now;
+
+  const cameraMoving = state.camera.update(now);
+  if (cameraMoving) updateTargets();
+  const easing = easeValues(dt);
+  let pulsing = false;
+  for (const device of state.devices.values()) pulsing = device.animate(now) || pulsing;
+
+  if (state.dirty || cameraMoving || easing || pulsing) {
+    renderer.render(scene, state.camera.camera);
+    state.dirty = false;
+  }
+  if (!cameraMoving && !easing && state.idleResolvers.length) {
+    const resolvers = state.idleResolvers.splice(0);
+    requestAnimationFrame(() => resolvers.forEach((resolve) => resolve()));
+  }
+}
+
+async function start() {
+  setBackground(options.background);
+  const manifestUrl = new URL(options.manifest, window.location.href);
+  const response = await fetch(manifestUrl);
+  if (!response.ok) throw new Error(`cannot load manifest (${response.status}): ${manifestUrl}`);
+  const manifest = await response.json();
+  state.manifest = manifest;
+
+  const loader = new GLTFLoader();
+  await setupHouse(manifest, manifestUrl, loader);
+  await setupDevices(manifest, manifestUrl, loader);
+
+  state.camera = new IsoCamera(manifest.camera, manifest.house.bounds);
+  state.camera.moveTo({ bounds: manifest.house.bounds, margin: HOME_MARGIN }, 0);
+  resize();
+  updateTargets();
+  for (const part of state.parts) applyPart(part);
+  requestAnimationFrame(frame);
+
+  window.twinhaus.ready = true;
+  emit("ready", {
+    bridgeVersion: BRIDGE_VERSION,
+    rooms: manifest.rooms.map((room) => ({ id: room.id, name: room.name, haArea: room.haArea ?? null })),
+    devices: manifest.devices.map((device) => ({ id: device.id, entityId: device.entityId, type: device.type, roomId: device.roomId })),
+  });
+}
+
+start().catch((error) => {
+  console.error("twinhaus viewer failed to start", error);
+  emit("error", { message: String(error?.message || error) });
+});

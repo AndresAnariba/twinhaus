@@ -15,6 +15,7 @@ Exit code 0 = ready, 1 = something required is missing.
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import platform
 import re
 import shutil
@@ -131,6 +132,16 @@ def check_tool(report: Report, name: str, executable: str | None, version_args: 
     report.add(OK, name, f"{line}  [{executable}]")
 
 
+def check_python_packages(report: Report) -> None:
+    """Python packages used by the renderer tools (3d-house-renderer/requirements.txt)."""
+    try:
+        version = importlib.metadata.version("jsonschema")
+    except importlib.metadata.PackageNotFoundError:
+        report.add(FAIL, "jsonschema", "Python package not installed", "python -m pip install -r 3d-house-renderer/requirements.txt")
+        return
+    report.add(OK, "jsonschema", f"Python package {version}")
+
+
 def check_repo_setup(report: Report, root: Path) -> None:
     config_path = root / CONFIG_NAME
     if config_path.is_file():
@@ -187,6 +198,7 @@ def main() -> int:
     check_tool(report, "gitleaks", resolve_tool(config.get("gitleaksPath"), "gitleaks"), ["version"], MIN_GITLEAKS)
     check_tool(report, "pre-commit", shutil.which("pre-commit"), ["--version"])
     check_tool(report, "claude", shutil.which("claude"), ["--version"], required=False)
+    check_python_packages(report)
     check_repo_setup(report, root)
 
     report.print()

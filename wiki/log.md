@@ -29,3 +29,7 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-27] decision | 0006 clarified: pushes need the owner's explicit authorization each time
 - Updated /decisions/0006-security-and-privacy.md and the root CLAUDE.md
+
+## [2026-11-27] ingest | Renderer foundation: schemas, Blender build, viewer, smoke test
+- Added /concepts/renderer-architecture.md; linked from /decisions/0004-3d-pipeline.md
+- Added lessons on lightmaps, Node.js tooling on Windows and Blender 5.x to /guides/lessons-learned.md

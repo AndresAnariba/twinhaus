@@ -1,0 +1,87 @@
+---
+type: concept
+title: Renderer architecture
+description: How 3d-house-renderer turns house.json into artifacts: the build steps, the lighting model, the viewer, and the design choices behind them.
+tags: [3d, renderer, blender, threejs, lightmap, viewer]
+status: stable
+sources:
+  - resource: /decisions/0004-3d-pipeline.md
+generated:
+  by: claude-code/claude-fable-5-2
+  at: '2026-11-27T19:00:00Z'
+---
+
+# Renderer architecture
+
+The implementation of the [3D pipeline decision](/decisions/0004-3d-pipeline.md), as built in
+the renderer foundation phase. Authoritative details live next to the code:
+`3d-house-renderer/spec/README.md` (schemas, coordinates, node names) and
+`3d-house-renderer/preview/viewer/BRIDGE.md` (bridge API). Quality is judged against the
+[vision checklist](/concepts/vision-checklist.md).
+
+## Steps
+
+| Step | Command (in `3d-house-renderer/`) | Result |
+|---|---|---|
+| Validate | `python tools/validate.py house` | Schema check plus reference checks (ids, openings that fit) |
+| Build | `python tools/build.py` | `models/house.glb`, `models/house_lightmap.png`, `models/devices/*.glb`, `manifest.json` |
+| Package | `python tools/package.py` | `viewer/` bundle, viewer entry in the manifest, changelog entry |
+| Preview | `python tools/preview.py` | Screenshots of the viewer in `previews/` |
+| Smoke test | `python tools/smoke_test.py` | All of the above on a procedural test house in a temp folder |
+
+Blender runs headless and only through `tools/build.py`. The pure-Python package
+`renderer/houselib` holds the geometry rules and is shared by the Blender scripts and the
+tools, so the manifest and the model cannot disagree about names or positions.
+
+## Geometry rules
+
+- Walls are centerline polylines. Corners inside a polyline are mitred. A free end that lies
+  on another wall is trimmed to that wall's face.
+- Openings split a wall segment into pieces along its length; no boolean operations.
+- **Walls are cut at build time** at `render.wallCutHeight` (about 1 m, per the
+  [product vision](/concepts/product-vision.md)). The real height stays in `house.json`.
+- Doors get a threshold strip that closes the floor under the wall. It sits 6 mm above the
+  floor, because coplanar faces flicker and bake black.
+- One node per wall segment, so the viewer can fade a single wall.
+
+## Lighting model
+
+- One warm sun with a large angular size plus an even, slightly cool sky. Strengths are
+  chosen so a sunlit surface is close to 1.0.
+- The bake stores **lighting only** (diffuse direct and indirect, no surface color) in one
+  shared atlas, exported as an sRGB PNG next to `house.glb` and referenced from the manifest.
+  The viewer multiplies it with the material color.
+- Lamps are not baked. Each lit lamp adds a point light and a soft halo at runtime, so its
+  color and brightness can change live.
+- Faces that receive no light at all are faces buried inside the model. They are filled with
+  a neutral value, so they do not show up black when the wall in front of them fades.
+
+Why a separate lightmap texture: glTF has no standard lightmap slot. A separate image plus
+the second UV set works in three.js and is straightforward to support in other engines,
+which keeps the still open [display layer decision](/decisions/0005-3d-display-layer.md) open.
+
+## Viewer
+
+- three.js, bundled into one classic script with no network access, so it can load from app
+  assets in a WebView.
+- Orthographic camera at azimuth 45 and elevation 35. It frames a bounding box (the house or
+  a room) and respects screen areas covered by native UI.
+- Room view: other rooms dim, and walls between the room and the camera fade out. The test is
+  made at runtime, so it stays correct while rotating.
+- Draws only while something changes, to save battery.
+- The viewer never changes device state by itself. It reports taps; the app decides, calls
+  Home Assistant and reports the state back.
+
+## Known limits
+
+- The shadow of a wall stays on the floor after the wall has faded, because it is baked.
+- A wall segment that runs along two rooms fades as a whole. Split the polyline at the room
+  boundary when that matters.
+- Each lit lamp is one point light. Many lit lamps at once may need a cap on mobile devices.
+- Floors and furniture use flat colors. Wood grain and other textures are a later refinement.
+- Furniture builders exist for a sofa, a dining table and a generic box so far.
+
+## Open questions for the owner
+
+- Wall cut height: 1.0 m is the default. Windows with a sill above the cut are not visible.
+- Whether the room view should show walls at full height.

@@ -54,3 +54,34 @@ Details: [Claude Code layout](/concepts/claude-code-layout.md).
 - Tooling scripts print ASCII only; the default Windows console encoding cannot print many
   Unicode symbols and raises an error instead.
 - `python3` may be a Microsoft Store alias on Windows. Scripts and docs call `python`.
+
+## Lightmaps: hidden faces, mipmaps and coplanar faces
+
+Found while building the [renderer](/concepts/renderer-architecture.md).
+
+- **Coplanar faces bake black and flicker.** A wall piece whose top lay exactly on the floor
+  produced black strips under doors. Fix: never emit geometry coplanar with another surface;
+  door thresholds sit 6 mm above the floor.
+- **Hidden faces show up when walls fade.** Faces buried inside the model bake to pure black
+  and became visible through faded walls. Fix: texels that receive no light at all are
+  filled with a neutral value when the lightmap is saved.
+- **Mipmaps bleed across atlas islands.** Dark seams appeared on wall edges. Fix: no mipmaps
+  on the lightmap texture.
+- **three.js applies 1/PI to lightmaps.** A lightmap that stores radiance divided by surface
+  color needs `lightMapIntensity = intensity * PI`.
+
+## Node.js tooling on Windows
+
+- `npm install` run from Git Bash failed in a package's postinstall script with "'node' is
+  not recognized", although node was on the PATH. Fix: the Python wrapper
+  (`3d-house-renderer/tools/_node.py`) passes a single PATH variable with node's folder first.
+- esbuild refuses the target `safari14` for code that uses destructuring (it would have to
+  work around a Safari bug). The viewer targets plain `es2020`.
+
+## Blender 5.x from Python
+
+- Find nodes by `bl_idname` (`ShaderNodeBsdfPrincipled`), not by display name.
+- Run with `--factory-startup` and start from `read_factory_settings(use_empty=True)`, so user
+  preferences and the default scene never leak into a build.
+- The glTF exporter writes custom object properties as node `extras` (`export_extras=True`),
+  which is how the viewer knows what a node is.

@@ -1,0 +1,19 @@
+{
+  "name": "twinhaus-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "three.js viewer for twinhaus artifacts, plus Playwright screenshots for visual QA",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build_viewer.mjs",
+    "screenshot": "node screenshot.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.65.1"
+  }
+}

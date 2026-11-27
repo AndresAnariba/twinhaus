@@ -1,0 +1,157 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/AndresAnariba/twinhaus/3d-house-renderer/spec/house.schema.json",
+  "title": "twinhaus house.json",
+  "description": "Single source of truth for one floor of a house. Units: meters and degrees. Coordinate system: right-handed, X = east (right on the floor plan), Y = north (up on the floor plan), Z = up, origin at a fixed corner of the plan chosen by the tracer. Angles are counter-clockwise seen from above, 0 = +X. See spec/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "units", "walls", "rooms"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": "1.0" },
+    "name": { "type": "string", "description": "Display name of the house. Private for a real house." },
+    "units": { "const": "m" },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "wallHeight": { "type": "number", "exclusiveMinimum": 0, "description": "Real ceiling height, used when a wall has no height." },
+        "wallThickness": { "type": "number", "exclusiveMinimum": 0 },
+        "floorThickness": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Presentation settings for the dollhouse build.",
+      "properties": {
+        "wallCutHeight": { "type": "number", "exclusiveMinimum": 0, "description": "Walls are cut at this height so every room is visible (vision: about 1 m)." },
+        "sun": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "azimuth": { "type": "number", "description": "Direction the light comes FROM, degrees CCW from +X." },
+            "elevation": { "type": "number", "minimum": 5, "maximum": 90 },
+            "softness": { "type": "number", "minimum": 0, "maximum": 90, "description": "Angular diameter of the sun in degrees; larger = softer shadows." }
+          }
+        },
+        "palette": {
+          "type": "object",
+          "description": "Overrides for named materials, as sRGB hex colors.",
+          "additionalProperties": { "$ref": "#/definitions/color" }
+        }
+      }
+    },
+    "walls": { "type": "array", "items": { "$ref": "#/definitions/wall" } },
+    "openings": { "type": "array", "items": { "$ref": "#/definitions/opening" } },
+    "rooms": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/room" } },
+    "furniture": { "type": "array", "items": { "$ref": "#/definitions/furniture" } },
+    "devices": { "type": "array", "items": { "$ref": "#/definitions/device" } }
+  },
+  "definitions": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Lowercase snake_case identifier, unique within its list. Used in node names." },
+    "point2": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "[x, y] in meters." },
+    "point3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "description": "[x, y, z] in meters; z = height above the floor." },
+    "size3": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 3, "maxItems": 3, "description": "[width (local X), depth (local Y), height (Z)] in meters." },
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "sRGB hex color." },
+    "provenance": {
+      "type": "object",
+      "description": "Where an element's values come from and how much to trust them.",
+      "additionalProperties": false,
+      "required": ["source", "confidence"],
+      "properties": {
+        "source": { "enum": ["plan", "vacuum-map", "photo", "video", "measurement", "owner", "estimate", "procedural"] },
+        "confidence": { "enum": ["high", "medium", "low"] },
+        "note": { "type": "string", "description": "What is uncertain, or which reference file the value came from." }
+      }
+    },
+    "wall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "points", "provenance"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "points": { "type": "array", "minItems": 2, "items": { "$ref": "#/definitions/point2" }, "description": "Centerline polyline. Consecutive points form segments, numbered from 0. Corners inside a polyline are mitred. A free end that lies on another wall is trimmed to that wall's face (T-junction)." },
+        "closed": { "type": "boolean", "default": false, "description": "Connect the last point back to the first." },
+        "thickness": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0, "description": "Real wall height. The build cuts it at render.wallCutHeight." },
+        "kind": { "enum": ["exterior", "interior"], "default": "interior" },
+        "material": { "type": "string", "description": "Named material, e.g. wall_white." },
+        "provenance": { "$ref": "#/definitions/provenance" }
+      }
+    },
+    "opening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "wallId", "segment", "position", "width", "height", "sillHeight", "provenance"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "enum": ["door", "window", "passage"] },
+        "wallId": { "$ref": "#/definitions/id" },
+        "segment": { "type": "integer", "minimum": 0, "description": "Index of the wall segment (points[segment] to points[segment + 1])." },
+        "position": { "type": "number", "minimum": 0, "description": "Distance in meters from the segment's start point to the CENTER of the opening, along the centerline." },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "sillHeight": { "type": "number", "minimum": 0, "description": "Height of the bottom edge above the floor. 0 for doors and passages." },
+        "provenance": { "$ref": "#/definitions/provenance" }
+      }
+    },
+    "room": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "polygon", "provenance"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string", "description": "Display name. Private for a real house." },
+        "haArea": { "type": "string", "description": "Home Assistant area ID this room corresponds to." },
+        "polygon": { "type": "array", "minItems": 3, "items": { "$ref": "#/definitions/point2" }, "description": "Floor outline, traced along the wall centerlines, without repeating the first point." },
+        "floorMaterial": { "type": "string", "description": "Named material, e.g. floor_oak, floor_tile_light." },
+        "provenance": { "$ref": "#/definitions/provenance" }
+      }
+    },
+    "furniture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "roomId", "position", "size", "provenance"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "type": "string", "description": "Furniture builder name, e.g. sofa, bed, dining_table, kitchen_counter, wardrobe, box." },
+        "roomId": { "$ref": "#/definitions/id" },
+        "position": { "$ref": "#/definitions/point3", "description": "Center of the footprint; z = height of the underside above the floor (0 = standing on the floor)." },
+        "rotation": { "type": "number", "default": 0, "description": "Degrees CCW around Z. At 0 the front faces -Y (south)." },
+        "size": { "$ref": "#/definitions/size3" },
+        "color": { "$ref": "#/definitions/color" },
+        "material": { "type": "string" },
+        "options": { "type": "object", "description": "Builder-specific options." },
+        "provenance": { "$ref": "#/definitions/provenance" }
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "entityId", "type", "roomId", "model", "position", "provenance"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "entityId": { "type": "string", "pattern": "^[a-z_]+\\.[a-z0-9_]+$", "description": "Home Assistant entity ID. Private for a real house." },
+        "type": { "enum": ["light", "climate", "media_player", "vacuum", "switch", "sensor", "cover"] },
+        "roomId": { "$ref": "#/definitions/id" },
+        "model": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Device model builder name; exported as models/devices/<model>.glb." },
+        "position": { "$ref": "#/definitions/point3", "description": "Model origin; z = height above the floor." },
+        "rotation": { "type": "number", "default": 0, "description": "Degrees CCW around Z." },
+        "scale": { "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "emitter": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Light-emitter settings for lights. The device model marks the glowing part with a node named 'emitter'.",
+          "properties": {
+            "range": { "type": "number", "exclusiveMinimum": 0, "description": "Reach of the light pool in meters." },
+            "intensity": { "type": "number", "minimum": 0, "description": "Relative strength of the light pool at full brightness (1 = default)." },
+            "defaultColor": { "$ref": "#/definitions/color", "description": "Color shown when Home Assistant reports no color." },
+            "castsLight": { "type": "boolean", "default": true, "description": "False for indicator-style lights that should glow but not light the room." }
+          }
+        },
+        "provenance": { "$ref": "#/definitions/provenance" }
+      }
+    }
+  }
+}

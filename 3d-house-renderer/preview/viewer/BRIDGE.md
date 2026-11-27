@@ -1,0 +1,100 @@
+# twinhaus viewer: JS bridge API (version 1.0)
+
+The viewer is a self-contained web page (`viewer/index.html` + `viewer/viewer.js`, three.js
+bundled, no network access). The host app loads it in a WebView and talks to it through
+this bridge. All text and controls stay in the native UI; the viewer draws no text.
+
+## Loading
+
+```
+viewer/index.html?manifest=../manifest.json
+```
+
+| Query parameter | Default | Meaning |
+|---|---|---|
+| `manifest` | `../manifest.json` | URL of the manifest, relative to `index.html`. Model paths are relative to the manifest |
+| `background` | `#f4f1ec` | Hex color, or `transparent` to let the native UI show through |
+| `rotate` | `0` | `1` enables drag-to-rotate from the start |
+| `autofocus` | `1` | `0`: tapping a room only emits `roomTapped`; the app calls `focusRoom` itself |
+| `demo` | `0` | `1`: standalone demo. Tapping a light toggles it locally, tapping the background returns home |
+
+The page must be served over `http(s)` or an app-asset scheme, because it uses `fetch`.
+A plain `file://` URL does not work. On Android use `WebViewAssetLoader`; on iOS use
+`loadFileURL(_:allowingReadAccessTo:)` or a `WKURLSchemeHandler`.
+
+## App to viewer
+
+Call these on `window.twinhaus` (for example with `evaluateJavascript`), after the `ready` event.
+
+| Call | Effect |
+|---|---|
+| `setDeviceState(deviceId, state)` | Merge a partial state into a device and update its look immediately. Returns `false` for an unknown id |
+| `setDeviceStates({ deviceId: state, ... })` | Same, for many devices at once (initial sync) |
+| `focusRoom(roomId)` | Smoothly move into the room: camera-facing walls fade, other rooms dim. `focusRoom(null)` returns to the home view |
+| `resetCamera()` | Return to the default isometric angle. Keeps the current room focus |
+| `setRotationEnabled(true \| false)` | Turn drag-to-rotate (around the vertical axis) on or off |
+| `setBackground(color \| "transparent")` | Change the background |
+| `setPadding({ top, right, bottom, left })` | Screen areas in CSS pixels that native UI covers (a bottom sheet, a top bar). The house or room is framed inside the remaining area |
+| `getState()` | `{ focusedRoom, azimuth, rooms, devices }` for debugging |
+| `whenIdle()` | Promise that resolves when camera and fade animations have finished (used by tests) |
+
+`deviceId` is the device `id` from `manifest.json`, not the Home Assistant entity ID.
+
+### Device state
+
+State objects are partial and merge with what the viewer already knows, so the app can
+forward only what changed. Send the optimistic value first and the confirmed Home Assistant
+state when it arrives.
+
+| Device type | Fields | Visual |
+|---|---|---|
+| `light` | `on` (bool); `brightness` (0-255) or `brightnessPct` (0-100); one of `rgb` (`[r, g, b]`, 0-255), `color` (`"#rrggbb"`), `colorTempKelvin` | The emitter glows in exactly this color, scaled by brightness, with a soft halo and a light pool on the surroundings. Without a color the manifest's `emitter.defaultColor` is used |
+| `climate` | `hvacAction` (`"heating"`, `"idle"`, `"off"`) | Subtle warm halo while heating |
+| `media_player` | `state` (`"playing"`, `"paused"`, `"idle"`) | Subtle halo while playing |
+| `vacuum` | `state` (`"cleaning"`, `"returning"`, `"docked"`) | Subtle halo while cleaning |
+| `switch` | `on` (bool) | Subtle halo while on |
+
+Example:
+
+```js
+window.twinhaus.setDeviceState("floor_lamp", { on: true, brightness: 180, rgb: [255, 120, 60] });
+```
+
+## Viewer to app
+
+Every event is delivered on all transports that exist:
+
+| Transport | How to receive |
+|---|---|
+| Android WebView | `addJavascriptInterface(obj, "TwinhausNative")` with a `@JavascriptInterface fun postMessage(json: String)`. The argument is a JSON string `{ "event": "...", ...payload }` |
+| iOS WKWebView | `userContentController.add(handler, name: "twinhaus")`. `message.body` is the object `{ event, ...payload }` |
+| Browser / tests | Assign `window.twinhaus.onDeviceTapped = (payload) => ...`, or listen for the DOM event `twinhaus:<event>` (`event.detail` is the payload) |
+
+| Event | Callback name | Payload |
+|---|---|---|
+| `ready` | `onReady` | `{ bridgeVersion, rooms: [{ id, name, haArea }], devices: [{ id, entityId, type, roomId }] }` |
+| `deviceTapped` | `onDeviceTapped` | `{ deviceId, entityId, type, roomId }` |
+| `roomTapped` | `onRoomTapped` | `{ roomId }` |
+| `backgroundTapped` | `onBackgroundTapped` | `{ focusedRoom }` |
+| `cameraChanged` | `onCameraChanged` | `{ azimuth, isDefault, focusedRoom }`. Use `isDefault` to show or hide the reset-camera button |
+| `error` | `onError` | `{ message }` |
+
+Tap rules:
+
+- **Home view:** a tap selects the room under the finger (`roomTapped`). Devices are not tappable.
+- **Room view:** a tap on a device of that room emits `deviceTapped`. A tap on another room
+  emits `roomTapped`. A tap outside the house emits `backgroundTapped`.
+- The viewer never changes device state on its own (except with `demo=1`). The app decides
+  what a tap means, for example toggling a lamp, calls Home Assistant and reports the new
+  state with `setDeviceState`.
+
+## Rendering notes for other engines
+
+The viewer is one way to show the artifacts. `house.glb`, the device models and
+`manifest.json` are engine-neutral:
+
+- The house lightmap is a separate sRGB PNG (`manifest.house.lightmap`) that uses the UV set
+  `texCoord` (TEXCOORD_1). It stores lighting without surface color: multiply the decoded
+  linear texel by `intensity` and by the material's base color.
+- Device models are regular PBR glTF. The glowing part of a light is the node named in
+  `emitter.node`.

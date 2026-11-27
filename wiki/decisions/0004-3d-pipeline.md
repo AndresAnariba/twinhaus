@@ -64,3 +64,4 @@ references (floor plan, vacuum map, photos, video)
 - How the app displays the artifacts is a separate, still open decision:
   [3D display layer](/decisions/0005-3d-display-layer.md).
 - Quality is judged with the [vision checklist](/concepts/vision-checklist.md).
+- How it is implemented: [renderer architecture](/concepts/renderer-architecture.md).

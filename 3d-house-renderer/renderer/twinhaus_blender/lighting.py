@@ -1,0 +1,171 @@
+"""Daylight setup, lightmap UVs, the lightmap bake, and an optional preview render.
+
+Look (product vision): soft natural daylight, calm and airy. One warm sun with
+a large angular size for soft shadows, plus an even, slightly cool sky.
+
+The bake stores lighting only (direct + indirect diffuse, without surface
+color). The viewer multiplies it with the material color and adds the dynamic
+light of lamps on top. Light strengths are chosen so that a fully sunlit
+surface is close to 1.0, which keeps the lightmap in an 8-bit PNG.
+"""
+
+from __future__ import annotations
+
+import math
+
+import bpy
+import numpy
+from mathutils import Vector
+
+from twinhaus_blender.meshes import UV_LIGHTMAP
+
+SUN_STRENGTH = 1.9
+SUN_COLOR = (1.0, 0.94, 0.84)
+SKY_COLOR = (0.86, 0.92, 1.0)
+SKY_STRENGTH = 0.62
+BAKE_MARGIN_PX = 6
+HIDDEN_THRESHOLD = 0.012  # texels darker than this receive no light at all: faces buried inside the model
+HIDDEN_FILL = 0.5  # value given to such faces, so they look neutral when a wall in front of them fades out
+
+
+def setup_daylight(house: dict) -> None:
+    sun_settings = house.get("render", {}).get("sun", {})
+    azimuth = math.radians(sun_settings.get("azimuth", 215.0))
+    elevation = math.radians(sun_settings.get("elevation", 52.0))
+    softness = math.radians(sun_settings.get("softness", 12.0))
+
+    scene = bpy.context.scene
+    world = bpy.data.worlds.new("daylight")
+    world.use_nodes = True
+    background = next(node for node in world.node_tree.nodes if node.bl_idname == "ShaderNodeBackground")
+    background.inputs["Color"].default_value = (*SKY_COLOR, 1.0)
+    background.inputs["Strength"].default_value = SKY_STRENGTH
+    scene.world = world
+
+    light = bpy.data.lights.new("sun", "SUN")
+    light.energy = SUN_STRENGTH
+    light.color = SUN_COLOR
+    light.angle = softness
+    sun = bpy.data.objects.new("sun", light)
+    scene.collection.objects.link(sun)
+    # The sun object shines along its local -Z. Point -Z from the sun position towards the origin.
+    toward_sun = Vector((math.cos(azimuth) * math.cos(elevation), math.sin(azimuth) * math.cos(elevation), math.sin(elevation)))
+    sun.rotation_euler = toward_sun.to_track_quat("Z", "Y").to_euler()
+
+
+def setup_cycles(samples: int) -> None:
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = samples
+    scene.cycles.max_bounces = 6
+    scene.cycles.diffuse_bounces = 4
+    try:
+        scene.cycles.use_denoising = True
+        scene.cycles.denoiser = "OPENIMAGEDENOISE"
+    except (TypeError, AttributeError):
+        scene.cycles.use_denoising = False
+    scene.view_settings.view_transform = "Standard"
+
+
+def _select_only(objects: list[bpy.types.Object]) -> None:
+    for obj in bpy.context.view_layer.objects:
+        obj.select_set(False)
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+
+
+def unwrap_lightmap(objects: list[bpy.types.Object]) -> None:
+    """Unwrap all static objects into one shared lightmap atlas (UV layer 'Lightmap')."""
+    for obj in objects:
+        layer = obj.data.uv_layers[UV_LIGHTMAP]
+        obj.data.uv_layers.active = layer
+    _select_only(objects)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(margin=0.004, rotate=True)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def bake_lightmap(objects: list[bpy.types.Object], size: int) -> bpy.types.Image:
+    """Bake diffuse lighting (no color) of all objects into one float image."""
+    image = bpy.data.images.new("lightmap_bake", size, size, alpha=True, float_buffer=True)
+    image.generated_color = (0.0, 0.0, 0.0, 0.0)
+    nodes_to_remove = []
+    for material in {slot.material for obj in objects for slot in obj.material_slots if slot.material}:
+        node = material.node_tree.nodes.new("ShaderNodeTexImage")
+        node.image = image
+        for other in material.node_tree.nodes:
+            other.select = False
+        node.select = True
+        material.node_tree.nodes.active = node
+        nodes_to_remove.append((material, node))
+
+    _select_only(objects)
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer=UV_LIGHTMAP, margin=BAKE_MARGIN_PX, use_clear=True)
+
+    for material, node in nodes_to_remove:
+        material.node_tree.nodes.remove(node)
+    return image
+
+
+def save_lightmap(image: bpy.types.Image, path: str) -> float:
+    """Write the float lightmap as an sRGB-encoded 8-bit PNG. Returns the intensity factor.
+
+    decoded_linear_texel * intensity = baked value (radiance divided by surface color).
+    """
+    width, height = image.size
+    pixels = numpy.empty(width * height * 4, dtype=numpy.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(-1, 4)
+    rgb, alpha = pixels[:, :3], pixels[:, 3]
+    covered = alpha > 0.5
+    if not covered.any():
+        raise RuntimeError("the lightmap bake produced no pixels")
+
+    peak = float(numpy.percentile(rgb[covered].max(axis=1), 99.8))
+    intensity = max(1.0, peak / 0.98)
+    scaled = numpy.clip(rgb / intensity, 0.0, 1.0)
+    hidden = covered & (rgb.max(axis=1) < HIDDEN_THRESHOLD)
+    scaled[hidden] = HIDDEN_FILL
+    scaled[~covered] = HIDDEN_FILL
+    encoded = numpy.where(scaled <= 0.0031308, scaled * 12.92, 1.055 * numpy.power(scaled, 1 / 2.4) - 0.055)
+
+    out = bpy.data.images.new("lightmap_png", width, height, alpha=False, float_buffer=False)
+    out.colorspace_settings.name = "sRGB"
+    out.pixels.foreach_set(numpy.concatenate([encoded, numpy.ones((encoded.shape[0], 1), dtype=numpy.float32)], axis=1).astype(numpy.float32).ravel())
+    out.filepath_raw = path
+    out.file_format = "PNG"
+    out.save()
+    bpy.data.images.remove(out)
+    return round(intensity, 4)
+
+
+def render_preview(path: str, bounds_min: tuple[float, float, float], bounds_max: tuple[float, float, float], azimuth: float = 45.0, elevation: float = 35.0, resolution: tuple[int, int] = (1600, 1200)) -> None:
+    """Render an isometric still with Cycles, using the same camera convention as the viewer."""
+    scene = bpy.context.scene
+    center = (Vector(bounds_min) + Vector(bounds_max)) / 2
+    radius = (Vector(bounds_max) - Vector(bounds_min)).length / 2
+    az, el = math.radians(azimuth), math.radians(elevation)
+    # Viewer convention (glTF): offset = (sin az cos el, sin el, cos az cos el). In house coords: (x, -z, y).
+    offset = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+
+    camera_data = bpy.data.cameras.new("preview_camera")
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = radius * 2.15
+    camera_data.clip_end = radius * 10 + 100
+    camera = bpy.data.objects.new("preview_camera", camera_data)
+    scene.collection.objects.link(camera)
+    camera.location = center + offset * (radius * 4 + 10)
+    camera.rotation_euler = offset.to_track_quat("Z", "Y").to_euler()
+    scene.camera = camera
+
+    scene.render.resolution_x, scene.render.resolution_y = resolution
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(camera)

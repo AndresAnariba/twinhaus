@@ -1,0 +1,72 @@
+# spec/
+
+JSON Schemas (draft-07) for the two documents of the pipeline.
+
+| File | Describes | Written by | Read by |
+|---|---|---|---|
+| `house.schema.json` | `model/house.json`, the single source of truth for one floor | the `plan-tracer` agent and you | the Blender scripts, `tools/build.py` |
+| `manifest.schema.json` | `artifacts/manifest.json`, the contract with the app | `tools/build.py`, `tools/package.py` | the viewer and the app |
+
+Validate:
+
+```
+python tools/validate.py house      # model/house.json
+python tools/validate.py manifest   # artifacts/manifest.json
+```
+
+## Coordinate systems
+
+### house.json (plan space)
+
+- Units: meters. Angles: degrees, counter-clockwise seen from above.
+- Right-handed, **Z up**. X = east (right on the floor plan), Y = north (up on the floor plan).
+- The origin is a fixed corner of the plan chosen when the plan is traced. Z = 0 is the top of the floor.
+- Furniture and devices at rotation 0 face **-Y** (south).
+
+### manifest.json and the .glb files (glTF space)
+
+- Units: meters. Right-handed, **Y up**.
+- A plan point `(x, y, z)` becomes `(x, z, -y)`.
+- A rotation of `a` degrees around plan Z becomes the quaternion `[0, sin(a/2), 0, cos(a/2)]`.
+
+### Camera
+
+Orthographic. The camera sits at `target + r * (sin(az) cos(el), sin(el), cos(az) cos(el))`
+in glTF space. Defaults: azimuth 45, elevation 35, which looks at the house from the
+south-east.
+
+## house.json in short
+
+| Section | What it holds |
+|---|---|
+| `defaults` | Wall height (real ceiling height), wall thickness, floor thickness |
+| `render` | `wallCutHeight` (walls are cut here so every room is visible), sun direction and softness, palette overrides |
+| `walls` | Centerline polylines with thickness and height. Corners inside a polyline are mitred; a free end lying on another wall is trimmed to its face |
+| `openings` | Doors, windows and passages: wall id, segment index, position of the center along the segment, width, height, sill height |
+| `rooms` | Floor polygon along the wall centerlines, name, `haArea`, floor material |
+| `furniture` | Essentials only: type, room, position, rotation, size, color |
+| `devices` | id, Home Assistant `entityId`, type, room, device model, position, rotation, emitter settings for lights |
+
+Every element carries `provenance`: `source` (`plan`, `vacuum-map`, `photo`, `video`,
+`measurement`, `owner`, `estimate`, `procedural`), `confidence` (`high`, `medium`, `low`)
+and an optional `note`. Values with low confidence are questions for the owner, not facts.
+
+## Node names in house.glb
+
+| Node | Meaning |
+|---|---|
+| `room_<roomId>` | Parent of a room's floor and furniture |
+| `floor_<roomId>` | The floor mesh |
+| `furniture_<furnitureId>` | One piece of furniture |
+| `wall_<wallId>_<segment>` | One wall segment, with its openings cut out |
+| `window_<openingId>` | The glass of a window |
+| `threshold_<openingId>` | The floor strip under a door or passage |
+
+Each mesh node also has glTF `extras`: `twinhaus_kind` (`wall`, `floor`, `furniture`,
+`window`, `threshold`, `room`) and where it applies `roomId`.
+
+## Changing a schema
+
+A schema change is a contract change. Bump `schemaVersion`, update `tools/manifest.py`
+or the Blender scripts, the viewer, `preview/viewer/BRIDGE.md` if the bridge is affected,
+and record it in the wiki with the `wiki-ingest` skill.

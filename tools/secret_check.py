@@ -35,6 +35,8 @@ PRIVATE_DIRS = (
     "3d-house-renderer/model/",
     "3d-house-renderer/artifacts/",
     "wiki/private/",
+    # The app's copy of the generated artifacts (floor plan, room names, entity IDs).
+    "TwinhausCmp/shared/src/commonMain/composeResources/files/house/",
 )
 
 # The only files allowed inside PRIVATE_DIRS (they show the structure to contributors).
@@ -51,6 +53,7 @@ ALLOWED_IN_PRIVATE_DIRS = frozenset(
         "3d-house-renderer/artifacts/.gitkeep",
         "wiki/private/README.md",
         "wiki/private/.gitkeep",
+        "TwinhausCmp/shared/src/commonMain/composeResources/files/house/README.md",
     }
 )
 
@@ -98,7 +101,12 @@ ALLOWED_PATHS = frozenset({"wiki/.obsidian/app.json"})
 
 # Images can show a real home and no scanner can tell. Only listed locations may hold images.
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".svg", ".avif")
-ALLOWED_IMAGE_PREFIXES = ("docs/images/test-house-",)
+# Compared in lowercase. Keep this list short and specific: each entry is a reviewed exception.
+ALLOWED_IMAGE_PREFIXES = (
+    "docs/images/test-house-",  # screenshots of the procedural test house
+    "twinhauscmp/androidapp/src/main/res/mipmap-",  # Android launcher icons
+    "twinhauscmp/iosapp/iosapp/assets.xcassets/appicon.appiconset/",  # iOS app icon
+)
 
 # An inline marker that tells gitleaks to skip a line. Not allowed in this repo.
 ALLOW_MARKER = "gitleaks:" + "allow"

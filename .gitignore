@@ -28,6 +28,10 @@ house.json
 !3d-house-renderer/artifacts/README.md
 !3d-house-renderer/artifacts/.gitkeep
 
+# --- Private house data: the app's copy of the artifacts ------------------------
+TwinhausCmp/shared/src/commonMain/composeResources/files/house/**
+!TwinhausCmp/shared/src/commonMain/composeResources/files/house/README.md
+
 # --- Private house knowledge in the wiki --------------------------------------
 wiki/private/**
 !wiki/private/README.md

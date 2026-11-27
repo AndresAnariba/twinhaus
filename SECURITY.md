@@ -10,7 +10,7 @@ repo enforces that, and what to do when something goes wrong.
 |---|---|---|
 | Reference material | floor plan, robot-vacuum map, room photos, walkthrough video, style image | `3d-house-renderer/references/` (git-ignored) |
 | The house model | the real `house.json` | `3d-house-renderer/model/` (git-ignored) |
-| Generated output | `house.glb`, device models, `manifest.json`, preview renders | `3d-house-renderer/artifacts/` (git-ignored) |
+| Generated output | `house.glb`, device models, `manifest.json`, preview renders | `3d-house-renderer/artifacts/` (git-ignored), and its copy inside the app: `TwinhausCmp/shared/src/commonMain/composeResources/files/house/` (git-ignored) |
 | Smart-home details | Home Assistant URL and tokens, Tailscale hostnames and tailnet name, IP addresses, Wi-Fi names, real entity IDs, room inventory | `wiki/private/` (git-ignored), the platform keystore in the app |
 | Local configuration | `.env*`, `config.local.json`, keystores, `local.properties`, `google-services.json`, `GoogleService-Info.plist` | your machine only |
 
@@ -77,8 +77,9 @@ shared `tools/claude_git_guard.py`. The guard:
 
 Besides the private folders and local configuration files:
 
-- **Every image outside `docs/images/test-house-*`.** No scanner can tell whether a picture
-  shows a real home, so images are only allowed in listed locations. To add a legitimate image
+- **Every image outside the allowed locations** (`docs/images/test-house-*`, the Android
+  launcher icons in `res/mipmap-*` and the iOS `AppIcon.appiconset`). No scanner can tell
+  whether a picture shows a real home, so images are only allowed in listed locations. To add a legitimate image
   elsewhere, extend `ALLOWED_IMAGE_PREFIXES` in `tools/secret_check.py` in a reviewed change.
 - 3D models and media anywhere (`*.glb`, `*.gltf`, `*.blend`, `*.mp4`, `*.mov`, `*.heic`, lightmaps).
 - Home Assistant files (`secrets.yaml`, `known_devices.yaml`, `.storage/`), SSH keys, certificates.

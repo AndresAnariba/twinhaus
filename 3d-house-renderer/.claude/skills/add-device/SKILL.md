@@ -35,13 +35,16 @@ time, as the vision asks ("lamp by lamp").
 }
 ```
    Types: `light`, `climate`, `media_player`, `vacuum`, `switch`, `sensor`, `cover`.
-   `position[2]` is the height of the model origin above the floor (a speaker on a shelf, a
-   ceiling lamp at ceiling height; note that ceiling lamps sit above the wall cut).
+   `position[2]` is the height of the model origin above the floor (a speaker on a shelf).
+   A ceiling lamp gets `"mount": "ceiling"`: its model hangs from the origin, and the viewer
+   shows it only while its room is open (its light shows always). Hang it lower than in
+   reality, with the shade at about 1.3 to 1.5 m: at the real ceiling height it appears to
+   float beyond its room in the cutaway view.
 3. **Build and look.**
 
 ```
 python tools/validate.py house
-python tools/build.py
+python tools/build.py                  # or: python tools/build.py --devices-only, when only devices changed
 python tools/package.py --no-changelog
 python tools/preview.py
 ```

@@ -23,6 +23,7 @@ DEFAULT_PALETTE = {
     "fabric_beige": "#cdbca6",
     "fabric_grey": "#a9a8a4",
     "white_matte": "#f4f2ee",
+    "lacquer": "#f4f2ee",
     "metal_dark": "#2e2d2c",
     "metal_brushed": "#b8b6b1",
     "brass": "#b8975a",
@@ -43,6 +44,7 @@ DEFAULT_PALETTE = {
 }
 
 ROUGHNESS = {
+    "lacquer": 0.42,
     "metal_dark": 0.45,
     "metal_brushed": 0.35,
     "brass": 0.35,

@@ -9,7 +9,7 @@ sources:
   - resource: /concepts/renderer-architecture.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T22:46:00Z'
+  at: '2026-11-27T23:42:00Z'
 ---
 
 # Day and night with the real sun (idea)
@@ -31,7 +31,9 @@ It belongs to the [product vision](/concepts/product-vision.md) as an owner addi
   [renderer architecture](/concepts/renderer-architecture.md)).
 - The viewer can already dim that daylight: `setDaylight(level)`, `1` for day and `0` for
   night. Lamps that are on stand out more the darker it is.
-- Nothing drives it yet, because the app does not talk to
+- The app has a manual "Night" / "Day" button (since 2026-11-28). It fades the house with
+  `setDaylight` and the page and screen background to a dark night color.
+- Nothing follows the real sun yet, because the app does not talk to
   [Home Assistant](/components/home-assistant.md).
 
 ## How it could work

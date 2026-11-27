@@ -30,6 +30,7 @@ EXPECTED = [
     "models/house.glb",
     "models/house_lightmap.png",
     "models/devices/lamp_floor.glb",
+    "models/devices/lamp_pendant_woven.glb",
     "models/devices/radiator_panel.glb",
     "models/devices/speaker_compact.glb",
     "viewer/index.html",
@@ -65,10 +66,10 @@ def main() -> int:
     artifacts = work / "artifacts"
     quality = ["--lightmap-size", "512", "--samples", "16"] if args.fast else ["--lightmap-size", "1024", "--samples", "64"]
 
-    run("1/6 generate the test house", "make_test_house.py", ["--out", str(house)])
-    run("2/6 validate house.json", "validate.py", ["house", "--file", str(house)])
-    run("3/6 build (Blender)", "build.py", ["--house", str(house), "--out", str(artifacts), "--preview", *quality])
-    run("4/6 package (viewer bundle)", "package.py", ["--out", str(artifacts), "--message", "Smoke test with the procedural test house"])
+    run("1/7 generate the test house", "make_test_house.py", ["--out", str(house)])
+    run("2/7 validate house.json", "validate.py", ["house", "--file", str(house)])
+    run("3/7 build (Blender)", "build.py", ["--house", str(house), "--out", str(artifacts), "--preview", *quality])
+    run("4/7 package (viewer bundle)", "package.py", ["--out", str(artifacts), "--message", "Smoke test with the procedural test house"])
 
     lamp_on = {"floor_lamp": {"on": True, "brightness": 230, "color": args.lamp_color}}
     lamp_off = {"floor_lamp": {"on": False}}
@@ -82,8 +83,9 @@ def main() -> int:
     ]
     shots_file = work / "shots.json"
     shots_file.write_text(json.dumps(shots, indent=2), encoding="utf-8")
-    run("5/6 screenshots (Playwright)", "preview.py", ["--out", str(artifacts), "--shots", str(shots_file)])
-    run("6/6 touch gestures (Playwright)", "check_gestures.py", ["--out", str(artifacts)])
+    run("5/7 screenshots (Playwright)", "preview.py", ["--out", str(artifacts), "--shots", str(shots_file)])
+    run("6/7 touch gestures (Playwright)", "check_gestures.py", ["--out", str(artifacts)])
+    run("7/7 lamps, day and night (Playwright)", "check_lamps.py", ["--out", str(artifacts)])
 
     missing = [name for name in EXPECTED if not (artifacts / name).is_file() or (artifacts / name).stat().st_size == 0]
     print()

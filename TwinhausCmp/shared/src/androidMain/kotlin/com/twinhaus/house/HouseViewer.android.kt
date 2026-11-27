@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,15 +45,16 @@ private const val STATUS_SCRIPT =
         "webgl:!!(c.getContext('webgl2')||c.getContext('webgl')),state:window.twinhaus&&window.twinhaus.getState&&window.twinhaus.getState()});})()"
 
 @Composable
-actual fun HouseViewer(modifier: Modifier, resetSignal: Int) {
+actual fun HouseViewer(modifier: Modifier, resetSignal: Int, night: Boolean) {
     if (LocalInspectionMode.current) { // IDE previews cannot host a WebView
         Box(modifier.background(Color(HOUSE_BACKGROUND_ARGB)))
         return
     }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    val currentNight by rememberUpdatedState(night)
     AndroidView(
         modifier = modifier,
-        factory = { context -> createHouseWebView(context).also { webView = it } },
+        factory = { context -> createHouseWebView(context) { currentNight }.also { webView = it } },
         onRelease = { view ->
             webView = null
             view.destroy()
@@ -61,10 +63,13 @@ actual fun HouseViewer(modifier: Modifier, resetSignal: Int) {
     LaunchedEffect(resetSignal) {
         if (resetSignal > 0) webView?.evaluateJavascript(HOUSE_RESET_SCRIPT, null)
     }
+    LaunchedEffect(night, webView) {
+        webView?.evaluateJavascript(houseDaylightScript(night), null)
+    }
 }
 
 @SuppressLint("SetJavaScriptEnabled") // the page is the app's own bundled viewer, loaded from assets only
-private fun createHouseWebView(context: Context): WebView {
+private fun createHouseWebView(context: Context, isNight: () -> Boolean): WebView {
     val assetLoader = WebViewAssetLoader.Builder()
         .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
         .build()
@@ -86,6 +91,8 @@ private fun createHouseWebView(context: Context): WebView {
                 assetLoader.shouldInterceptRequest(request.url)
 
             override fun onPageFinished(view: WebView, url: String) {
+                // The page starts by day. If night was chosen while it loaded, apply it now.
+                if (isNight()) view.evaluateJavascript(houseDaylightScript(true), null)
                 // One line in logcat that tells whether the viewer came up.
                 view.postDelayed({ view.evaluateJavascript(STATUS_SCRIPT) { status -> Log.d(LOG_TAG, "viewer status $status") } }, STATUS_DELAY_MS)
             }

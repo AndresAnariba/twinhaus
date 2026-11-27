@@ -8,7 +8,7 @@
   "required": ["schemaVersion", "units", "walls", "rooms"],
   "properties": {
     "$schema": { "type": "string" },
-    "schemaVersion": { "const": "1.0" },
+    "schemaVersion": { "const": "1.1" },
     "name": { "type": "string", "description": "Display name of the house. Private for a real house." },
     "units": { "const": "m" },
     "defaults": {
@@ -202,6 +202,7 @@
         "position": { "$ref": "#/definitions/point3", "description": "Model origin; z = height above the floor." },
         "rotation": { "type": "number", "default": 0, "description": "Degrees CCW around Z." },
         "scale": { "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "mount": { "enum": ["floor", "wall", "ceiling"], "default": "floor", "description": "Where the device is fixed. A ceiling device is shown only while its room is open; the light of a ceiling lamp shows always." },
         "emitter": {
           "type": "object",
           "additionalProperties": false,

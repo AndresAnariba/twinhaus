@@ -34,10 +34,13 @@ an existing builder such as `devices/lamp_floor.py`, and the device descriptions
    - Model names are generic and describe the object (`lamp_arc`, `radiator_panel`,
      `speaker_compact`), never a room or anything private. A product name is fine only when
      the model depicts that product.
-4. **Place it** in `house.json` (`model`, `position`, `rotation`, emitter `range`,
-   `intensity`, `defaultColor`) for each real device, with provenance.
-5. **Build and look:** `python tools/build.py` (add `--skip-devices` only when devices did not
-   change), `python tools/package.py`, `python tools/preview.py`. Compare the screenshots with
+4. **Place it** in `house.json` (`model`, `position`, `rotation`, `mount`, emitter `range`,
+   `intensity`, `defaultColor`) for each real device, with provenance. Before reading left
+   and right off a photo, decide which way the camera looked. A ceiling lamp gets
+   `"mount": "ceiling"` and hangs lower than in reality (shade at about 1.3 to 1.5 m), or
+   it appears to float beyond its room in the cutaway view.
+5. **Build and look:** `python tools/build.py` (`--devices-only` when nothing but devices
+   changed, `--skip-devices` when devices did not change), `python tools/package.py`, `python tools/preview.py`. Compare the screenshots with
    the photos side by side, in the off state and the on state.
 
 ## Quality bar

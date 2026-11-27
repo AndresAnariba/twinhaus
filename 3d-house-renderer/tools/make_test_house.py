@@ -20,7 +20,7 @@ PROCEDURAL = {"source": "procedural", "confidence": "high"}
 
 def build_test_house() -> dict:
     return {
-        "schemaVersion": "1.0",
+        "schemaVersion": "1.1",
         "name": "Procedural test house",
         "units": "m",
         "defaults": {"wallHeight": 2.5, "wallThickness": 0.24, "floorThickness": 0.08},
@@ -67,6 +67,18 @@ def build_test_house() -> dict:
                 "position": [4.1, 3.3, 0],
                 "rotation": 0,
                 "emitter": {"range": 3.5, "intensity": 1.0, "defaultColor": "#ffd9a8"},
+                "provenance": PROCEDURAL,
+            },
+            {
+                "id": "ceiling_lamp",
+                "entityId": "light.example_ceiling_lamp",
+                "type": "light",
+                "roomId": "room_b",
+                "model": "lamp_pendant_woven",
+                "position": [6.75, 2.0, 2.05],
+                "rotation": 0,
+                "mount": "ceiling",
+                "emitter": {"range": 4.5, "intensity": 2.0, "defaultColor": "#ffd4a0"},
                 "provenance": PROCEDURAL,
             },
             {

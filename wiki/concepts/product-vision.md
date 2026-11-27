@@ -8,7 +8,7 @@ sources:
   - resource: /sources/planning-brief.md
 generated:
   by: human:owner
-  at: '2026-11-27T22:46:00Z'
+  at: '2026-11-27T23:42:00Z'
 ---
 
 # Product vision
@@ -46,6 +46,9 @@ Source: [planning brief](/sources/planning-brief.md). Related: [3D pipeline](/de
 - **Tapping the room that is open zooms all the way back out** to the whole house.
 - **Tilt with two fingers.** Dragging two fingers up or down changes the angle freely, anywhere between the view from straight above and the view parallel to the floor, and it stays where the fingers stop. The app starts on the isometric angle.
 - **Day and night with the real sun** (parked until the app is connected to Home Assistant): night at the real sundown, and by day shadows that fall in the real direction. Details: [day and night with the real sun](/concepts/day-night-lighting.md).
+- **Ceiling lamps show their light, not themselves.** In the view of the whole house a ceiling lamp that is on shows its light and shadows only. The lamp itself appears when its room is selected.
+- **A lamp does not change the look of other lamps.** Switching one lamp on or off leaves the others as they are.
+- **A button for day and night.** (Following the real sun stays the parked idea above.)
 - **Pinch to zoom, with limits.** Never further out than the view it started with, and with a cap when zooming in. **A double tap while zoomed in** returns to the starting zoom.
 
 ## Look of the model

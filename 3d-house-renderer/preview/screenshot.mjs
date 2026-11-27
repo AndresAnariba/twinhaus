@@ -8,7 +8,7 @@
 //
 // Without --shots it takes the standard set: home view, every room, and every light switched on.
 // A shots file is a JSON array of
-//   { "name", "focusRoom"?, "azimuth"?, "elevation"?, "zoom"?, "daylight"?, "states"?: { deviceId: state } }.
+//   { "name", "focusRoom"?, "azimuth"?, "elevation"?, "zoom"?, "daylight"?, "nightBackground"?, "states"?: { deviceId: state } }.
 
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
@@ -44,6 +44,9 @@ const manifest = JSON.parse(await readFile(join(artifacts, "manifest.json"), "ut
 const lights = manifest.devices.filter((device) => device.type === "light");
 const lightsOn = Object.fromEntries(lights.map((device) => [device.id, { on: true, brightness: 255 }]));
 const lightsOff = Object.fromEntries(lights.map((device) => [device.id, { on: false }]));
+// The resting state of every device, so that a shot does not inherit the states of the shot before it.
+const IDLE = { light: { on: false }, switch: { on: false }, climate: { hvacAction: "idle" }, media_player: { state: "idle" }, vacuum: { state: "docked" } };
+const idle = Object.fromEntries(manifest.devices.map((device) => [device.id, IDLE[device.type] ?? {}]));
 let shots = [
   { name: "viewer_home", focusRoom: null, states: lightsOff },
   { name: "viewer_home_lights_on", focusRoom: null, states: lightsOn },
@@ -74,10 +77,12 @@ try {
       viewer.focusRoom(current.focusRoom ?? null, { animate: false });
       viewer.resetCamera({ animate: false }); // every shot starts from the default view
       viewer.setView({ azimuth: current.azimuth, elevation: current.elevation, zoom: current.zoom }, { animate: false });
-      viewer.setDaylight(current.daylight ?? 1);
+      viewer.setNightBackground(current.nightBackground ?? null);
+      viewer.setDaylight(current.daylight ?? 1, { animate: false });
+      viewer.setDeviceStates(current.idle); // every shot starts with all devices off
       if (current.states) viewer.setDeviceStates(current.states);
       await viewer.whenIdle();
-    }, shot);
+    }, { ...shot, idle });
     await page.waitForTimeout(700); // let dimming and wall fading settle
     await page.evaluate(() => window.twinhaus.whenIdle());
     const file = join(previews, `${shot.name}.png`);

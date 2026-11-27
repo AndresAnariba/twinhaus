@@ -72,3 +72,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-27] ingest | Parked idea: day and night with the real sun
 - New page /concepts/day-night-lighting.md (owner idea, parked until the app is connected to Home Assistant). Linked from /concepts/product-vision.md, /concepts/renderer-architecture.md, /concepts/index.md and /guides/home-assistant-setup-checklist.md
+
+## [2026-11-28] ingest | Lamps, ceiling devices, lamp light pool, day and night
+- Schema 1.1 (device mount), bridge 1.3. Updated /concepts/product-vision.md (owner additions), /concepts/vision-checklist.md, /concepts/renderer-architecture.md, /concepts/day-night-lighting.md and /guides/lessons-learned.md. Updated private device notes

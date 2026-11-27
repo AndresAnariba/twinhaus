@@ -188,6 +188,17 @@ try {
   await settle();
   check("resetting the camera restores the starting picture", (await picture()) === startPicture);
 
+  // What a "reset view" button does: leave the room and return to the default view, in one go.
+  await page.evaluate(() => window.twinhaus.focusRoom(window.twinhaus.getState().rooms[0]));
+  await settle();
+  const inRoom = await picture();
+  await page.evaluate(() => {
+    window.twinhaus.focusRoom(null);
+    window.twinhaus.resetCamera();
+  });
+  await settle();
+  check("leaving a room and resetting the camera at once returns to the whole house", inRoom !== startPicture && (await picture()) === startPicture);
+
   // Find a point of the screen that lies on a room.
   let spot = null;
   for (const [dx, dy] of [[0, 0], [-60, 0], [60, 0], [0, -50], [0, 50], [-60, -50], [60, 50], [-110, 0], [110, 0]]) {

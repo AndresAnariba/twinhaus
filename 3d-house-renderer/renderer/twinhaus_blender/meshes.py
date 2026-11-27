@@ -1,4 +1,4 @@
-"""Mesh construction helpers: prisms, polygons, bevelled boxes, cylinders."""
+"""Mesh construction helpers: prisms, polygons, bevelled boxes, cylinders, lathed shapes, rods, spheres."""
 
 from __future__ import annotations
 
@@ -92,6 +92,81 @@ def cylinder(bm: bmesh.types.BMesh, radius_bottom: float, radius_top: float, hei
         depth=height,
         matrix=Matrix.Translation(Vector((x, y, z + height / 2))),
     )
+
+
+def lathe(
+    bm: bmesh.types.BMesh,
+    profile: list[tuple[float, float]],
+    center: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    segments: int = 24,
+    ripple: float = 0.0,
+) -> None:
+    """Add a surface of revolution around the vertical axis through `center`.
+
+    `profile` lists (radius, z) from one end to the other. A radius of 0 closes that end in a
+    point; a profile that returns to its first point makes a ring. `ripple` moves every second
+    segment in and out by that amount: the strands of a woven shade.
+    """
+    cx, cy, cz = center
+    rings = []
+    for radius, z in profile:
+        if radius <= 1e-6:
+            rings.append([bm.verts.new((cx, cy, cz + z))])
+            continue
+        ring = []
+        for index in range(segments):
+            angle = 2 * math.pi * index / segments
+            reach = radius + (ripple if index % 2 else -ripple)
+            ring.append(bm.verts.new((cx + reach * math.cos(angle), cy + reach * math.sin(angle), cz + z)))
+        rings.append(ring)
+    for lower, upper in zip(rings, rings[1:]):
+        if len(lower) == 1 and len(upper) == 1:
+            continue
+        for index in range(segments):
+            following = (index + 1) % segments
+            if len(lower) == 1:
+                bm.faces.new((lower[0], upper[index], upper[following]))
+            elif len(upper) == 1:
+                bm.faces.new((lower[index], lower[following], upper[0]))
+            else:
+                bm.faces.new((lower[index], lower[following], upper[following], upper[index]))
+
+
+def tube(
+    bm: bmesh.types.BMesh,
+    start: tuple[float, float, float],
+    end: tuple[float, float, float],
+    radius: float,
+    radius_end: float | None = None,
+    segments: int = 8,
+) -> None:
+    """Add a capped rod between two points, in any direction (a leg, a cord, a tilted arm)."""
+    a, b = Vector(start), Vector(end)
+    axis = b - a
+    rotation = Vector((0.0, 0.0, 1.0)).rotation_difference(axis).to_matrix().to_4x4()
+    bmesh.ops.create_cone(
+        bm,
+        cap_ends=True,
+        cap_tris=False,
+        segments=segments,
+        radius1=radius,
+        radius2=radius if radius_end is None else radius_end,
+        depth=axis.length,
+        matrix=Matrix.Translation((a + b) / 2) @ rotation,
+    )
+
+
+def sphere(
+    bm: bmesh.types.BMesh,
+    radius: float,
+    center: tuple[float, float, float],
+    segments: int = 16,
+    rings: int = 10,
+    scale: tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> None:
+    """Add a sphere, or with `scale` an ellipsoid (a bulb, a knob)."""
+    matrix = Matrix.Translation(Vector(center)) @ Matrix.Diagonal(Vector((*scale, 1.0)))
+    bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=radius, matrix=matrix)
 
 
 def finish_bmesh(bm: bmesh.types.BMesh, name: str) -> bpy.types.Mesh:

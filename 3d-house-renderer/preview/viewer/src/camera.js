@@ -121,15 +121,18 @@ export class IsoCamera {
    */
   moveTo(next, duration = TRANSITION_MS) {
     const from = { ...this.state, box: { min: this.state.box.min.clone(), max: this.state.box.max.clone() } };
-    const zoom = next.zoom ?? (next.bounds ? 1 : from.zoom);
+    // What is not given stays as it is, or goes on to where a running move was taking it:
+    // "leave the room" followed at once by "default angle" must still leave the room.
+    const heading = this.transition ? this.transition.to : from;
+    const zoom = next.zoom ?? (next.bounds ? 1 : heading.zoom);
     const centered = zoom <= 1;
     const to = {
-      azimuth: next.azimuth === undefined ? from.azimuth : shortestAngle(from.azimuth, next.azimuth),
-      elevation: next.elevation ?? from.elevation,
-      box: next.bounds ? toBox(next.bounds, next.margin ?? 0) : from.box,
+      azimuth: shortestAngle(from.azimuth, next.azimuth === undefined ? heading.azimuth : next.azimuth),
+      elevation: next.elevation ?? heading.elevation,
+      box: next.bounds ? toBox(next.bounds, next.margin ?? 0) : heading.box,
       zoom: Math.max(1, zoom),
-      offsetX: centered ? 0 : from.offsetX,
-      offsetZ: centered ? 0 : from.offsetZ,
+      offsetX: centered ? 0 : heading.offsetX,
+      offsetZ: centered ? 0 : heading.offsetZ,
     };
     if (duration <= 0) {
       this.state = to;

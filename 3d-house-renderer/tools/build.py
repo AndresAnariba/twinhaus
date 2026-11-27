@@ -33,6 +33,21 @@ def fail(title: str, errors: list[str]) -> int:
     return 1
 
 
+def previous_house_report(out: Path) -> dict | None:
+    """What the last full build reported about the house (lightmap, ground), read back from its manifest."""
+    manifest_path = out / "manifest.json"
+    if not manifest_path.is_file() or not (out / "models" / "house.glb").is_file():
+        return None
+    previous = json.loads(manifest_path.read_text(encoding="utf-8"))["house"]
+    report = {"seconds": 0}
+    if "lightmap" in previous:
+        lightmap = previous["lightmap"]
+        report["lightmap"] = {"file": Path(lightmap["texture"]).name, "texCoord": lightmap["texCoord"], "intensity": lightmap["intensity"]}
+    if "ground" in previous:
+        report["ground"] = previous["ground"]
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build house.glb, the lightmap, device models and manifest.json from house.json.")
     parser.add_argument("--house", type=Path, default=DEFAULT_HOUSE, help="path to house.json (default: model/house.json)")
@@ -42,6 +57,7 @@ def main() -> int:
     parser.add_argument("--samples", type=int, default=96, help="Cycles samples for the bake (default 96)")
     parser.add_argument("--preview", action="store_true", help="also render previews/blender_home.png with Cycles")
     parser.add_argument("--skip-devices", action="store_true", help="do not rebuild device models")
+    parser.add_argument("--devices-only", action="store_true", help="keep house.glb and the lightmap of the last build; rebuild only the device models and manifest.json. Use it when nothing but devices changed in house.json")
     parser.add_argument("--verbose", action="store_true", help="show the full Blender output")
     args = parser.parse_args()
 
@@ -52,19 +68,25 @@ def main() -> int:
     out = args.out.resolve()
     models = out / "models"
 
-    blender_args = ["--house", str(args.house.resolve()), "--out-dir", str(models), "--lightmap-size", str(args.lightmap_size), "--samples", str(args.samples)]
-    if args.no_bake:
-        blender_args.append("--no-bake")
-    if args.preview:
-        blender_args += ["--preview", str(out / "previews" / "blender_home.png")]
-    print("[build] house geometry" + ("" if args.no_bake else " + lightmap bake"))
-    run_blender("build_house.py", blender_args, args.verbose)
-    report_path = models / "house_build.json"
-    check_outputs([models / "house.glb", report_path])
-    report = json.loads(report_path.read_text(encoding="utf-8"))
-    report_path.unlink()
-    if args.no_bake:
-        (models / "house_lightmap.png").unlink(missing_ok=True)
+    if args.devices_only:
+        report = previous_house_report(out)
+        if report is None:
+            return fail("--devices-only needs a finished build", [f"{out / 'manifest.json'} or {models / 'house.glb'} is missing. Run tools/build.py without --devices-only first."])
+        print("[build] devices only: keeping house.glb and the lightmap")
+    else:
+        blender_args = ["--house", str(args.house.resolve()), "--out-dir", str(models), "--lightmap-size", str(args.lightmap_size), "--samples", str(args.samples)]
+        if args.no_bake:
+            blender_args.append("--no-bake")
+        if args.preview:
+            blender_args += ["--preview", str(out / "previews" / "blender_home.png")]
+        print("[build] house geometry" + ("" if args.no_bake else " + lightmap bake"))
+        run_blender("build_house.py", blender_args, args.verbose)
+        report_path = models / "house_build.json"
+        check_outputs([models / "house.glb", report_path])
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        report_path.unlink()
+        if args.no_bake:
+            (models / "house_lightmap.png").unlink(missing_ok=True)
 
     device_models = sorted({device["model"] for device in house.get("devices", [])})
     if device_models and not args.skip_devices:

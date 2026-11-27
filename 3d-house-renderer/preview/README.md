@@ -9,6 +9,7 @@ The three.js viewer and the Playwright screenshot script used for visual QA.
 | `build_viewer.mjs` | Bundles the viewer into one self-contained folder (`index.html` + `viewer.js`) with esbuild |
 | `screenshot.mjs` | Serves an artifacts folder locally, drives the viewer and saves PNG screenshots |
 | `gesture_check.mjs` | Drives the viewer with real multi-touch input and checks tap, rotate, tilt, pinch zoom and double tap |
+| `lamp_check.mjs` | Switches lamps in many combinations and checks shaders, ceiling lamps, day and night, and a lost graphics context |
 | `serve.mjs` | The local server both scripts use (127.0.0.1 only) |
 | `package.json`, `package-lock.json` | Pinned dependencies: three.js, esbuild, Playwright |
 
@@ -18,6 +19,7 @@ You normally do not run these directly. From `3d-house-renderer/`:
 python tools/package.py      # bundles the viewer into artifacts/viewer/
 python tools/preview.py      # takes the screenshots into artifacts/previews/
 python tools/check_gestures.py   # checks the touch gestures
+python tools/check_lamps.py      # checks lamps, day and night
 ```
 
 The Python tools install the npm packages (`npm ci`) and Playwright's Chromium on first use.
@@ -39,13 +41,15 @@ A shots file is a JSON array. Every field except `name` is optional:
   { "name": "room_a_evening", "focusRoom": "room_a", "daylight": 0.2, "states": { "lamp_a": { "on": true } } },
   { "name": "home_from_north", "azimuth": 180, "elevation": 35 },
   { "name": "floor_plan", "azimuth": 0, "elevation": 90 },
-  { "name": "close_up", "zoom": 3 }
+  { "name": "close_up", "zoom": 3 },
+  { "name": "night", "daylight": 0, "nightBackground": "#1e2028", "states": { "lamp_a": { "on": true } } }
 ]
 ```
 
 `azimuth` and `elevation` (degrees) look at the house from another side; `elevation: 90` is a
 top view, which shows the floor plan undistorted, and `elevation: 0` looks along the floor.
-`zoom` moves closer. Every shot starts from the default view. `python tools/check_square.py <screenshots>`
+`zoom` moves closer. `daylight` 0 is night; `nightBackground` is the page color then. Every
+shot starts from the default view with all devices off. `python tools/check_square.py <screenshots>`
 measures in such images whether the rooms are right-angled.
 
 The viewer source here is public code. What it displays (your artifacts) is private.

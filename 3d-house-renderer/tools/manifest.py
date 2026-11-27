@@ -9,7 +9,7 @@ import _paths  # noqa: F401  (sets up sys.path)
 
 from houselib.geometry import floor_node, house_bounds, polygon_bounds, polygon_centroid, room_node, room_wall_nodes, to_gltf, wall_cut_height, wall_segments
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 GENERATOR = "twinhaus 3d-house-renderer"
 DEFAULT_AZIMUTH = 45.0
 DEFAULT_ELEVATION = 35.0
@@ -66,6 +66,8 @@ def build_manifest(house: dict, report: dict) -> dict:
                 "scale": [scale, scale, scale],
             },
         }
+        if device.get("mount", "floor") != "floor":
+            entry["mount"] = device["mount"]
         if device["type"] == "light":
             entry["emitter"] = {"node": "emitter", **DEFAULT_EMITTER, **device.get("emitter", {})}
         devices.append(entry)

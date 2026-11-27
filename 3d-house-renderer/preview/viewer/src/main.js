@@ -1,7 +1,7 @@
 // twinhaus viewer: isometric dollhouse with home view, room view, device state and taps.
 // Behaviour spec: wiki/concepts/product-vision.md. Bridge API: viewer/BRIDGE.md.
 
-import { Color, LinearFilter, MeshBasicMaterial, MultiplyBlending, PCFSoftShadowMap, PMREMGenerator, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
+import { Color, LinearFilter, MeshBasicMaterial, MultiplyBlending, PCFShadowMap, PMREMGenerator, PointLight, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -28,13 +28,19 @@ const TALL_WALL = 1.6; // walls above this height fade in the home view when the
 const EASE_PER_SECOND = 7;
 const HOME_MARGIN = 0.35; // meters of air around the house in the home view
 const ROOM_MARGIN = 0.55;
-const MAX_SHADOW_LIGHTS = 3; // lit lamps that cast shadows at the same time (mobile GPU budget)
+// The scene has a fixed set of lamp lights that the lamps which are on share. Their number
+// never changes, so the shaders are built once and the shadow maps are allocated once.
+const MAX_LAMP_LIGHTS = 8; // lamps that light the room at the same time; more only glow
+const MAX_SHADOW_LIGHTS = 2; // of those, the lamps whose light casts shadows (mobile GPU budget)
+const SHADOW_MAP_SIZE = 512;
+const DAYLIGHT_FADE_SECONDS = 0.6; // how long day turns into night
 const NIGHT_LEVEL = 0.16; // share of the baked daylight that remains at setDaylight(0)
 
 const params = new URLSearchParams(window.location.search);
 const options = {
   manifest: params.get("manifest") || "../manifest.json",
   background: params.get("background") || DEFAULT_BACKGROUND,
+  nightBackground: params.get("nightBackground"),
   demo: params.get("demo") === "1",
   rotation: params.get("rotate") === "1",
   autoFocus: params.get("autofocus") !== "0",
@@ -45,7 +51,7 @@ const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, prese
 renderer.outputColorSpace = SRGBColorSpace;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = PCFSoftShadowMap;
+renderer.shadowMap.type = PCFShadowMap;
 
 const scene = new Scene();
 const raycaster = new Raycaster();
@@ -62,6 +68,10 @@ const state = {
   houseCenter: null,
   wallRooms: new Map(), // wall node name -> centers of the rooms it borders
   daylight: 1,
+  daylightTarget: 1,
+  nightBackground: null,
+  lampLights: [],
+  contextLost: false,
   rotationEnabled: options.rotation,
   dirty: true,
   lastFrame: performance.now(),
@@ -69,15 +79,29 @@ const state = {
   idleResolvers: [],
 };
 
-function setBackground(value) {
-  state.background = !value || value === "transparent" ? null : new Color(value);
+const backgroundNow = new Color();
+
+/** The page background: the day color, turning into the night color (if one is set) as daylight goes. */
+function updateBackground() {
   if (state.background) {
-    renderer.setClearColor(state.background, 1);
+    backgroundNow.copy(state.background);
+    if (state.nightBackground) backgroundNow.lerp(state.nightBackground, 1 - state.daylight);
+    renderer.setClearColor(backgroundNow, 1);
   } else {
     renderer.setClearColor(0x000000, 0);
   }
-  updateGround();
   state.dirty = true;
+}
+
+function setBackground(value) {
+  state.background = !value || value === "transparent" ? null : new Color(value);
+  updateBackground();
+  updateGround();
+}
+
+function setNightBackground(value) {
+  state.nightBackground = value ? new Color(value) : null;
+  updateBackground();
 }
 
 /** The ground only shows the shadow of the house. Without a background color there is nothing to darken. */
@@ -266,6 +290,7 @@ function updateTargets() {
   }
   for (const device of state.devices.values()) {
     device.dimTarget = focused && device.roomId !== state.focusedRoom ? 1 : 0;
+    device.presenceTarget = !device.ceiling || device.roomId === state.focusedRoom ? 1 : 0;
   }
 }
 
@@ -273,7 +298,11 @@ function applyPart(part) {
   const material = part.mesh.material;
   const brightness = 1 - DIM_AMOUNT * part.dim;
   material.color.copy(part.baseColor).multiplyScalar(brightness);
-  if (material.lightMap) material.lightMapIntensity = part.baseLightMapIntensity * (NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight);
+  if (material.lightMap) {
+    // The ground only darkens the background where the house shades it; the background itself does not get darker in the evening.
+    const daylight = part.kind === "ground" ? 1 : NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight;
+    material.lightMapIntensity = part.baseLightMapIntensity * daylight;
+  }
   const opacity = part.baseOpacity * part.fade;
   const transparent = opacity < 0.995;
   if (material.transparent !== transparent) {
@@ -305,35 +334,72 @@ function easeValues(dt) {
   }
   for (const device of state.devices.values()) {
     const dim = step(device.dim, device.dimTarget ?? 0);
-    if (dim !== device.dim) moving = true;
+    const presence = step(device.presence, device.presenceTarget);
+    if (dim !== device.dim || presence !== device.presence) moving = true;
     device.setDim(dim);
+    device.setPresence(presence);
+  }
+  if (state.daylight !== state.daylightTarget) {
+    const reach = dt / DAYLIGHT_FADE_SECONDS;
+    const gap = state.daylightTarget - state.daylight;
+    applyDaylight(Math.abs(gap) <= reach ? state.daylightTarget : state.daylight + Math.sign(gap) * reach);
+    moving = true;
   }
   return moving;
 }
 
-/** Give shadow casting to the lit lamps that matter most: the focused room first. */
-function updateShadowBudget() {
-  const lit = [...state.devices.values()].filter((device) => device.isLit());
-  lit.sort((a, b) => Number(b.roomId === state.focusedRoom) - Number(a.roomId === state.focusedRoom));
-  let changed = false;
-  lit.forEach((device, index) => {
-    const cast = index < MAX_SHADOW_LIGHTS;
-    if (device.emitter.light.castShadow !== cast) {
-      device.emitter.light.castShadow = cast;
-      changed = true;
+/** Create the fixed set of lamp lights. The first ones cast shadows. */
+function createLampLights() {
+  const lamps = [...state.devices.values()].filter((device) => device.emitter?.settings.castsLight).length;
+  for (let index = 0; index < Math.min(lamps, MAX_LAMP_LIGHTS); index += 1) {
+    const light = new PointLight(0xffffff, 0, 1, 2);
+    if (index < MAX_SHADOW_LIGHTS) {
+      light.castShadow = true;
+      light.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
+      light.shadow.camera.near = 0.05;
+      light.shadow.bias = -0.004;
+      light.shadow.normalBias = 0.03;
+      light.shadow.radius = 4;
+      light.shadow.autoUpdate = false; // only drawn while a lamp uses this light
     }
-  });
-  if (changed) {
-    // The number of shadow-casting lights is compiled into the shaders.
-    for (const part of state.parts) part.mesh.material.needsUpdate = true;
-    for (const device of state.devices.values()) for (const material of device.materials) material.needsUpdate = true;
+    scene.add(light);
+    state.lampLights.push(light);
   }
 }
 
-function setDaylight(level) {
-  state.daylight = Math.min(1, Math.max(0, Number(level)));
+/** Hand the lamp lights to the lamps that are on. Shadows go to the open room first, then to the lamps switched on last. */
+function assignLampLights() {
+  const wanting = [...state.devices.values()].filter((device) => device.wantsLight());
+  wanting.sort((a, b) => Number(b.roomId === state.focusedRoom) - Number(a.roomId === state.focusedRoom) || b.litSince - a.litSince);
+  const inUse = new Set();
+  for (const device of state.devices.values()) if (!device.wantsLight()) device.attachLight(null);
+  wanting.forEach((device, index) => {
+    const light = state.lampLights[index] ?? null;
+    device.attachLight(light);
+    if (light) inUse.add(light);
+  });
+  for (const light of state.lampLights) {
+    const used = inUse.has(light);
+    if (!used) light.intensity = 0;
+    if (light.castShadow) {
+      light.shadow.autoUpdate = used;
+      light.shadow.needsUpdate = used;
+    }
+  }
+  state.dirty = true;
+}
+
+function applyDaylight(level) {
+  state.daylight = level;
   for (const part of state.parts) applyPart(part);
-  for (const device of state.devices.values()) device.setAmbient(NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight);
+  for (const device of state.devices.values()) device.setAmbient(NIGHT_LEVEL + (1 - NIGHT_LEVEL) * level, level);
+  updateBackground();
+}
+
+/** 1 = day, 0 = night. The change fades unless animate is false. */
+function setDaylight(level, { animate = true } = {}) {
+  state.daylightTarget = Math.min(1, Math.max(0, Number(level)));
+  if (!animate) applyDaylight(state.daylightTarget);
   state.dirty = true;
 }
 
@@ -351,7 +417,7 @@ function focusRoom(roomId, { animate = true } = {}) {
     : { bounds: manifest.house.bounds, margin: HOME_MARGIN };
   state.camera.moveTo(framing, animate ? undefined : 0);
   updateTargets();
-  updateShadowBudget();
+  assignLampLights();
   state.dirty = true;
   return true;
 }
@@ -382,7 +448,7 @@ function setDeviceState(deviceId, partial) {
     return false;
   }
   device.setState(partial || {});
-  updateShadowBudget();
+  assignLampLights();
   state.dirty = true;
   return true;
 }
@@ -422,7 +488,8 @@ const api = {
     state.rotationEnabled = Boolean(enabled);
   },
   setBackground,
-  setDaylight,
+  setNightBackground,
+  setDaylight: (level, settings) => setDaylight(level, settings),
   setPadding(padding) {
     state.camera?.setPadding(padding || {});
     state.dirty = true;
@@ -430,7 +497,10 @@ const api = {
   getState() {
     return {
       focusedRoom: state.focusedRoom,
-      daylight: state.daylight,
+      daylight: state.daylightTarget,
+      lampLights: state.lampLights.length,
+      shaderPrograms: renderer.info.programs?.length ?? 0, // must stay the same whichever lamps are on
+      hiddenDevices: [...state.devices.values()].filter((device) => !device.group.visible).map((device) => device.id),
       azimuth: state.camera?.state.azimuth,
       elevation: state.camera?.state.elevation,
       view: state.camera?.view,
@@ -651,6 +721,26 @@ canvas.addEventListener(
 );
 window.addEventListener("resize", resize);
 
+// A phone can take the graphics context away (memory pressure, the app in the background).
+// Without this the canvas stays blank for good; with it the picture comes back by itself.
+canvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  state.contextLost = true;
+  emit("error", { message: "graphics context lost; waiting for it to come back" });
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  state.contextLost = false;
+  // Textures come back from their images. The reflection environment was drawn on the
+  // graphics card, so it has to be drawn again.
+  const environment = createEnvironment();
+  for (const part of state.parts) if (part.mesh.material.envMap) part.mesh.material.envMap = environment;
+  for (const device of state.devices.values()) for (const material of device.materials) material.envMap = environment;
+  for (const light of state.lampLights) if (light.castShadow && light.shadow.autoUpdate) light.shadow.needsUpdate = true;
+  updateBackground(); // the clear color is part of what was lost
+  updateGround();
+  state.dirty = true;
+});
+
 // --- render loop: draws only while something changes --------------------------------
 
 function frame(now) {
@@ -668,7 +758,7 @@ function frame(now) {
   let pulsing = false;
   for (const device of state.devices.values()) pulsing = device.animate(now) || pulsing;
 
-  if (state.dirty || cameraMoving || easing || pulsing) {
+  if ((state.dirty || cameraMoving || easing || pulsing) && !state.contextLost) {
     renderer.render(scene, state.camera.camera);
     state.dirty = false;
   }
@@ -690,6 +780,8 @@ async function start() {
   const environment = createEnvironment();
   await setupHouse(manifest, manifestUrl, loader, environment);
   await setupDevices(manifest, manifestUrl, loader, environment);
+  createLampLights();
+  if (options.nightBackground) setNightBackground(options.nightBackground);
 
   state.camera = new IsoCamera(manifest.camera, manifest.house.bounds);
   state.camera.moveTo({ bounds: manifest.house.bounds, margin: HOME_MARGIN }, 0);

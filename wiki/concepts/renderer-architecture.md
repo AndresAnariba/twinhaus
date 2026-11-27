@@ -8,7 +8,7 @@ sources:
   - resource: /decisions/0004-3d-pipeline.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T22:46:00Z'
+  at: '2026-11-27T23:42:00Z'
 ---
 
 # Renderer architecture
@@ -69,8 +69,15 @@ tools, so the manifest and the model cannot disagree about names or positions.
   The viewer multiplies it with the material color.
 - Lamps are not baked. A lamp that is on must look really on (owner requirement): its shade
   shows exactly the chosen color scaled by brightness, and a point light at the bulb lights
-  the surroundings and casts shadows at runtime. Up to three lit lamps cast shadows at once,
-  those in the focused room first.
+  the surroundings and casts shadows at runtime.
+- The viewer keeps a fixed set of lamp lights (at most 8, of which 2 cast shadows) and lends
+  them to the lamps that are on: shadows to the open room first, then to the lamps switched
+  on last. Because the set never changes size, the shaders are built once and the shadow maps
+  are allocated once. Devices themselves are lit by ambient light only, so a device looks
+  the same whichever lamps are on.
+- Ceiling devices (`mount: "ceiling"`) are shown only while their room is open. They hang
+  lower than in reality: at the real ceiling height a lamp appears to float beyond its room
+  in the cutaway view.
 - `setDaylight(level)` scales the baked daylight, so lamps stand out in the evening. The app
   can drive it from the sun or the time of day. The parked idea of following the real sun,
   including the direction of the shadows, is described in
@@ -107,8 +114,9 @@ which keeps the still open [display layer decision](/decisions/0005-3d-display-l
 ## Known limits
 
 - The shadow of a wall stays on the floor after the wall has faded, because it is baked.
-- Lamp shadows are cube shadow maps, the most expensive part of the viewer. The cap of three
-  shadow-casting lamps is a guess that needs measuring on a real phone.
+- Lamp shadows are cube shadow maps, the most expensive part of the viewer. The cap of two
+  shadow-casting lamps is a guess that needs measuring on a real phone. Light from the other
+  lit lamps passes through walls.
 - Warm color temperatures look more orange than a real warm-white bulb; the Kelvin to color
   conversion needs tuning against the real lamps.
 - Surfaces get procedural patterns by material name (parquet, planks, tiles, wood panels,

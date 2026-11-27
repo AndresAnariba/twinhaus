@@ -1,4 +1,4 @@
-# twinhaus viewer: JS bridge API (version 1.2)
+# twinhaus viewer: JS bridge API (version 1.3)
 
 The viewer is a self-contained web page (`viewer/index.html` + `viewer/viewer.js`, three.js
 bundled, no network access). The host app loads it in a WebView and talks to it through
@@ -14,6 +14,7 @@ viewer/index.html?manifest=../manifest.json
 |---|---|---|
 | `manifest` | `../manifest.json` | URL of the manifest, relative to `index.html`. Model paths are relative to the manifest |
 | `background` | `#f4f1ec` | Hex color, or `transparent` to let the native UI show through |
+| `nightBackground` | none | Hex color (write `#` as `%23`). The background turns into it as the daylight goes to 0. Without it the background stays as it is |
 | `rotate` | `0` | `1` enables the camera gestures from the start: rotate, tilt and zoom (see [Gestures](#gestures)) |
 | `autofocus` | `1` | `0`: tapping a room only emits `roomTapped`; the app calls `focusRoom` itself |
 | `demo` | `0` | `1`: standalone demo. Tapping a light toggles it locally, tapping the background returns home |
@@ -36,9 +37,10 @@ Call these on `window.twinhaus` (for example with `evaluateJavascript`), after t
 | `setView({ azimuth, elevation, zoom })` | Look from another side (`azimuth`, degrees), from another height (`elevation`: `0` is along the floor, `90` is straight above) or closer (`zoom`: `1` shows the whole house or room, larger is closer, up to `maxZoom`). Any value may be omitted |
 | `setRotationEnabled(true \| false)` | Turn the camera gestures (rotate, tilt, zoom) on or off |
 | `setBackground(color \| "transparent")` | Change the background |
-| `setDaylight(level)` | `1` = the baked daylight (default), `0` = night. Lamps that are on stand out more the darker it is. The app can drive this from the sun or the time of day |
+| `setNightBackground(color \| null)` | The background at night: the page blends from the background to this color as the daylight goes to 0. `null` keeps one background |
+| `setDaylight(level, { animate })` | `1` = the baked daylight (default), `0` = night. Lamps that are on stand out more the darker it is. The change fades over 0.6 s unless `animate` is `false`. The app can drive this from a day/night switch, the sun or the time of day |
 | `setPadding({ top, right, bottom, left })` | Screen areas in CSS pixels that native UI covers (a bottom sheet, a top bar). The house or room is framed inside the remaining area |
-| `getState()` | `{ focusedRoom, azimuth, elevation, view, zoom, maxZoom, rooms, devices }` for debugging and tests |
+| `getState()` | `{ focusedRoom, daylight, lampLights, shaderPrograms, hiddenDevices, azimuth, elevation, view, zoom, maxZoom, rooms, devices }` for debugging and tests |
 | `whenIdle()` | Promise that resolves when camera and fade animations have finished (used by tests) |
 
 `deviceId` is the device `id` from `manifest.json`, not the Home Assistant entity ID.
@@ -80,7 +82,7 @@ Every event is delivered on all transports that exist:
 | `roomTapped` | `onRoomTapped` | `{ roomId, wasFocused }`. `wasFocused` is true when the tapped room was already open |
 | `backgroundTapped` | `onBackgroundTapped` | `{ focusedRoom }` |
 | `cameraChanged` | `onCameraChanged` | `{ azimuth, elevation, zoom, view, isDefault, focusedRoom }`. Sent when a gesture ends and when a camera move comes to rest. `view` is `default`, `top` or `side` at exactly those angles, otherwise `free`. Use `isDefault` to show or hide the reset-camera button |
-| `error` | `onError` | `{ message }` |
+| `error` | `onError` | `{ message }`. Also sent when the phone takes the graphics context away; the picture comes back by itself when the context returns |
 
 Tap rules:
 
@@ -91,6 +93,16 @@ Tap rules:
 - The viewer never changes device state on its own (except with `demo=1`). The app decides
   what a tap means, for example toggling a lamp, calls Home Assistant and reports the new
   state with `setDeviceState`.
+
+## Lamps and ceiling devices
+
+- **A lamp that is on lights the room.** The viewer has a fixed set of lamp lights (at most
+  8, of which 2 cast shadows) that the lamps which are on share. Shadows go to the lamps of
+  the open room first, then to those switched on last. More than 8 lit lamps: the rest only
+  glow. The set never changes size, so switching lamps never builds new shaders.
+- **Devices are not lit by lamps.** A device looks the same whichever lamps are on.
+- **A ceiling device** (`mount: "ceiling"` in the manifest) is shown only while its room is
+  open. In the home view a ceiling lamp that is on shows its light and shadows, not itself.
 
 ## Gestures
 
@@ -113,6 +125,7 @@ Active with `rotate=1` or `setRotationEnabled(true)`.
 
 | Version | Change |
 |---|---|
+| 1.3 | Day and night: `setDaylight` fades, `setNightBackground` and the `nightBackground` parameter. Ceiling devices are hidden outside their room. A fixed set of lamp lights; devices are no longer lit by lamps. Recovery from a lost graphics context |
 | 1.2 | Tilt and zoom gestures, double tap. `setView` takes `zoom` and the full elevation range. `cameraChanged` and `getState` report elevation, zoom and view. The house is framed by its surrounding cylinder, so it keeps its size while rotating |
 | 1.1 | `setView`. `roomTapped` carries `wasFocused`, and a tap on the open room returns to the home view |
 | 1.0 | First version |

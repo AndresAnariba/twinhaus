@@ -6,7 +6,7 @@ tags: [lessons, pitfalls, tooling]
 status: stable
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T22:40:00Z'
+  at: '2026-11-27T23:42:00Z'
 ---
 
 # Lessons learned
@@ -221,3 +221,61 @@ Found by the security review of the whole repo; context in the
 - After a cold boot the emulator can show a "System UI isn't responding" dialog that swallows
   taps while the screenshots still look almost right. Look at a screenshot before trusting a
   test that reports "nothing changed".
+
+## Lamps that can be switched must not change the shaders
+
+- **What happened:** on a phone, switching lamps in some combinations made the WebView stop
+  drawing. Each lamp had its own point light that was switched on and off, and the lamps
+  that cast shadows changed with it.
+- **Why:** three.js builds its shaders for the number of lights and shadow lights in the
+  scene. Every new combination compiled a new set of shaders for every kind of material, and
+  every lamp that ever cast a shadow kept its own shadow map. On a phone this ends in long
+  stalls and in a lost graphics context.
+- **Fix:** a fixed set of lamp lights, created once, always in the scene, lent to the lamps
+  that are on (intensity 0 when unused; unused shadow lights are not redrawn). The number of
+  shader programs stays constant: `python tools/check_lamps.py` switches lamps 48 times and
+  compares `getState().shaderPrograms` before and after.
+- **Also:** handle `webglcontextlost` (prevent the default) and `webglcontextrestored`.
+  After a restore, textures come back from their images, but everything that was drawn on
+  the graphics card is gone: the reflection environment has to be drawn again, and the clear
+  color has to be set again.
+
+## Lamp models are not lit by lamps
+
+- Lamp light on small device models looks wrong: blocky shadows from low-resolution shadow
+  maps on thin legs and cords, and a lamp that changes its look when another one is switched.
+- Device materials therefore drop the direct light in their shader (`onBeforeCompile`, after
+  `lights_fragment_end`) and keep the ambient light. They still cast shadows on the room.
+
+## Ceiling lamps in a cutaway view
+
+- With walls cut at about 1 m and a camera at 35 degrees, a lamp at the real ceiling height
+  is drawn far beyond its room: 2.5 m of height move it about 3.6 m back on the floor.
+- What works: hang ceiling lamps lower (shade at 1.3 to 1.5 m), which also keeps their light
+  inside the room's walls, and show them only while their room is open. In the home view
+  only their light shows. Hidden lamps must not cast shadows, or the light in the room
+  changes when they appear.
+
+## Two camera moves in a row
+
+- "Leave the room" followed at once by "default angle" left the camera zoomed into the room:
+  the second move started from the current state and kept the current framing, cancelling
+  what the first move was heading for.
+- A move that does not mention a value must keep the target of the running move, not the
+  value of the moment. Test resets from inside a room, not only from the home view.
+
+## Left and right in a photo of a wall
+
+- A lamp ended up on the wrong side of a cabinet and facing the wrong way. The photo showed
+  the cabinet on the left; on the plan, left was taken as west. The photo was taken facing
+  south, where left is east.
+- Before reading positions off a photo, decide which way the camera looked, and say so in
+  the notes.
+
+## A command that was interrupted may have run halfway
+
+- A one-off patch script was applied twice after an interrupted command, because the first
+  run had already changed one of two files. The result was a duplicated block and a syntax
+  error.
+- After an interruption, look at the state of the files before running anything again, and
+  write one-off patch scripts so that a second run fails loudly instead of applying twice.

@@ -25,6 +25,8 @@ references/ (private)  ->  model/house.json (private)  ->  headless Blender  -> 
 | Package (viewer + changelog) | `python tools/package.py --message "<what changed>"` |
 | Screenshots | `python tools/preview.py` |
 | Touch gestures of the viewer | `python tools/check_gestures.py` |
+| Lamps, day and night in the viewer | `python tools/check_lamps.py` |
+| Only devices changed | `python tools/build.py --devices-only` (keeps the house and the lightmap) |
 | Whole pipeline on the test house | `python tools/smoke_test.py` |
 
 ## Rules for this folder

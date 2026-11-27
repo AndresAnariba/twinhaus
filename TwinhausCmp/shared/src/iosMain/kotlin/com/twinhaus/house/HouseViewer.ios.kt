@@ -42,11 +42,14 @@ private val MIME_TYPES = mapOf(
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-actual fun HouseViewer(modifier: Modifier, resetSignal: Int) {
+actual fun HouseViewer(modifier: Modifier, resetSignal: Int, night: Boolean) {
     val webView = remember { createHouseWebView() }
     UIKitView(factory = { webView }, modifier = modifier)
     LaunchedEffect(resetSignal) {
         if (resetSignal > 0) webView.evaluateJavaScript(HOUSE_RESET_SCRIPT, completionHandler = null)
+    }
+    LaunchedEffect(night) {
+        webView.evaluateJavaScript(houseDaylightScript(night), completionHandler = null)
     }
 }
 

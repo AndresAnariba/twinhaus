@@ -4,7 +4,9 @@ The twinhaus app: Kotlin Multiplatform with Compose Multiplatform, for Android a
 
 > **Status: first screen.** The app shows the 3D dollhouse of the home in a WebView: drag to
 > rotate, drag two fingers up or down to tilt, pinch to zoom, double tap to zoom back out, tap
-> a room to move into it, tap it again (or "Reset view") to return. It does not talk to Home
+> a room to move into it, tap it again (or "Reset view") to return. Inside a room, a tap on
+> a lamp switches it on and off (in the viewer only, until Home Assistant is connected).
+> "Night" and "Day" switch between the house by day and at night. It does not talk to Home
 > Assistant yet. The iOS side is written but has not been built or run yet.
 
 ## What it will be

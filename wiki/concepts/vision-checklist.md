@@ -8,7 +8,7 @@ sources:
   - resource: /concepts/product-vision.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T22:40:00Z'
+  at: '2026-11-27T23:42:00Z'
 ---
 
 # Vision checklist
@@ -64,6 +64,10 @@ agent in `3d-house-renderer/` and by design reviews of the viewer
 - [ ] Pinch zooms in up to a limit and never further out than the starting view; a double tap
       while zoomed in returns to it.
 - [ ] The house keeps its size on screen while it is rotated.
+- [ ] A ceiling lamp is hidden in the home view, also while it is on; its light and shadows
+      show. In its room it is shown.
+- [ ] Switching a lamp does not change how other devices look.
+- [ ] A day/night control: at night the house and the background are dark and lit lamps stand out.
 
 ## Interface
 

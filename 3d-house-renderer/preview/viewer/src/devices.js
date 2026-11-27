@@ -4,10 +4,10 @@
 // bulb's color and intensity, and things cast shadows in its light). A playing speaker and a
 // heating radiator show a small, subtle animation. No text is ever drawn in 3D.
 
-import { AdditiveBlending, Box3, BoxGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PointLight, Sprite, SpriteMaterial, Vector3 } from "three";
+import { AdditiveBlending, Box3, BoxGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, Vector3 } from "three";
 
 const POINT_LIGHT_GAIN = 2.4;
-const SHADOW_MAP_SIZE = 512;
+const DAYLIGHT_LAMP_SHARE = 0.5; // in full daylight a lamp adds this share of its light: the eye is used to the bright room
 const HIT_PADDING = 0.14;
 const DIM_FACTOR = 0.65;
 const ENV_INTENSITY = 0.95;
@@ -22,6 +22,21 @@ const EFFECT_COLORS = {
 };
 
 const textures = {};
+let litCounter = 0; // counts lamps as they are switched on: the latest get the shadows
+
+/**
+ * Devices are lit by the ambient light of the room only. Lamp light does not fall on them, so
+ * a device looks the same whichever lamps are on, and its thin parts get no blocky shadows.
+ */
+function ignoreLampLight(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <lights_fragment_end>",
+      "#include <lights_fragment_end>\n\treflectedLight.directDiffuse = vec3( 0.0 );\n\treflectedLight.directSpecular = vec3( 0.0 );",
+    );
+  };
+  material.customProgramCacheKey = () => "twinhaus-device";
+}
 
 function canvasTexture(name, draw) {
   if (!textures[name]) {
@@ -84,7 +99,13 @@ export class Device {
     this.materials = [];
     this.dim = 0;
     this.dimTarget = 0;
+    this.daylight = 1;
     this.effect = null;
+    // A ceiling device is shown only while its room is open. Its light shows always.
+    this.ceiling = entry.mount === "ceiling";
+    this.presence = this.ceiling ? 0 : 1;
+    this.presenceTarget = this.presence;
+    this.litSince = 0;
 
     this.group = new Group();
     this.group.name = `device_${entry.id}`;
@@ -99,8 +120,13 @@ export class Device {
       node.material.envMap = environment;
       node.material.envMapIntensity = ENV_INTENSITY;
       node.material.userData.baseColor = node.material.color.clone();
-      node.castShadow = true;
-      node.receiveShadow = true;
+      node.material.userData.baseOpacity = node.material.opacity;
+      node.material.userData.baseTransparent = node.material.transparent;
+      ignoreLampLight(node.material);
+      // A ceiling device is hidden most of the time. If it threw shadows, the light in the
+      // room would change whenever it appears.
+      node.castShadow = !this.ceiling;
+      node.receiveShadow = false;
       this.materials.push(node.material);
     });
     this.group.add(instance);
@@ -138,25 +164,12 @@ export class Device {
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     const center = new Box3().setFromObject(mesh).getCenter(new Vector3());
-    const local = center.clone().sub(this.center);
     const glow = sprite(softDot());
     glow.scale.setScalar(Math.min(1.1, Math.max(0.55, settings.range * 0.26)));
-    glow.position.copy(local);
+    glow.position.copy(center).sub(this.center);
     this.effects.add(glow);
-    let light = null;
-    if (settings.castsLight) {
-      light = new PointLight(0xffffff, 0, settings.range, 2);
-      light.position.copy(local);
-      light.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
-      light.shadow.camera.near = 0.05;
-      light.shadow.camera.far = settings.range;
-      light.shadow.bias = -0.004;
-      light.shadow.normalBias = 0.03;
-      light.shadow.radius = 4;
-      light.visible = false;
-      this.effects.add(light);
-    }
-    this.emitter = { mesh, glow, light, settings, defaultColor: new Color(settings.defaultColor), color: new Color(), level: 0 };
+    // The light itself is one of the scene's fixed lamp lights, lent to this lamp while it is on (attachLight).
+    this.emitter = { mesh, glow, light: null, position: center, settings, defaultColor: new Color(settings.defaultColor), color: new Color(), level: 0 };
   }
 
   /** Merge a partial state (Home Assistant-like attributes) and update the visuals. */
@@ -185,9 +198,20 @@ export class Device {
     }
   }
 
-  /** True when this device is a lamp that currently lights its surroundings. */
-  isLit() {
-    return Boolean(this.emitter?.light) && this.emitter.level > 0;
+  /** True when this device is a lamp that is on and lights its surroundings. */
+  wantsLight() {
+    return Boolean(this.emitter?.settings.castsLight) && this.emitter.level > 0;
+  }
+
+  /** Lend this lamp one of the scene's lamp lights, or take it back (null). */
+  attachLight(light) {
+    if (!this.emitter || this.emitter.light === light) return;
+    this.emitter.light = light;
+    if (light) {
+      light.position.copy(this.emitter.position);
+      light.distance = this.emitter.settings.range;
+    }
+    this.refresh();
   }
 
   brightness() {
@@ -212,8 +236,10 @@ export class Device {
     if (this.emitter) {
       const emitter = this.emitter;
       const { mesh, glow, light, settings, color } = emitter;
+      const wasOn = emitter.level > 0;
       emitter.level = active ? this.brightness() : 0;
       const level = emitter.level;
+      if (level > 0 && !wasOn) this.litSince = ++litCounter;
       this.lightColor(color);
       const material = mesh.material;
       if (level > 0) {
@@ -226,13 +252,13 @@ export class Device {
         material.emissive.setScalar(0);
         material.emissiveIntensity = 0;
       }
-      glow.visible = level > 0;
+      // The halo belongs to the lamp: a hidden ceiling lamp only shows its light on the room.
+      glow.visible = level > 0 && this.presence > 0;
       glow.material.color.copy(color);
-      glow.material.opacity = (0.1 + 0.22 * level) * visibility;
+      glow.material.opacity = (0.1 + 0.22 * level) * visibility * this.presence;
       if (light) {
         light.color.copy(color);
-        light.intensity = level * settings.intensity * POINT_LIGHT_GAIN * visibility;
-        light.visible = level > 0;
+        light.intensity = level * settings.intensity * POINT_LIGHT_GAIN * visibility * (1 - (1 - DAYLIGHT_LAMP_SHARE) * this.daylight);
       }
     } else if (active && !this.effect) {
       this.effect = this.createEffect();
@@ -242,6 +268,15 @@ export class Device {
     for (const material of this.materials) {
       if (this.emitter && material === this.emitter.mesh.material) continue;
       material.color.copy(material.userData.baseColor).multiplyScalar(visibility);
+    }
+    this.group.visible = this.presence > 0;
+    for (const material of this.materials) {
+      const transparent = material.userData.baseTransparent || this.presence < 1;
+      if (material.transparent !== transparent) {
+        material.transparent = transparent;
+        material.needsUpdate = true;
+      }
+      material.opacity = material.userData.baseOpacity * this.presence;
     }
   }
 
@@ -308,14 +343,28 @@ export class Device {
     return true;
   }
 
-  /** Ambient light level of the scene (1 = day, lower = evening), so unlit devices darken with the room. */
-  setAmbient(level) {
+  /**
+   * Ambient light level of the scene (1 = day, lower = evening), so unlit devices darken with
+   * the room, and the daylight level (1 = day, 0 = night), so a lamp stands out more the darker it is.
+   */
+  setAmbient(level, daylight = 1) {
     for (const material of this.materials) material.envMapIntensity = ENV_INTENSITY * level;
+    if (daylight !== this.daylight) {
+      this.daylight = daylight;
+      this.refresh();
+    }
   }
 
   setDim(value) {
     if (value === this.dim) return; // exact: a tolerance here would leave the easing in main.js unfinished forever
     this.dim = value;
+    this.refresh();
+  }
+
+  /** 1 = shown, 0 = hidden. */
+  setPresence(value) {
+    if (value === this.presence) return;
+    this.presence = value;
     this.refresh();
   }
 }

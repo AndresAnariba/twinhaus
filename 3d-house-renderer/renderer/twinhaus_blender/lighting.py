@@ -24,7 +24,7 @@ SUN_COLOR = (1.0, 0.94, 0.84)
 SKY_COLOR = (0.86, 0.92, 1.0)
 SKY_STRENGTH = 0.62
 BAKE_MARGIN_PX = 6
-HIDDEN_THRESHOLD = 0.012  # texels darker than this receive no light at all: faces buried inside the model
+HIDDEN_THRESHOLD = 0.06  # below this a texel fades towards HIDDEN_FILL: faces buried inside the model get no light
 HIDDEN_FILL = 0.5  # value given to such faces, so they look neutral when a wall in front of them fades out
 
 
@@ -129,8 +129,10 @@ def save_lightmap(image: bpy.types.Image, path: str) -> float:
     peak = float(numpy.percentile(rgb[covered].max(axis=1), 99.8))
     intensity = max(1.0, peak / 0.98)
     scaled = numpy.clip(rgb / intensity, 0.0, 1.0)
-    hidden = covered & (rgb.max(axis=1) < HIDDEN_THRESHOLD)
-    scaled[hidden] = HIDDEN_FILL
+    # Blend smoothly towards the fill value as a texel approaches "no light at all". A hard
+    # threshold would turn the noise of very dark faces (furniture close to a wall) into speckle.
+    darkness = numpy.clip(1.0 - rgb.max(axis=1) / HIDDEN_THRESHOLD, 0.0, 1.0)[:, None] ** 2
+    scaled = scaled + (HIDDEN_FILL - scaled) * darkness
     scaled[~covered] = HIDDEN_FILL
     encoded = numpy.where(scaled <= 0.0031308, scaled * 12.92, 1.055 * numpy.power(scaled, 1 / 2.4) - 0.055)
 

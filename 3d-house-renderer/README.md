@@ -88,7 +88,7 @@ recognizable. No decoration.
 
 | Kind | Available now |
 |---|---|
-| Furniture types | `sofa`, `dining_table`, `box` (generic block, also the fallback for unknown types) |
+| Furniture types | `sofa` (option `chaise` for a corner sofa), `bed`, `dining_table`, `box` (generic block, also the fallback for unknown types) |
 | Device models | `lamp_floor`, `radiator_panel`, `speaker_compact` (generic; real devices get their own models from photos) |
 | Named materials | see `DEFAULT_PALETTE` in `renderer/twinhaus_blender/materials.py`; override per house with `render.palette` in `house.json` |
 

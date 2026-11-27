@@ -8,6 +8,7 @@ import bpy
 DEFAULT_PALETTE = {
     "wall_white": "#f3f0ea",
     "wall_warm": "#ece4d8",
+    "wall_exterior": "#efede8",
     "floor_oak": "#c9a274",
     "floor_oak_light": "#dcbf98",
     "floor_walnut": "#8f6a4a",

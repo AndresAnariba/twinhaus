@@ -35,6 +35,16 @@
             "softness": { "type": "number", "minimum": 0, "maximum": 90, "description": "Angular diameter of the sun in degrees; larger = softer shadows." }
           }
         },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Default view of this house. Pick the corner from which its characteristic walls are visible.",
+          "properties": {
+            "azimuth": { "type": "number", "description": "Degrees. 45 looks from the south-east, 315 from the south-west, 135 from the north-east, 225 from the north-west." },
+            "elevation": { "type": "number", "minimum": 10, "maximum": 80 }
+          }
+        },
+        "exteriorWallMaterial": { "type": "string", "description": "Finish of wall faces that look outside." },
         "palette": {
           "type": "object",
           "description": "Overrides for named materials, as sRGB hex colors.",
@@ -46,7 +56,8 @@
     "openings": { "type": "array", "items": { "$ref": "#/definitions/opening" } },
     "rooms": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/room" } },
     "furniture": { "type": "array", "items": { "$ref": "#/definitions/furniture" } },
-    "devices": { "type": "array", "items": { "$ref": "#/definitions/device" } }
+    "devices": { "type": "array", "items": { "$ref": "#/definitions/device" } },
+    "decor": { "type": "array", "items": { "$ref": "#/definitions/decor" }, "description": "Painted wall shapes that make a room recognizable." }
   },
   "definitions": {
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Lowercase snake_case identifier, unique within its list. Used in node names." },
@@ -54,6 +65,40 @@
     "point3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "description": "[x, y, z] in meters; z = height above the floor." },
     "size3": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 3, "maxItems": 3, "description": "[width (local X), depth (local Y), height (Z)] in meters." },
     "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "sRGB hex color." },
+    "finish": {
+      "description": "A named material, or bands from the floor up. The last band needs no upTo.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["material"],
+            "properties": { "upTo": { "type": "number", "exclusiveMinimum": 0, "description": "Top of this band, meters above the floor." }, "material": { "type": "string" } }
+          }
+        }
+      ]
+    },
+    "decor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "roomId", "wallId", "segment", "material", "provenance"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "type": { "enum": ["scallop_band"], "description": "scallop_band: a painted band whose top edge is a row of half circles." },
+        "roomId": { "$ref": "#/definitions/id" },
+        "wallId": { "$ref": "#/definitions/id" },
+        "segment": { "type": "integer", "minimum": 0 },
+        "from": { "type": "number", "minimum": 0, "description": "Start, meters along the segment from its start point." },
+        "to": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "width": { "type": "number", "exclusiveMinimum": 0, "description": "Width of one scallop." },
+        "material": { "type": "string" },
+        "provenance": { "$ref": "#/definitions/provenance" }
+      }
+    },
     "provenance": {
       "type": "object",
       "description": "Where an element's values come from and how much to trust them.",
@@ -86,7 +131,7 @@
       "required": ["id", "type", "wallId", "segment", "position", "width", "height", "sillHeight", "provenance"],
       "properties": {
         "id": { "$ref": "#/definitions/id" },
-        "type": { "enum": ["door", "window", "passage"] },
+        "type": { "enum": ["door", "window", "passage", "glass_door"], "description": "door and passage are open gaps; window is glass above the sill; glass_door is a glazed door (terrace door): glass from the floor up." },
         "wallId": { "$ref": "#/definitions/id" },
         "segment": { "type": "integer", "minimum": 0, "description": "Index of the wall segment (points[segment] to points[segment + 1])." },
         "position": { "type": "number", "minimum": 0, "description": "Distance in meters from the segment's start point to the CENTER of the opening, along the centerline." },
@@ -106,6 +151,17 @@
         "haArea": { "type": "string", "description": "Home Assistant area ID this room corresponds to." },
         "polygon": { "type": "array", "minItems": 3, "items": { "$ref": "#/definitions/point2" }, "description": "Floor outline, traced along the wall centerlines, without repeating the first point." },
         "floorMaterial": { "type": "string", "description": "Named material, e.g. floor_oak, floor_tile_light." },
+        "wallFinish": { "$ref": "#/definitions/finish", "description": "Finish of every wall face that looks into this room." },
+        "wallOverrides": {
+          "type": "array",
+          "description": "A different finish for single wall segments of this room (an accent wall).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["wallId", "segment", "finish"],
+            "properties": { "wallId": { "$ref": "#/definitions/id" }, "segment": { "type": "integer", "minimum": 0 }, "finish": { "$ref": "#/definitions/finish" } }
+          }
+        },
         "provenance": { "$ref": "#/definitions/provenance" }
       }
     },

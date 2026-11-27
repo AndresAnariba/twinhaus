@@ -27,11 +27,21 @@ def new_empty(name: str, parent: bpy.types.Object | None = None) -> bpy.types.Ob
     return empty
 
 
-def mesh_from_prisms(name: str, prisms: list[tuple[list[tuple[float, float]], float, float]]) -> bpy.types.Mesh:
-    """Build one mesh from vertical prisms given as (counter-clockwise footprint, z0, z1)."""
+def mesh_from_prisms(
+    name: str,
+    prisms: list[tuple[list[tuple[float, float]], float, float]],
+    side_slots: list[list[int]] | None = None,
+) -> bpy.types.Mesh:
+    """Build one mesh from vertical prisms given as (counter-clockwise footprint, z0, z1).
+
+    `side_slots` optionally gives, per prism, the material slot of each side face (in footprint
+    edge order). Top and bottom faces use slot 0.
+    """
     vertices: list[tuple[float, float, float]] = []
     faces: list[list[int]] = []
-    for footprint, z0, z1 in prisms:
+    slots: list[int] = []
+    for index, (footprint, z0, z1) in enumerate(prisms):
+        slots.extend([0, 0, *(side_slots[index] if side_slots else [0] * len(footprint))])
         count = len(footprint)
         base = len(vertices)
         vertices.extend((x, y, z0) for x, y in footprint)
@@ -43,6 +53,8 @@ def mesh_from_prisms(name: str, prisms: list[tuple[list[tuple[float, float]], fl
             faces.append([base + i, base + j, base + count + j, base + count + i])
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], faces)
+    if side_slots:
+        mesh.polygons.foreach_set("material_index", slots)
     mesh.validate()
     mesh.update()
     return mesh

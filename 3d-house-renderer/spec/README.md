@@ -42,7 +42,7 @@ south-east.
 | `defaults` | Wall height (real ceiling height), wall thickness, floor thickness |
 | `render` | `wallCutHeight` (walls are cut here so every room is visible), sun direction and softness, palette overrides |
 | `walls` | Centerline polylines with thickness and height. Corners inside a polyline are mitred; a free end lying on another wall is trimmed to its face |
-| `openings` | Doors, windows and passages: wall id, segment index, position of the center along the segment, width, height, sill height |
+| `openings` | Doors, windows, passages and glazed doors (`glass_door`): wall id, segment index, position of the center along the segment, width, height, sill height |
 | `rooms` | Floor polygon along the wall centerlines, name, `haArea`, floor material |
 | `furniture` | Essentials only: type, room, position, rotation, size, color |
 | `devices` | id, Home Assistant `entityId`, type, room, device model, position, rotation, emitter settings for lights |

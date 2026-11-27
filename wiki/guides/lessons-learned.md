@@ -115,3 +115,14 @@ Found by the security review of the whole repo; context in the
   explicit allowlist, because no tool can tell a render of a real home from a test render.
 - **General lesson:** after writing a protection, have someone else try to get around it,
   and test the failure path of the protection itself, not only its success path.
+
+## Blender: `materials.clear()` resets per-face material slots
+
+- **What happened:** wall finishes did not show. Faces had the right material slot numbers,
+  but calling `mesh.materials.clear()` before appending the materials reset every face to slot 0.
+- **Fix:** do not clear the material list of a freshly created mesh; just append.
+
+## A geometry-only build removes the lightmap
+
+- `tools/build.py --no-bake` deletes the existing lightmap, because it would no longer match.
+  Do not use it just to refresh `manifest.json` after a full build; rebuild with the bake.

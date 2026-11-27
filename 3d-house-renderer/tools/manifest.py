@@ -84,8 +84,8 @@ def build_manifest(house: dict, report: dict) -> dict:
         "house": house_entry,
         "camera": {
             "projection": "orthographic",
-            "azimuth": DEFAULT_AZIMUTH,
-            "elevation": DEFAULT_ELEVATION,
+            "azimuth": float(house.get("render", {}).get("camera", {}).get("azimuth", DEFAULT_AZIMUTH)),
+            "elevation": float(house.get("render", {}).get("camera", {}).get("elevation", DEFAULT_ELEVATION)),
             "home": {"target": to_gltf(center[0], center[1], center[2]), "radius": round(home_radius, 4)},
         },
         "rooms": rooms,

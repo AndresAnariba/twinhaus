@@ -42,7 +42,14 @@ tools, so the manifest and the model cannot disagree about names or positions.
   [product vision](/concepts/product-vision.md)). The real height stays in `house.json`.
 - Doors get a threshold strip that closes the floor under the wall. It sits 6 mm above the
   floor, because coplanar faces flicker and bake black.
-- One node per wall segment, so the viewer can fade a single wall.
+- One node per wall segment, so the viewer can fade a single wall. Split a polyline with an
+  extra point wherever another wall meets it: then each segment borders one room per side.
+- **Wall finishes:** each side of a wall segment takes the finish of the room it faces
+  (`wallFinish`, with `wallOverrides` for accent walls). A finish is a material or height
+  bands (a wainscot). Painted shapes such as a scalloped band are thin `decor` panels.
+- Opening types: `door`, `passage`, `window`, and `glass_door` for glazed terrace doors.
+- The default camera corner is per house (`render.camera`), chosen so the characteristic
+  walls are visible.
 
 ## Lighting model
 
@@ -80,14 +87,12 @@ which keeps the still open [display layer decision](/decisions/0005-3d-display-l
 ## Known limits
 
 - The shadow of a wall stays on the floor after the wall has faded, because it is baked.
-- A wall segment that runs along two rooms fades as a whole. Split the polyline at the room
-  boundary when that matters.
 - Lamp shadows are cube shadow maps, the most expensive part of the viewer. The cap of three
   shadow-casting lamps is a guess that needs measuring on a real phone.
 - Warm color temperatures look more orange than a real warm-white bulb; the Kelvin to color
   conversion needs tuning against the real lamps.
 - Floors and furniture use flat colors. Wood grain and other textures are a later refinement.
-- Furniture builders exist for a sofa, a dining table and a generic box so far.
+- Decor panels do not yet fade together with the wall they are painted on.
 
 ## Open questions for the owner
 

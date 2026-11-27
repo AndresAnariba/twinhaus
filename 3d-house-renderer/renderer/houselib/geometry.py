@@ -93,6 +93,8 @@ class Piece:
     quad: list[Point]
     z0: float
     z1: float
+    left: str = ""  # material of the face on the +normal side of the wall
+    right: str = ""  # material of the face on the -normal side
 
 
 @dataclass
@@ -281,25 +283,92 @@ def wall_segments(house: dict) -> list[WallSegment]:
                 if sill > EPS:  # a wall piece ending exactly at floor level would be coplanar with the floor
                     add_piece(e0, e1, base, min(sill, top))
                 add_piece(e0, e1, head, top)
-                is_window = opening["type"] == "window"
-                if not is_window or min(head, top) - sill > EPS:
-                    segment.openings.append(
-                        ResolvedOpening(
-                            id=opening["id"],
-                            type=opening["type"],
-                            node=window_node(opening["id"]) if is_window else threshold_node(opening["id"]),
-                            center=_add(a, _mul(direction, (s0 + s1) / 2)),
-                            direction=direction,
-                            width=float(opening["width"]),
-                            thickness=half * 2,
-                            z0=sill if is_window else base,
-                            z1=min(head, top) if is_window else THRESHOLD_RISE,
-                        )
-                    )
+                kind = opening["type"]
+                center = _add(a, _mul(direction, (s0 + s1) / 2))
+
+                def resolved(node: str, z0: float, z1: float, kind=kind, center=center, opening=opening) -> ResolvedOpening:
+                    return ResolvedOpening(id=opening["id"], type=kind, node=node, center=center, direction=direction,
+                                           width=float(opening["width"]), thickness=half * 2, z0=z0, z1=z1)
+
+                # Glass: windows from the sill up, glazed doors from the floor up (cut at the wall top).
+                glass_from = sill if kind == "window" else THRESHOLD_RISE
+                if kind in ("window", "glass_door") and min(head, top) - glass_from > EPS:
+                    segment.openings.append(resolved(window_node(opening["id"]), glass_from, min(head, top)))
+                # Threshold: closes the floor under the wall for everything one can walk through.
+                if kind in ("door", "passage", "glass_door"):
+                    segment.openings.append(resolved(threshold_node(opening["id"]), base, THRESHOLD_RISE))
                 cursor = e1
             add_piece(cursor, end_edge, base, top)
+            _apply_finishes(house, wall, segment)
             segments.append(segment)
     return segments
+
+
+# --- wall finishes ------------------------------------------------------------
+# Each side of a wall segment takes the finish of the room it faces. A finish is a material
+# name, or bands from the floor up: [{"upTo": 0.95, "material": "a"}, {"material": "b"}].
+
+DEFAULT_EXTERIOR_MATERIAL = "wall_exterior"
+
+
+def point_in_polygon(point: Point, polygon: list[Point]) -> bool:
+    x, y = point
+    inside = False
+    for i, (x0, y0) in enumerate(polygon):
+        x1, y1 = polygon[(i + 1) % len(polygon)]
+        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+            inside = not inside
+    return inside
+
+
+def room_at(house: dict, point: Point) -> dict | None:
+    for room in house.get("rooms", []):
+        if point_in_polygon(point, [tuple(map(float, p)) for p in room["polygon"]]):
+            return room
+    return None
+
+
+def _bands(finish, fallback: str) -> list[tuple[float, str]]:
+    """Normalize a finish to [(upTo, material), ...] sorted by height, last band open-ended."""
+    if finish is None:
+        return [(math.inf, fallback)]
+    if isinstance(finish, str):
+        return [(math.inf, finish)]
+    bands = [(float(band.get("upTo", math.inf)), band["material"]) for band in finish]
+    return sorted(bands, key=lambda band: band[0])
+
+
+def side_finish(house: dict, wall: dict, segment: WallSegment, side: int) -> list[tuple[float, str]]:
+    """Finish bands of one side of a wall segment (side = +1 for the normal side, -1 for the other)."""
+    probe = _add(segment.center, _mul(segment.normal, side * (segment.thickness / 2 + 0.08)))
+    room = room_at(house, probe)
+    if room is None:
+        return _bands(house.get("render", {}).get("exteriorWallMaterial"), DEFAULT_EXTERIOR_MATERIAL)
+    for override in room.get("wallOverrides", []):
+        if override["wallId"] == segment.wall_id and override["segment"] == segment.index:
+            return _bands(override["finish"], segment.material)
+    return _bands(room.get("wallFinish"), segment.material)
+
+
+def _material_at(bands: list[tuple[float, str]], z: float) -> str:
+    for up_to, material in bands:
+        if z < up_to:
+            return material
+    return bands[-1][1]
+
+
+def _apply_finishes(house: dict, wall: dict, segment: WallSegment) -> None:
+    """Split the pieces of a segment at band heights and give each side its material."""
+    left = side_finish(house, wall, segment, +1)
+    right = side_finish(house, wall, segment, -1)
+    cuts = sorted({up_to for up_to, _ in [*left, *right] if up_to != math.inf})
+    result: list[Piece] = []
+    for piece in segment.pieces:
+        levels = [piece.z0, *[cut for cut in cuts if piece.z0 + EPS < cut < piece.z1 - EPS], piece.z1]
+        for z0, z1 in zip(levels, levels[1:]):
+            middle = (max(z0, 0.0) + z1) / 2
+            result.append(Piece(piece.quad, z0, z1, _material_at(left, middle), _material_at(right, middle)))
+    segment.pieces = result
 
 
 # --- rooms --------------------------------------------------------------------

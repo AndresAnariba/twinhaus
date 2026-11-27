@@ -62,7 +62,8 @@ def main() -> None:
     if args.preview:
         args.preview.parent.mkdir(parents=True, exist_ok=True)
         bounds_min, bounds_max = house_bounds(house)
-        render_preview(str(args.preview), tuple(bounds_min), tuple(bounds_max))
+        view = house.get("render", {}).get("camera", {})
+        render_preview(str(args.preview), tuple(bounds_min), tuple(bounds_max), azimuth=view.get("azimuth", 45.0), elevation=view.get("elevation", 35.0))
         print(f"[twinhaus] rendered preview {args.preview}")
 
     export_glb(str(args.out_dir / "house.glb"))

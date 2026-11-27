@@ -47,3 +47,7 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 ## [2026-11-27] lint | Final security review of the whole repo
 - Verdict: nothing private in files, images or history. Guard and private-path check hardened after the review (fail closed, wider command coverage, image allowlist)
 - Updated /decisions/0006-security-and-privacy.md and /guides/lessons-learned.md
+
+## [2026-11-27] ingest | Renderer: wall finishes, decor, glazed doors, camera corner, more furniture
+- Updated /concepts/renderer-architecture.md and /guides/lessons-learned.md
+- First real house traced and built; details are in the private wiki

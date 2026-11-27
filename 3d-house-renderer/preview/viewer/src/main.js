@@ -44,7 +44,7 @@ const state = {
   camera: null,
   rooms: new Map(), // roomId -> { entry, meshes[], centroid }
   parts: [], // every static mesh: { mesh, roomId|null, kind, base color, dim/fade values }
-  partsByName: new Map(),
+  partByMesh: new Map(),
   devices: new Map(),
   focusedRoom: null,
   daylight: 1,
@@ -103,7 +103,10 @@ async function setupHouse(manifest, baseUrl, loader) {
 
   gltf.scene.traverse((node) => {
     if (!node.isMesh) return;
-    const kind = node.userData.twinhaus_kind || "static";
+    // A wall with several finishes is exported as a group of meshes: kind and name live on the group.
+    const parentKind = node.parent?.userData?.twinhaus_kind;
+    const owner = !node.userData.twinhaus_kind && parentKind && parentKind !== "room" ? node.parent : node;
+    const kind = owner.userData.twinhaus_kind || "static";
     let material = node.material.clone();
     if (kind === "window") {
       material = new MeshBasicMaterial({ color: material.color, transparent: true, opacity: material.opacity, depthWrite: false });
@@ -132,7 +135,8 @@ async function setupHouse(manifest, baseUrl, loader) {
       center: null,
     };
     state.parts.push(part);
-    state.partsByName.set(node.name, part);
+    part.name = owner.name;
+    state.partByMesh.set(node, part);
   });
   scene.add(gltf.scene);
   gltf.scene.updateMatrixWorld(true);
@@ -179,7 +183,7 @@ function updateTargets() {
     if (!focused) continue;
     const isBoundary = part.kind === "wall" || part.kind === "window" || part.kind === "threshold";
     if (isBoundary) {
-      const borders = focused.walls.has(part.mesh.name);
+      const borders = focused.walls.has(part.name);
       part.dimTarget = borders ? 0 : 1;
       if (borders && part.kind !== "threshold") {
         // A wall between the room and the camera hides the room: fade it out.
@@ -366,7 +370,7 @@ function pick(clientX, clientY) {
   }
   const roomMeshes = state.parts.filter((part) => part.roomId).map((part) => part.mesh);
   const hit = raycaster.intersectObjects(roomMeshes, false)[0];
-  if (hit) return { type: "room", roomId: state.partsByName.get(hit.object.name).roomId };
+  if (hit) return { type: "room", roomId: state.partByMesh.get(hit.object).roomId };
   return { type: "background" };
 }
 

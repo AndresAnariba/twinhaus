@@ -7,6 +7,7 @@ import math
 import bpy
 
 from houselib.geometry import floor_node, floor_thickness, furniture_node, polygon_area, room_node, wall_segments
+from twinhaus_blender.decor import build_decor
 from twinhaus_blender.furniture import build_furniture
 from twinhaus_blender.materials import MaterialLibrary
 from twinhaus_blender.meshes import add_uv_layers, assign_material, mesh_from_prisms, new_empty, new_object
@@ -36,19 +37,30 @@ def build_house(house: dict) -> HouseScene:
     scene.root = new_empty("house")
     walls_root = new_empty("walls", scene.root)
 
-    for segment in wall_segments(house):
+    segments = wall_segments(house)
+    for segment in segments:
         if not segment.pieces:
             continue
-        mesh = mesh_from_prisms(segment.node, [(piece.quad, piece.z0, piece.z1) for piece in segment.pieces])
+        # Slot 0 is the wall's own material (top, reveals); each side takes the finish of the room it faces.
+        names = [segment.material]
+        for piece in segment.pieces:
+            for name in (piece.right, piece.left):
+                if name and name not in names:
+                    names.append(name)
+        # Footprint edge order is: right side, far end, left side, near end.
+        side_slots = [[names.index(piece.right or segment.material), 0, names.index(piece.left or segment.material), 0] for piece in segment.pieces]
+        mesh = mesh_from_prisms(segment.node, [(piece.quad, piece.z0, piece.z1) for piece in segment.pieces], side_slots)
         obj = new_object(segment.node, mesh)
         obj.parent = walls_root
         add_uv_layers(mesh)
-        assign_material(obj, materials.get(segment.material))
+        for name in names:  # note: materials.clear() would reset the per-face slots
+
+            obj.data.materials.append(materials.get(name))
         _tag(obj, "wall", wallId=segment.wall_id)
         scene.static.append(obj)
 
         for opening in segment.openings:
-            is_window = opening.type == "window"
+            is_window = opening.node.startswith("window_")
             dx, dy = opening.direction
             nx, ny = -dy, dx
             half_w = opening.width / 2
@@ -100,6 +112,16 @@ def build_house(house: dict) -> HouseScene:
         add_uv_layers(mesh)
         assign_material(obj, materials.get(material_name, item.get("color")))
         _tag(obj, "furniture", roomId=item["roomId"], furnitureType=item["type"])
+        scene.static.append(obj)
+
+    rooms = {room["id"]: room for room in house["rooms"]}
+    for item in house.get("decor", []):
+        mesh = build_decor(item, segments, rooms)
+        obj = new_object(f"decor_{item['id']}", mesh)
+        obj.parent = room_roots[item["roomId"]]
+        add_uv_layers(mesh)
+        assign_material(obj, materials.get(item["material"]))
+        _tag(obj, "decor", roomId=item["roomId"])
         scene.static.append(obj)
 
     bpy.context.view_layer.update()

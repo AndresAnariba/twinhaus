@@ -1,7 +1,7 @@
 // twinhaus viewer: isometric dollhouse with home view, room view, device state and taps.
 // Behaviour spec: wiki/concepts/product-vision.md. Bridge API: viewer/BRIDGE.md.
 
-import { Color, LinearFilter, MeshBasicMaterial, PMREMGenerator, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
+import { Color, LinearFilter, MeshBasicMaterial, PCFSoftShadowMap, PMREMGenerator, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -18,6 +18,8 @@ const FACING_THRESHOLD = 0.2;
 const EASE_PER_SECOND = 7;
 const HOME_MARGIN = 0.35; // meters of air around the house in the home view
 const ROOM_MARGIN = 0.55;
+const MAX_SHADOW_LIGHTS = 3; // lit lamps that cast shadows at the same time (mobile GPU budget)
+const NIGHT_LEVEL = 0.16; // share of the baked daylight that remains at setDaylight(0)
 
 const params = new URLSearchParams(window.location.search);
 const options = {
@@ -32,6 +34,8 @@ const canvas = document.getElementById("twinhaus-canvas");
 const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: params.get("capture") === "1" });
 renderer.outputColorSpace = SRGBColorSpace;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = PCFSoftShadowMap;
 
 const scene = new Scene();
 const raycaster = new Raycaster();
@@ -43,6 +47,7 @@ const state = {
   partsByName: new Map(),
   devices: new Map(),
   focusedRoom: null,
+  daylight: 1,
   rotationEnabled: options.rotation,
   dirty: true,
   lastFrame: performance.now(),
@@ -111,12 +116,15 @@ async function setupHouse(manifest, baseUrl, loader) {
       material.emissiveIntensity = 0.75; // unlit fallback for --no-bake builds
     }
     node.material = material;
+    node.castShadow = kind !== "window";
+    node.receiveShadow = kind !== "window";
     const part = {
       mesh: node,
       kind,
       roomId: roomIdOf(node),
       baseColor: material.color.clone(),
       baseOpacity: material.opacity,
+      baseLightMapIntensity: material.lightMap ? material.lightMapIntensity : 0,
       dim: 0,
       dimTarget: 0,
       fade: 1,
@@ -153,7 +161,7 @@ async function setupDevices(manifest, baseUrl, loader) {
     const gltf = await models.get(entry.model);
     const device = new Device(entry, gltf.scene, environment);
     device.refresh();
-    scene.add(device.group);
+    scene.add(...device.objects());
     state.devices.set(entry.id, device);
   }
 }
@@ -191,6 +199,7 @@ function applyPart(part) {
   const material = part.mesh.material;
   const brightness = 1 - DIM_AMOUNT * part.dim;
   material.color.copy(part.baseColor).multiplyScalar(brightness);
+  if (material.lightMap) material.lightMapIntensity = part.baseLightMapIntensity * (NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight);
   const opacity = part.baseOpacity * part.fade;
   const transparent = opacity < 0.995;
   if (material.transparent !== transparent) {
@@ -225,6 +234,32 @@ function easeValues(dt) {
   return moving;
 }
 
+/** Give shadow casting to the lit lamps that matter most: the focused room first. */
+function updateShadowBudget() {
+  const lit = [...state.devices.values()].filter((device) => device.isLit());
+  lit.sort((a, b) => Number(b.roomId === state.focusedRoom) - Number(a.roomId === state.focusedRoom));
+  let changed = false;
+  lit.forEach((device, index) => {
+    const cast = index < MAX_SHADOW_LIGHTS;
+    if (device.emitter.light.castShadow !== cast) {
+      device.emitter.light.castShadow = cast;
+      changed = true;
+    }
+  });
+  if (changed) {
+    // The number of shadow-casting lights is compiled into the shaders.
+    for (const part of state.parts) part.mesh.material.needsUpdate = true;
+    for (const device of state.devices.values()) for (const material of device.materials) material.needsUpdate = true;
+  }
+}
+
+function setDaylight(level) {
+  state.daylight = Math.min(1, Math.max(0, Number(level)));
+  for (const part of state.parts) applyPart(part);
+  for (const device of state.devices.values()) device.setAmbient(NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight);
+  state.dirty = true;
+}
+
 // --- public API (inbound half of the bridge) -------------------------------------
 
 function focusRoom(roomId, { animate = true } = {}) {
@@ -239,6 +274,7 @@ function focusRoom(roomId, { animate = true } = {}) {
     : { bounds: manifest.house.bounds, margin: HOME_MARGIN };
   state.camera.moveTo(framing, animate ? undefined : 0);
   updateTargets();
+  updateShadowBudget();
   state.dirty = true;
   return true;
 }
@@ -256,6 +292,7 @@ function setDeviceState(deviceId, partial) {
     return false;
   }
   device.setState(partial || {});
+  updateShadowBudget();
   state.dirty = true;
   return true;
 }
@@ -286,6 +323,7 @@ const api = {
     state.rotationEnabled = Boolean(enabled);
   },
   setBackground,
+  setDaylight,
   setPadding(padding) {
     state.camera?.setPadding(padding || {});
     state.dirty = true;
@@ -293,6 +331,7 @@ const api = {
   getState() {
     return {
       focusedRoom: state.focusedRoom,
+      daylight: state.daylight,
       azimuth: state.camera?.state.azimuth,
       rooms: [...state.rooms.keys()],
       devices: Object.fromEntries([...state.devices].map(([id, device]) => [id, { ...device.state }])),

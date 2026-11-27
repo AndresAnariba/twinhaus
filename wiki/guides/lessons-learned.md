@@ -85,3 +85,15 @@ Found while building the [renderer](/concepts/renderer-architecture.md).
   preferences and the default scene never leak into a build.
 - The glTF exporter writes custom object properties as node `extras` (`export_extras=True`),
   which is how the viewer knows what a node is.
+
+## An animation that never finishes blocks "idle"
+
+- **What happened:** screenshots hung intermittently. A device ignored dim changes smaller
+  than a tolerance, while the easing loop only stopped once the value reached its target. A
+  small remaining difference therefore never closed, the viewer never became idle, and it
+  kept rendering every frame.
+- **Fix:** the setter accepts every change; only the easing loop decides when to snap to the
+  target. The screenshot script also has a default timeout now, so a stuck step fails instead
+  of hanging.
+- **General lesson:** use one place to decide that an animation is finished, and give every
+  automated wait a timeout.

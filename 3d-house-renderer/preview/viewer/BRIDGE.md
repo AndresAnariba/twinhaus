@@ -34,6 +34,7 @@ Call these on `window.twinhaus` (for example with `evaluateJavascript`), after t
 | `resetCamera()` | Return to the default isometric angle. Keeps the current room focus |
 | `setRotationEnabled(true \| false)` | Turn drag-to-rotate (around the vertical axis) on or off |
 | `setBackground(color \| "transparent")` | Change the background |
+| `setDaylight(level)` | `1` = the baked daylight (default), `0` = night. Lamps that are on stand out more the darker it is. The app can drive this from the sun or the time of day |
 | `setPadding({ top, right, bottom, left })` | Screen areas in CSS pixels that native UI covers (a bottom sheet, a top bar). The house or room is framed inside the remaining area |
 | `getState()` | `{ focusedRoom, azimuth, rooms, devices }` for debugging |
 | `whenIdle()` | Promise that resolves when camera and fade animations have finished (used by tests) |
@@ -48,11 +49,11 @@ state when it arrives.
 
 | Device type | Fields | Visual |
 |---|---|---|
-| `light` | `on` (bool); `brightness` (0-255) or `brightnessPct` (0-100); one of `rgb` (`[r, g, b]`, 0-255), `color` (`"#rrggbb"`), `colorTempKelvin` | The emitter glows in exactly this color, scaled by brightness, with a soft halo and a light pool on the surroundings. Without a color the manifest's `emitter.defaultColor` is used |
-| `climate` | `hvacAction` (`"heating"`, `"idle"`, `"off"`) | Subtle warm halo while heating |
-| `media_player` | `state` (`"playing"`, `"paused"`, `"idle"`) | Subtle halo while playing |
-| `vacuum` | `state` (`"cleaning"`, `"returning"`, `"docked"`) | Subtle halo while cleaning |
-| `switch` | `on` (bool) | Subtle halo while on |
+| `light` | `on` (bool); `brightness` (0-255) or `brightnessPct` (0-100); one of `rgb` (`[r, g, b]`, 0-255), `color` (`"#rrggbb"`), `colorTempKelvin` | The lamp looks switched on: the emitter glows in exactly this color, scaled by brightness, and lights its surroundings with shadows. Up to 3 lit lamps cast shadows at once (those in the focused room first). Without a color the manifest's `emitter.defaultColor` is used |
+| `climate` | `hvacAction` (`"heating"`, `"idle"`, `"off"`) | Small animation while heating: warmth drifting up from the radiator |
+| `media_player` | `state` (`"playing"`, `"paused"`, `"idle"`) | Small animation while playing: soft rings spreading from the speaker |
+| `vacuum` | `state` (`"cleaning"`, `"returning"`, `"docked"`) | Soft pulse while cleaning |
+| `switch` | `on` (bool) | Soft pulse while on |
 
 Example:
 

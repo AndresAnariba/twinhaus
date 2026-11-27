@@ -8,7 +8,7 @@ sources:
   - resource: /decisions/0004-3d-pipeline.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T19:00:00Z'
+  at: '2026-11-27T20:00:00Z'
 ---
 
 # Renderer architecture
@@ -51,8 +51,13 @@ tools, so the manifest and the model cannot disagree about names or positions.
 - The bake stores **lighting only** (diffuse direct and indirect, no surface color) in one
   shared atlas, exported as an sRGB PNG next to `house.glb` and referenced from the manifest.
   The viewer multiplies it with the material color.
-- Lamps are not baked. Each lit lamp adds a point light and a soft halo at runtime, so its
-  color and brightness can change live.
+- Lamps are not baked. A lamp that is on must look really on (owner requirement): its shade
+  shows exactly the chosen color scaled by brightness, and a point light at the bulb lights
+  the surroundings and casts shadows at runtime. Up to three lit lamps cast shadows at once,
+  those in the focused room first.
+- `setDaylight(level)` scales the baked daylight, so lamps stand out in the evening. The app
+  can drive it from the sun or the time of day.
+- Playing speakers and heating radiators show a small animation (sound rings, rising warmth).
 - Faces that receive no light at all are faces buried inside the model. They are filled with
   a neutral value, so they do not show up black when the wall in front of them fades.
 
@@ -77,7 +82,10 @@ which keeps the still open [display layer decision](/decisions/0005-3d-display-l
 - The shadow of a wall stays on the floor after the wall has faded, because it is baked.
 - A wall segment that runs along two rooms fades as a whole. Split the polyline at the room
   boundary when that matters.
-- Each lit lamp is one point light. Many lit lamps at once may need a cap on mobile devices.
+- Lamp shadows are cube shadow maps, the most expensive part of the viewer. The cap of three
+  shadow-casting lamps is a guess that needs measuring on a real phone.
+- Warm color temperatures look more orange than a real warm-white bulb; the Kelvin to color
+  conversion needs tuning against the real lamps.
 - Floors and furniture use flat colors. Wood grain and other textures are a later refinement.
 - Furniture builders exist for a sofa, a dining table and a generic box so far.
 

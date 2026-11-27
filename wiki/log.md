@@ -33,3 +33,7 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 ## [2026-11-27] ingest | Renderer foundation: schemas, Blender build, viewer, smoke test
 - Added /concepts/renderer-architecture.md; linked from /decisions/0004-3d-pipeline.md
 - Added lessons on lightmaps, Node.js tooling on Windows and Blender 5.x to /guides/lessons-learned.md
+
+## [2026-11-27] decision | Vision extended: lamps look really on, small animations for speaker and radiator
+- Owner added two requirements; recorded in /concepts/product-vision.md and /concepts/vision-checklist.md
+- Implemented in the viewer: lamp light with shadows, setDaylight, sound rings, rising warmth; see /concepts/renderer-architecture.md

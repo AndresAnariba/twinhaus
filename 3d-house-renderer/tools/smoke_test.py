@@ -4,7 +4,7 @@
 Generates the 2-room test house in a temp folder (never in the repo), then runs
 the real pipeline on it: validate -> Blender build + lightmap bake -> device
 models -> manifest -> viewer bundle -> Playwright screenshots (home view, room
-view, a lamp glowing in a chosen color).
+view, a lamp glowing in a chosen color, an evening scene, radiator and speaker active).
 
 Examples:
     python tools/smoke_test.py                       # temp folder, kept for inspection
@@ -30,6 +30,8 @@ EXPECTED = [
     "models/house.glb",
     "models/house_lightmap.png",
     "models/devices/lamp_floor.glb",
+    "models/devices/radiator_panel.glb",
+    "models/devices/speaker_compact.glb",
     "viewer/index.html",
     "viewer/viewer.js",
     "previews/blender_home.png",
@@ -37,6 +39,8 @@ EXPECTED = [
     "previews/smoke_room.png",
     "previews/smoke_room_lamp_color.png",
     "previews/smoke_home_lamp_color.png",
+    "previews/smoke_room_evening_lamp.png",
+    "previews/smoke_home_devices_active.png",
 ]
 
 
@@ -73,6 +77,8 @@ def main() -> int:
         {"name": "smoke_room", "focusRoom": "room_a", "states": lamp_off},
         {"name": "smoke_room_lamp_color", "focusRoom": "room_a", "states": lamp_on},
         {"name": "smoke_home_lamp_color", "focusRoom": None, "states": lamp_on},
+        {"name": "smoke_room_evening_lamp", "focusRoom": "room_a", "daylight": 0.25, "states": {"floor_lamp": {"on": True, "brightness": 255, "colorTempKelvin": 2700}}},
+        {"name": "smoke_home_devices_active", "focusRoom": None, "daylight": 1, "states": {**lamp_off, "radiator": {"hvacAction": "heating"}, "speaker": {"state": "playing"}}},
     ]
     shots_file = work / "shots.json"
     shots_file.write_text(json.dumps(shots, indent=2), encoding="utf-8")

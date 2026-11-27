@@ -8,7 +8,7 @@ sources:
   - resource: /sources/planning-brief.md
 generated:
   by: human:owner
-  at: '2026-11-27T17:00:00Z'
+  at: '2026-11-27T19:30:00Z'
 ---
 
 # Product vision
@@ -38,6 +38,11 @@ Source: [planning brief](/sources/planning-brief.md). Related: [3D pipeline](/de
   - Radiators show and set temperature.
   - Speakers show what's playing and control volume and playback.
 - **Design: simple and minimalist.** It should feel like a premium smart-home app, not a 3D game.
+
+### Additions from the owner (2026-11-27)
+
+- I want the lamps in the model, and **when a lamp is turned on it should look like the lamp is really on**: it casts light with shadows, in the color and intensity of the light bulb.
+- **A small animation when a speaker or a radiator is on.**
 
 ## Look of the model
 

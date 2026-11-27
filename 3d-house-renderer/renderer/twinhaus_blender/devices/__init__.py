@@ -16,7 +16,11 @@ in BUILDERS below, and use the name as `model` in house.json.
 from __future__ import annotations
 
 from twinhaus_blender.devices.lamp_floor import build as build_lamp_floor
+from twinhaus_blender.devices.radiator_panel import build as build_radiator_panel
+from twinhaus_blender.devices.speaker_compact import build as build_speaker_compact
 
 BUILDERS = {
     "lamp_floor": build_lamp_floor,
+    "radiator_panel": build_radiator_panel,
+    "speaker_compact": build_speaker_compact,
 }

@@ -7,7 +7,7 @@
 //   node screenshot.mjs --help
 //
 // Without --shots it takes the standard set: home view, every room, and every light switched on.
-// A shots file is a JSON array of { "name", "focusRoom"?, "azimuth"?, "states"?: { deviceId: state } }.
+// A shots file is a JSON array of { "name", "focusRoom"?, "daylight"?, "states"?: { deviceId: state } }.
 
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
@@ -68,6 +68,7 @@ const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--ena
 let failed = false;
 try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  page.setDefaultTimeout(60000); // never hang forever: a stuck step fails the run instead
   const problems = [];
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
@@ -80,13 +81,14 @@ try {
     await page.evaluate(async (current) => {
       const viewer = window.twinhaus;
       viewer.focusRoom(current.focusRoom ?? null, { animate: false });
+      viewer.setDaylight(current.daylight ?? 1);
       if (current.states) viewer.setDeviceStates(current.states);
       await viewer.whenIdle();
     }, shot);
     await page.waitForTimeout(700); // let dimming and wall fading settle
     await page.evaluate(() => window.twinhaus.whenIdle());
     const file = join(previews, `${shot.name}.png`);
-    await page.screenshot({ path: file });
+    await page.screenshot({ path: file, animations: "allow", caret: "initial" });
     console.log(`[screenshot] ${file}`);
   }
   if (problems.length) {

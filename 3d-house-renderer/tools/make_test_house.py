@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a tiny procedural test house (2 rooms, one sofa, one lamp).
+"""Generate a tiny procedural test house (2 rooms, a sofa, a lamp, a radiator, a speaker).
 
 The test house is invented data. It is used for smoke tests, screenshots in
 docs and for contributors who have no house of their own. Nothing in it comes
@@ -55,6 +55,7 @@ def build_test_house() -> dict:
         ],
         "furniture": [
             {"id": "sofa", "type": "sofa", "roomId": "room_a", "position": [2.6, 3.25, 0], "rotation": 0, "size": [2.1, 0.9, 0.78], "color": "#c9b8a3", "provenance": PROCEDURAL},
+            {"id": "sideboard", "type": "box", "roomId": "room_b", "position": [6.9, 3.6, 0], "rotation": 0, "size": [1.4, 0.42, 0.55], "material": "wood_oak", "provenance": PROCEDURAL},
         ],
         "devices": [
             {
@@ -67,7 +68,27 @@ def build_test_house() -> dict:
                 "rotation": 0,
                 "emitter": {"range": 3.5, "intensity": 1.0, "defaultColor": "#ffd9a8"},
                 "provenance": PROCEDURAL,
-            }
+            },
+            {
+                "id": "radiator",
+                "entityId": "climate.example_radiator",
+                "type": "climate",
+                "roomId": "room_a",
+                "model": "radiator_panel",
+                "position": [0.15, 0.85, 0],
+                "rotation": 90,
+                "provenance": PROCEDURAL,
+            },
+            {
+                "id": "speaker",
+                "entityId": "media_player.example_speaker",
+                "type": "media_player",
+                "roomId": "room_b",
+                "model": "speaker_compact",
+                "position": [6.5, 3.6, 0.55],
+                "rotation": 0,
+                "provenance": PROCEDURAL,
+            },
         ],
     }
 

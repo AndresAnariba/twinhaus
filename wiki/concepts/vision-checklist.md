@@ -53,6 +53,9 @@ agent in `3d-house-renderer/` and by design reviews of the viewer
 - [ ] Tapping a lamp toggles it.
 - [ ] A sheet offers brightness, color and color temperature; the 3D lamp follows live.
 - [ ] Changes are optimistic, then confirmed by Home Assistant state.
+- [ ] A lamp that is on looks really on: it lights its surroundings in the bulb's color and
+      intensity, and objects cast shadows in its light.
+- [ ] A playing speaker and a heating radiator each show a small, subtle animation.
 - [ ] Radiators show and set temperature; speakers show what is playing and control volume and playback.
 - [ ] Optional drag-to-rotate around the vertical axis, with a reset-camera control.
 

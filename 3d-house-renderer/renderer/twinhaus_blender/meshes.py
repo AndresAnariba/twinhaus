@@ -60,9 +60,18 @@ def mesh_from_prisms(
     return mesh
 
 
-def bevelled_box(bm: bmesh.types.BMesh, size: tuple[float, float, float], center: tuple[float, float, float], bevel: float = 0.0, rotation_z: float = 0.0) -> None:
-    """Add a box to `bm`. `center` is the center of the box."""
-    matrix = Matrix.Translation(Vector(center)) @ Matrix.Rotation(rotation_z, 4, "Z") @ Matrix.Diagonal(Vector((*size, 1.0)))
+def bevelled_box(
+    bm: bmesh.types.BMesh,
+    size: tuple[float, float, float],
+    center: tuple[float, float, float],
+    bevel: float = 0.0,
+    rotation_z: float = 0.0,
+    tilt_x: float = 0.0,
+    tilt_y: float = 0.0,
+) -> None:
+    """Add a box to `bm`. `center` is the center of the box; angles are radians (tilt first, then turn around Z)."""
+    rotation = Matrix.Rotation(rotation_z, 4, "Z") @ Matrix.Rotation(tilt_y, 4, "Y") @ Matrix.Rotation(tilt_x, 4, "X")
+    matrix = Matrix.Translation(Vector(center)) @ rotation @ Matrix.Diagonal(Vector((*size, 1.0)))
     created = bmesh.ops.create_cube(bm, size=1.0, matrix=matrix)
     if bevel > 0:
         limit = min(size) * 0.45

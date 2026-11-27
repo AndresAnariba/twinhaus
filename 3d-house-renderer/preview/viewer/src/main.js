@@ -108,7 +108,9 @@ function roomIdOf(object) {
   return null;
 }
 
-async function setupHouse(manifest, baseUrl, loader) {
+const GLOSS_ROUGHNESS = 0.4; // house materials at or below this roughness, and metals, reflect the surroundings
+
+async function setupHouse(manifest, baseUrl, loader, environment) {
   const gltf = await loadGltf(loader, new URL(manifest.house.model, baseUrl).href);
   let lightMap = null;
   if (manifest.house.lightmap) {
@@ -143,6 +145,10 @@ async function setupHouse(manifest, baseUrl, loader) {
       }
       state.ground = { material, node };
     } else if (lightMap) {
+      if (material.roughness <= GLOSS_ROUGHNESS || material.metalness > 0.5) {
+        material.envMap = environment;
+        material.envMapIntensity = material.metalness > 0.5 ? 0.6 : 0.22;
+      }
       material.lightMap = lightMap;
       // three.js treats the lightmap as irradiance and applies the Lambert 1/PI itself.
       material.lightMapIntensity = manifest.house.lightmap.intensity * Math.PI;
@@ -191,10 +197,14 @@ async function setupHouse(manifest, baseUrl, loader) {
   }
 }
 
-async function setupDevices(manifest, baseUrl, loader) {
+function createEnvironment() {
   const pmrem = new PMREMGenerator(renderer);
   const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
+  return environment;
+}
+
+async function setupDevices(manifest, baseUrl, loader, environment) {
   const models = new Map();
   for (const entry of manifest.devices) {
     if (!models.has(entry.model)) {
@@ -508,8 +518,9 @@ async function start() {
   state.manifest = manifest;
 
   const loader = new GLTFLoader();
-  await setupHouse(manifest, manifestUrl, loader);
-  await setupDevices(manifest, manifestUrl, loader);
+  const environment = createEnvironment();
+  await setupHouse(manifest, manifestUrl, loader, environment);
+  await setupDevices(manifest, manifestUrl, loader, environment);
 
   state.camera = new IsoCamera(manifest.camera, manifest.house.bounds);
   state.camera.moveTo({ bounds: manifest.house.bounds, margin: HOME_MARGIN }, 0);

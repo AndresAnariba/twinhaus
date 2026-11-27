@@ -19,10 +19,12 @@ from mathutils import Vector
 
 from twinhaus_blender.meshes import UV_LIGHTMAP
 
-SUN_STRENGTH = 1.9
-SUN_COLOR = (1.0, 0.94, 0.84)
+SUN_STRENGTH = 2.3
+SUN_COLOR = (1.0, 0.93, 0.82)
 SKY_COLOR = (0.86, 0.92, 1.0)
-SKY_STRENGTH = 0.62
+SKY_STRENGTH = 0.55
+AO_DISTANCE = 0.7  # meters: how far a surface looks for nearby geometry
+AO_STRENGTH = 0.68  # how much contact shadow is multiplied into the lightmap
 BAKE_MARGIN_PX = 6
 HIDDEN_THRESHOLD = 0.06  # below this a texel fades towards HIDDEN_FILL: faces buried inside the model get no light
 HIDDEN_FILL = 0.5  # value given to such faces, so they look neutral when a wall in front of them fades out
@@ -125,7 +127,17 @@ def ground_light(image: bpy.types.Image, ground: bpy.types.Object) -> list[float
 
 def bake_lightmap(objects: list[bpy.types.Object], size: int) -> bpy.types.Image:
     """Bake diffuse lighting (no color) of all objects into one float image."""
-    image = bpy.data.images.new("lightmap_bake", size, size, alpha=True, float_buffer=True)
+    return _bake(objects, size, "lightmap_bake", "DIFFUSE")
+
+
+def bake_ao(objects: list[bpy.types.Object], size: int) -> bpy.types.Image:
+    """Bake ambient occlusion: the contact shadows in corners and under furniture."""
+    bpy.context.scene.world.light_settings.distance = AO_DISTANCE
+    return _bake(objects, size, "ao_bake", "AO")
+
+
+def _bake(objects: list[bpy.types.Object], size: int, name: str, bake_type: str) -> bpy.types.Image:
+    image = bpy.data.images.new(name, size, size, alpha=True, float_buffer=True)
     image.generated_color = (0.0, 0.0, 0.0, 0.0)
     nodes_to_remove = []
     for material in {slot.material for obj in objects for slot in obj.material_slots if slot.material}:
@@ -138,14 +150,17 @@ def bake_lightmap(objects: list[bpy.types.Object], size: int) -> bpy.types.Image
         nodes_to_remove.append((material, node))
 
     _select_only(objects)
-    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer=UV_LIGHTMAP, margin=BAKE_MARGIN_PX, use_clear=True)
+    if bake_type == "DIFFUSE":
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer=UV_LIGHTMAP, margin=BAKE_MARGIN_PX, use_clear=True)
+    else:
+        bpy.ops.object.bake(type=bake_type, uv_layer=UV_LIGHTMAP, margin=BAKE_MARGIN_PX, use_clear=True)
 
     for material, node in nodes_to_remove:
         material.node_tree.nodes.remove(node)
     return image
 
 
-def save_lightmap(image: bpy.types.Image, path: str) -> float:
+def save_lightmap(image: bpy.types.Image, path: str, ao: bpy.types.Image | None = None) -> float:
     """Write the float lightmap as an sRGB-encoded 8-bit PNG. Returns the intensity factor.
 
     decoded_linear_texel * intensity = baked value (radiance divided by surface color).
@@ -158,6 +173,11 @@ def save_lightmap(image: bpy.types.Image, path: str) -> float:
     covered = alpha > 0.5
     if not covered.any():
         raise RuntimeError("the lightmap bake produced no pixels")
+    if ao is not None:
+        occlusion = numpy.empty(width * height * 4, dtype=numpy.float32)
+        ao.pixels.foreach_get(occlusion)
+        open_share = numpy.clip(occlusion.reshape(-1, 4)[:, 0], 0.0, 1.0)
+        rgb = rgb * (1.0 - AO_STRENGTH * (1.0 - open_share))[:, None]
 
     peak = float(numpy.percentile(rgb[covered].max(axis=1), 99.8))
     intensity = max(1.0, peak / 0.98)

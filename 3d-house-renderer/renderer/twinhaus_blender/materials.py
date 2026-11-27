@@ -26,6 +26,15 @@ DEFAULT_PALETTE = {
     "metal_dark": "#2e2d2c",
     "metal_brushed": "#b8b6b1",
     "brass": "#b8975a",
+    "chrome": "#d9dadb",
+    "gloss": "#ffffff",
+    "ceramic": "#f5f4f1",
+    "leather": "#2a2826",
+    "screen": "#0b0b0d",
+    "wood_teak": "#a9673c",
+    "wood_chevron": "#9a6a45",
+    "stone_marble": "#d6d4cf",
+    "rug_wool": "#b9a084",
     "glass": "#cfe3ea",
     "ground": "#f4f1ec",
     "plant_green": "#4f7a4a",
@@ -37,11 +46,22 @@ ROUGHNESS = {
     "metal_dark": 0.45,
     "metal_brushed": 0.35,
     "brass": 0.35,
+    "chrome": 0.12,
+    "gloss": 0.2,
+    "ceramic": 0.18,
+    "leather": 0.55,
+    "screen": 0.08,
+    "wood_teak": 0.58,
+    "wood_oak": 0.62,
+    "wood_dark": 0.58,
+    "wood_chevron": 0.58,
+    "stone_marble": 0.25,
+    "rug_wool": 0.95,
     "glass": 0.05,
     "floor_tile_light": 0.5,
     "floor_tile_grey": 0.5,
 }
-METALLIC = {"metal_dark": 0.6, "metal_brushed": 0.9, "brass": 0.9}
+METALLIC = {"metal_dark": 0.6, "metal_brushed": 0.9, "brass": 0.9, "chrome": 1.0}
 DEFAULT_ROUGHNESS = 0.82
 
 

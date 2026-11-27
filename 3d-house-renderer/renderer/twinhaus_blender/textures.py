@@ -159,6 +159,52 @@ def wainscot(rng):
     return out, (0.62, 0.93)
 
 
+def wood_grain(rng):
+    """Veneer: continuous grain running along u. Covers 0.9 x 0.45 m."""
+    height, width = 256, 512
+    streaks = _noise(height, width, 64, 3, rng)
+    broad = _noise(height, width, 5, 2, rng)
+    return 1.0 + (streaks - 0.5) * 0.13 + (broad - 0.5) * 0.08, (0.9, 0.45)
+
+
+def chevron(rng):
+    """Chevron veneer: diagonal bands that meet in a V. Covers 0.3 x 0.3 m."""
+    size, bands = 256, 6
+    ys, xs = numpy.mgrid[0:size, 0:size]
+    slope = ys + numpy.abs(xs - size / 2)
+    step = size / bands
+    tones = 1.0 + (rng.random(bands) - 0.5) * 0.30
+    out = tones[(slope // step).astype(int) % bands]
+    out = out * (1.0 + (_noise(size, size, 48, 48, rng) - 0.5) * 0.06)
+    out[(slope % step) < 1.5] *= 0.86
+    out[:, size // 2 - 1:size // 2 + 1] *= 0.9
+    return out, (0.3, 0.3)
+
+
+def fabric(rng):
+    """Woven fabric or velvet: fine speckle with soft mottling. Covers 0.35 x 0.35 m."""
+    size = 256
+    return 1.0 + (rng.random((size, size)) - 0.5) * 0.07 + (_noise(size, size, 12, 12, rng) - 0.5) * 0.08, (0.35, 0.35)
+
+
+def marble(rng):
+    """Light stone with soft clouding and a few darker veins. Covers 1.4 x 1.4 m."""
+    size = 512
+    clouds = _noise(size, size, 4, 4, rng)
+    veins = numpy.abs(_noise(size, size, 6, 6, rng) - 0.5)
+    return 1.0 + (clouds - 0.5) * 0.06 - numpy.clip(0.02 - veins, 0.0, None) * 2.0, (1.8, 1.8)
+
+
+def rug_pattern(rng):
+    """Tone-on-tone diamond motif of a knotted rug. Covers 0.42 x 0.42 m."""
+    size = 256
+    ys, xs = numpy.mgrid[0:size, 0:size] / size
+    rings = numpy.sin((numpy.abs(xs - 0.5) + numpy.abs(ys - 0.5)) * math.pi * 8)
+    out = 1.0 + numpy.sign(rings) * 0.055 * (numpy.abs(rings) > 0.25)
+    out[(numpy.abs(xs - 0.5) < 0.05) & (numpy.abs(ys - 0.5) < 0.05)] *= 1.1
+    return out * (1.0 + (rng.random((size, size)) - 0.5) * 0.08), (0.3, 0.3)
+
+
 # material-name prefix -> (pattern function, UV rotation in degrees)
 PATTERNS = {
     "floor_parquet": (mosaic_parquet, 0.0),
@@ -171,6 +217,11 @@ PATTERNS = {
     "wall_wood_panel": (wood_panels, 0.0),
     "wall_cork": (cork, 0.0),
     "wainscot": (wainscot, 0.0),
+    "wood_chevron": (chevron, 0.0),
+    "wood_": (wood_grain, 0.0),
+    "fabric_": (fabric, 0.0),
+    "stone_": (marble, 0.0),
+    "rug_": (rug_pattern, 0.0),
 }
 
 

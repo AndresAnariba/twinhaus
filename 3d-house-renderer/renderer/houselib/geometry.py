@@ -155,6 +155,10 @@ def _wall_height(house: dict, wall: dict) -> float:
 
 # --- walls --------------------------------------------------------------------
 
+BASEBOARD_HEIGHT = 0.07
+BASEBOARD_PROUD = 0.012  # how far a skirting board stands out from the wall
+CASING_WIDTH = 0.045  # door frame profile
+CASING_PROUD = 0.016
 FRAME_WIDTH = 0.05  # visible width of a window frame profile
 FRAME_DEPTH = 0.45  # share of the wall thickness the frame occupies, centered
 
@@ -262,18 +266,26 @@ def wall_segments(house: dict) -> list[WallSegment]:
                 material=wall.get("material", "wall_white"),
             )
             length = segment.length
+            probe = segment.thickness / 2 + 0.08
+            skirt_left = room_at(house, _add(segment.center, _mul(normal, probe))) is not None
+            skirt_right = room_at(house, _sub(segment.center, _mul(normal, probe))) is not None
 
             def edge_at(s: float, a=a, direction=direction, offset=offset) -> tuple[Point, Point]:
                 center = _add(a, _mul(direction, s))
                 return (_add(center, offset), _sub(center, offset))
 
-            def add_piece(left_edge, right_edge, z0: float, z1: float, segment=segment) -> None:
+            def add_piece(left_edge, right_edge, z0: float, z1: float, segment=segment, skirt_left=skirt_left, skirt_right=skirt_right) -> None:
                 if z1 - z0 < EPS:
                     return
                 (l0, r0), (l1, r1) = left_edge, right_edge
                 if _length(_sub(l1, l0)) < EPS and _length(_sub(r1, r0)) < EPS:
                     return
                 segment.pieces.append(Piece([r0, r1, l1, l0], z0, z1))
+                if z0 <= EPS and z1 >= BASEBOARD_HEIGHT * 2 and (skirt_left or skirt_right):
+                    # a wall piece that stands on the floor: skirting on every side that faces a room
+                    out_l = _mul(segment.normal, BASEBOARD_PROUD if skirt_left else -0.002)
+                    out_r = _mul(segment.normal, BASEBOARD_PROUD if skirt_right else -0.002)
+                    segment.pieces.append(Piece([_sub(r0, out_r), _sub(r1, out_r), _add(l1, out_l), _add(l0, out_l)], 0.0, BASEBOARD_HEIGHT, plain=True))
 
             cursor = start_edge
             spans = []
@@ -324,6 +336,11 @@ def wall_segments(house: dict) -> list[WallSegment]:
                     return ResolvedOpening(id=opening["id"], type=kind, node=node, center=center, direction=direction,
                                            width=float(opening["width"]), thickness=half * 2, z0=z0, z1=z1)
 
+                if kind == "door":  # a door frame on both sides of the gap
+                    casing = _mul(normal, half + CASING_PROUD)
+                    for sa, sb in ((s0, s0 + CASING_WIDTH), (s1 - CASING_WIDTH, s1)):
+                        ca, cb = _add(a, _mul(direction, sa)), _add(a, _mul(direction, sb))
+                        segment.pieces.append(Piece([_sub(ca, casing), _sub(cb, casing), _add(cb, casing), _add(ca, casing)], base, top, plain=True))
                 # Glass: windows from the sill up, glazed doors from the floor up (cut at the wall top).
                 glass_from = sill if kind == "window" else THRESHOLD_RISE
                 if kind in ("window", "glass_door") and min(head, top) - glass_from > EPS:

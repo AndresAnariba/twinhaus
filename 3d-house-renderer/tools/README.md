@@ -9,6 +9,7 @@ cross-platform. Every script supports `--help`.
 | `build.py` | Validate, run Blender headless (geometry, lightmap bake, device models), write and validate `manifest.json` |
 | `package.py` | Validate, bundle the viewer into the artifacts folder, add a changelog entry |
 | `preview.py` | Screenshots of the packaged viewer with Playwright |
+| `copy_to_app.py` | Copy the packaged artifacts into the app's git-ignored `files/house/` folder |
 | `extract_frames.py` | Still frames from a walkthrough video with ffmpeg |
 | `make_test_house.py` | Write the procedural test house (invented data) |
 | `smoke_test.py` | Run the whole pipeline on the test house in a temp folder |

@@ -19,8 +19,9 @@ viewer/index.html?manifest=../manifest.json
 | `demo` | `0` | `1`: standalone demo. Tapping a light toggles it locally, tapping the background returns home |
 
 The page must be served over `http(s)` or an app-asset scheme, because it uses `fetch`.
-A plain `file://` URL does not work. On Android use `WebViewAssetLoader`; on iOS use
-`loadFileURL(_:allowingReadAccessTo:)` or a `WKURLSchemeHandler`.
+A plain `file://` URL does not work. On Android use `WebViewAssetLoader`; on iOS use a
+`WKURLSchemeHandler`. Inside Jetpack Compose, give the Android `WebView` match-parent layout
+parameters, or the page is laid out with zero height and stays blank.
 
 ## App to viewer
 

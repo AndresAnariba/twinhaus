@@ -387,9 +387,11 @@ export class Device {
     // A lit shade glows in the light color filtered by its own material, and keeps some of
     // its own shading, so it stays a lamp shade and does not turn into a white blob.
     shadeGlow.copy(base).lerp(WHITE, 1 - SHADE_TINT).multiply(color);
-    material.color.copy(base).multiplyScalar(visibility * (1 - (1 - SHADE_BODY) * lit));
+    // By day the shade is already bright from the room. It keeps most of that and the glow
+    // comes on top, a little weaker: a lit shade must never be darker than the same shade off.
+    material.color.copy(base).multiplyScalar(visibility * (1 - (1 - SHADE_BODY) * lit * (1 - 0.6 * this.daylight)));
     material.emissive.copy(shadeGlow);
-    material.emissiveIntensity = (0.25 + 0.45 * level) * visibility * lit;
+    material.emissiveIntensity = (0.25 + 0.45 * level) * visibility * lit * (1 - 0.35 * this.daylight);
     // Halo and core belong to the lamp: a hidden ceiling lamp only shows its light on the room.
     const shown = level > 0 && this.presence > 0;
     glow.visible = shown;

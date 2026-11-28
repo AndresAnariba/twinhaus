@@ -45,7 +45,7 @@ The harness was moved here from the owner's generic copy on 2026-11-28 and adapt
 | `artifacts/` renamed to `delivery/` | In this repository "artifacts" are the private 3D files of a home |
 | The app module is `shared` (was `composeApp`) | The current JetBrains wizard layout: a `shared` KMP library, `androidApp`, `iosApp` |
 | Agent models: orchestrator, spec-writer, implementer, reviewer `opus`; designer, architect `fable` | The owner's choice |
-| The designer creates the design folder (phase 2 mode `foundation`) | There is no Claude Design handoff to start from |
+| The designer creates the design folder (phase 2 mode `foundation`), with rules that keep it agent-friendly and a script that checks them | There is no Claude Design handoff to start from; agents read and change the folder more often than people |
 | `core:houseviewer` and the slot rule for the 3D view | `docs/architecture.md`, section 14 |
 | Privacy rules in `CLAUDE.md`; no picture is committed (the design is text, renders and captures are git-ignored) | The repository is public, the home is private; a check cannot see what a picture shows |
 | `.claude/settings.json` merged with the repository's git guard | The guard blocks unsafe commits for every agent |

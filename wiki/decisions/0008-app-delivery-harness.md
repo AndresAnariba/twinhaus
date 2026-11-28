@@ -10,7 +10,7 @@ sources:
   - resource: https://blog.jetbrains.com/kotlin/2026/05/new-kmp-default-structure/
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T14:19:00Z'
+  at: '2026-11-28T14:23:00Z'
 ---
 
 # 0008 The app is built through a harness of agents
@@ -44,7 +44,7 @@ Adapted for twinhaus:
 |---|---|
 | The work folder is `delivery/`, not `artifacts/` | Here "artifacts" are the private 3D files of a home |
 | The app module is `shared` | The JetBrains wizard replaced `composeApp` with a `shared` library and separate app modules (2026) |
-| The designer creates the design folder itself (mode `foundation`) | There is no design handoff to start from |
+| The designer creates the design folder itself (mode `foundation`), under rules for agents: a short index, one version of every screen, shared components never copied, pinned local libraries, stable board ids, and a script that checks them | There is no design handoff to start from; compared with an earlier project of the owner, the folder grew long READMEs, duplicate boards and copied components |
 | The 3D view is the module `core:houseviewer`, and screens get it through a slot | A WebView is not a screen, and the screenshot tests cannot draw it |
 | Privacy rules in `TwinhausCmp/CLAUDE.md`; no picture is committed | The repository is public; only the invented example home may appear, and a check cannot see what a picture shows |
 | The harness's settings are merged with the repository's git guard | Every commit of every agent still passes the secret and private-path check |

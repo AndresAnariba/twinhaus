@@ -102,3 +102,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] decision | No picture is committed in the app's design
 - Updated /decisions/0008-app-delivery-harness.md: the designer documents the design as text; renders, reference images and device captures are git-ignored and made again; boards use the example home's renders in docs/images
+
+## [2026-11-28] decision | Rules for an agent-friendly design folder
+- Updated /decisions/0008-app-delivery-harness.md: short README index, one version of every screen, shared components on one namespace, vendored pinned libraries, stable board ids, file heads, copyable fixture data, a folder check script

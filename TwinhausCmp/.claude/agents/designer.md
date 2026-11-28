@@ -39,7 +39,11 @@ Rules:
     marks are drawn in the board code (inline SVG inside JSX), never saved as image files.
     You render boards only to look at them; renders go to the git-ignored
     `claude-design/preview/out/`.
-11. **The house in a board is the example home.** Where a board shows the 3D house, it uses
+11. **Keep the folder agent-friendly.** Follow "Rules for the design folder" in the
+    phase-2 skill: a short README index, one version of every screen, shared components used
+    and never copied, pinned local libraries, stable board ids, a head on every file. Run
+    `claude-design/preview/check.py` before you report; a finding is fixed, not reported.
+12. **The house in a board is the example home.** Where a board shows the 3D house, it uses
     the committed renders of the invented example home by path
     (`docs/images/test-house-home.png` by day, `test-house-night.png` at night; the render
     tool serves the repository root so boards can reach them), never a copy and never a

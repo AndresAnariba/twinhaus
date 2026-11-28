@@ -12,15 +12,15 @@ Output goes to `delivery/Phase_2_Design/`. The design source is the folder named
 - per feature: `design/<feature>.jsx` (the boards), `design/NN-<feature>-spec.md` (visual
   spec: layout, states, motion) and often `design/<feature>-brief.md` (product decisions).
 - `design/index.html`: the gallery that loads every board file, in a load-bearing order.
-- `README.md`: the handoff overview, newest addition first.
+- `README.md`: the index of the folder (see "Rules for the design folder" below).
 
 In twinhaus the folder does not exist yet: the designer creates it in mode `foundation`
 before the first `system` run.
 
 Boards are rendered to PNG with the command in `DESIGN_RENDER` (`{board}`, `{out}`,
 `{theme}`, `{scale}` are filled in). A board ref is `<section>/<item>`; the render
-command's `--list` prints all of them. Boards may generate mock data at random, so two
-renders of one board can differ in their data.
+command's `--list` prints all of them. Boards use fixed data, so two renders of one board
+are the same.
 
 Other inputs: `delivery/Phase_1_Spec/_app_Approved.md`, the approved spec notes
 `delivery/Phase_1_Spec/<feature>_Approved.md` (Screens table with board names), and
@@ -50,14 +50,66 @@ approved feature specs that exist, `../wiki/concepts/app-design.md` and
    (buttons, toggles, sliders, the color picker, sheets and panels over the 3D view, list
    rows, the device summary row, the floating microphone button, top bar, empty, loading
    and error states), each in its states, light and dark.
-4. **Gallery and handoff.** `design/index.html` that loads every board file, and a
-   `README.md` that describes the folder, newest addition first.
-5. Render every board and look at it (as in draw mode, step 4). Report the board refs; the
+4. **Gallery, libraries and index.** `design/index.html` that loads every board file; the
+   libraries the boards need, vendored and pinned (see the rules below); and the `README.md`
+   index.
+5. **Folder check.** Write `claude-design/preview/check.py` (Python 3.10+, `--help`, ASCII
+   output, exit 1 on any finding) that enforces the mechanical rules below: no image files,
+   no URL to a CDN or another host, no color or size literal in a board outside the ones its
+   spec lists as raw, every board id unique and matching the naming rule, every board file
+   registered in `index.html` and in the README, no board file over 600 lines, and no file
+   named like a second version (`-regen`, `-v2`, `-old`, `-copy`, `-new`). Run it before
+   every report, in every mode.
+6. Render every board and look at it (as in draw mode, step 4). Report the board refs; the
    human approves the foundation by looking at the gallery. Then the orchestrator
    dispatches `system`, and `draw <feature>` for each feature.
 
-**No images, in every mode.** The design folder holds text only (JSX, CSS, HTML, Markdown,
-Python, bundled fonts). Icons and marks are inline SVG in the board code. Renders are never
+## Rules for the design folder (every mode)
+
+The folder is read and changed by agents more often than by people. These rules keep it
+cheap to read, safe to change and checkable by a script.
+
+**One short index.** `README.md` stays under about 80 lines: what the folder holds, a table
+of the gallery sections (section, board id prefix, board file, spec file, brief file, the
+requirement ids it covers) and a changelog with **one line per addition**, newest first
+(date, section, what changed, spec file). Detail belongs in the numbered spec, never in the
+README.
+
+**One version of every screen.** A redraw replaces the board in place; git keeps the old
+one. Never leave a second copy beside it (`-regen`, `-v2`, `-old`). When the human wants
+variants to choose from, draw them as extra boards in the same file, named `-a`, `-b`; after
+the choice, delete the others in the same change.
+
+**Shared means shared.** Shared components live in the shared board file and are exposed
+on one global namespace (for example `window.TH`), because separate Babel scripts do not
+share scope. A feature board uses them from there and never copies or "mirrors" them. A
+component two features need moves to the shared file (rule of two).
+
+**Pinned, local libraries.** React, ReactDOM, Babel and the fonts are vendored in
+`claude-design/vendor/` with the exact version in the file name and their license files.
+The gallery and the render tool load the same copies; nothing is loaded from a CDN. The
+gallery and every render then work offline and render the same.
+
+**Ids an agent can search for.** A board id is `<prefix>-<screen>-<state>`, with optional
+`-dark`, `-night`, `-tablet` (for example `rm-panel-loading-night`). Each feature has its own
+two- or three-letter prefix, listed in the README. Ids are stable like requirement ids:
+specs, mappings and `.visual.json` files refer to them, so an approved id is never renamed.
+
+**A head on every file.** Every board file starts with a comment that lists its boards and
+the requirement ids each covers; every numbered spec starts with a short summary (boards,
+requirement ids, new tokens, new components) and numbered sections. Agents read the head,
+then only the section they need.
+
+**Data an implementer can copy.** Each board file keeps its sample data in named constants
+at the top, in plain values (no generated or random data, no current date). The screenshot
+fixtures in Kotlin (`XFixtures`) use the same values, which is what makes a pixel check
+possible.
+
+**Values come from tokens.** Boards use the CSS variables of `tokens.css`. A literal value
+is allowed only when the board's spec lists it as raw, with the reason.
+
+**No images.** The design folder holds text only (JSX, JavaScript, CSS, HTML, Markdown,
+Python, bundled fonts and license files). Icons and marks are inline SVG in the board code. Renders are never
 committed, and the reference images of the visual check are rendered again from the
 approved boards by `scripts/design-export.sh` when they are missing. Because the approved
 board source is what is frozen, a board must render the same every time: fixed data, no
@@ -91,8 +143,8 @@ what the screens must do; the existing boards decide how they look.
    layout, states, interactions by scenario id (R-n.m) and a Motion section, and
    `design/<feature>-brief.md` with the product decisions taken from the spec.
 3. Register the file in `design/index.html` after the existing feature files, and in any
-   file that mirrors that list (the render command's page). Add a "Newest addition"
-   entry at the top of `README.md`.
+   file that mirrors that list (the render command's page). Add the section to the README's
+   table and one changelog line. Run `claude-design/preview/check.py`.
 4. Render every board and look at it: text that overflows or truncates, cramped or
    lopsided spacing, contrast that fails on the real background, collisions at the real
    width, two states that look the same. Fix and render again, at most three passes per
@@ -118,9 +170,10 @@ exist, and the feature has boards.
    and state with its board ref, theme, scale, check mode, masks and tolerance.
    - `check: "pixel"` only when the board's data is fixed and the screenshot fixture can
      use the same data; then tolerance 8, max_diff_pct 0.5, status bar masked.
-   - `check: "look"` (the default) when the board generates data or renders differently
-     by nature (charts, images, text that wraps differently). The polish step then
-     compares the two images by eye instead of by pixel.
+   - `check: "look"` when the screen renders differently by nature (the 3D view, charts,
+     text that wraps differently on the device). The polish step then compares the two
+     images by eye instead of by pixel. Boards use fixed data, so prefer `"pixel"` wherever
+     the screen allows it.
    The human approves the checks and masks together with the design; after that the file
    is frozen.
 6. Write no Kotlin. Never write to `ref/` (the reference images are rendered by

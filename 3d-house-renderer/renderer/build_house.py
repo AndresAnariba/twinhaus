@@ -20,9 +20,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from houselib.geometry import house_bounds  # noqa: E402
+from houselib.geometry import house_bounds, wall_segments  # noqa: E402
 from twinhaus_blender.export import export_glb, reset_scene, script_args  # noqa: E402
 from twinhaus_blender.house import build_house  # noqa: E402
+from twinhaus_blender.lamplight import bake_lamps, build_blockers, place_devices, remove_objects, save_lamp_maps  # noqa: E402
 from twinhaus_blender.lighting import bake_ao, bake_lightmap, ground_light, render_preview, save_lightmap, setup_cycles, setup_daylight, unwrap_lightmap  # noqa: E402
 
 
@@ -33,6 +34,7 @@ def main() -> None:
     parser.add_argument("--no-bake", action="store_true", help="skip the lightmap bake (fast geometry check)")
     parser.add_argument("--lightmap-size", type=int, default=2048, help="lightmap resolution in pixels (default 2048)")
     parser.add_argument("--samples", type=int, default=96, help="Cycles samples for the bake (default 96)")
+    parser.add_argument("--lamp-size", type=int, default=1024, help="resolution of the lamp light maps in pixels (default 1024)")
     parser.add_argument("--preview", type=Path, help="also render an isometric Cycles preview to this PNG")
     args = parser.parse_args(script_args())
 
@@ -42,6 +44,8 @@ def main() -> None:
 
     reset_scene()
     scene = build_house(house)
+    # The devices stand in the scene during the bakes, so they throw shadows. They are not exported here.
+    casters, lamps = place_devices(house)
     setup_daylight(house)
     setup_cycles(args.samples)
     print(f"[twinhaus] built {len(scene.static)} static object(s), {len(scene.glass)} window(s)")
@@ -58,9 +62,15 @@ def main() -> None:
         report["lightmap"] = {"file": "house_lightmap.png", "texCoord": 1, "intensity": intensity}
         if scene.ground is not None:
             report["ground"] = {"node": scene.ground.name, "light": ground_light(image, scene.ground)}
+        print(f"[twinhaus] baked lightmap {args.lightmap_size}px, intensity {intensity}")
+        if lamps:
+            blockers = build_blockers(house, wall_segments(house))
+            values = bake_lamps(scene.static, lamps, blockers, args.lamp_size)
+            report["lampLight"] = save_lamp_maps(lamps, values, str(args.out_dir), args.lamp_size)
+            remove_objects(blockers)
+            print(f"[twinhaus] baked the light of {len(lamps)} lamp(s) at {args.lamp_size}px into {len(report['lampLight']['files'])} map(s)")
         for glass in scene.glass:
             glass.hide_render = False
-        print(f"[twinhaus] baked lightmap {args.lightmap_size}px, intensity {intensity}")
 
     if args.preview:
         args.preview.parent.mkdir(parents=True, exist_ok=True)
@@ -69,6 +79,7 @@ def main() -> None:
         render_preview(str(args.preview), tuple(bounds_min), tuple(bounds_max), azimuth=view.get("azimuth", 45.0), elevation=view.get("elevation", 35.0))
         print(f"[twinhaus] rendered preview {args.preview}")
 
+    remove_objects(casters)
     export_glb(str(args.out_dir / "house.glb"))
     report["seconds"] = round(time.time() - started, 1)
     (args.out_dir / "house_build.json").write_text(json.dumps(report, indent=2), encoding="utf-8")

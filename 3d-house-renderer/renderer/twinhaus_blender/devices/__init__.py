@@ -25,8 +25,14 @@ from twinhaus_blender.devices.lamp_pendant_woven import build as build_lamp_pend
 from twinhaus_blender.devices.lamp_spot_bar import build as build_lamp_spot_bar
 from twinhaus_blender.devices.lamp_spot_cone import build as build_lamp_spot_cone
 from twinhaus_blender.devices.lamp_tripod import build as build_lamp_tripod
+from twinhaus_blender.devices.radiator_column import build as build_radiator_column
 from twinhaus_blender.devices.radiator_panel import build as build_radiator_panel
+from twinhaus_blender.devices.radiator_panel import build_compact as build_radiator_panel_compact
+from twinhaus_blender.devices.radiator_panel import build_wide as build_radiator_panel_wide
 from twinhaus_blender.devices.speaker_compact import build as build_speaker_compact
+from twinhaus_blender.devices.speaker_cylinder import build as build_speaker_cylinder
+from twinhaus_blender.devices.speaker_soundbar import build as build_speaker_soundbar
+from twinhaus_blender.devices.vacuum_station import build as build_vacuum_station
 
 BUILDERS = {
     "lamp_floor": build_lamp_floor,
@@ -37,6 +43,12 @@ BUILDERS = {
     "lamp_spot_bar": build_lamp_spot_bar,
     "lamp_spot_cone": build_lamp_spot_cone,
     "lamp_tripod": build_lamp_tripod,
+    "radiator_column": build_radiator_column,
     "radiator_panel": build_radiator_panel,
+    "radiator_panel_compact": build_radiator_panel_compact,
+    "radiator_panel_wide": build_radiator_panel_wide,
     "speaker_compact": build_speaker_compact,
+    "speaker_cylinder": build_speaker_cylinder,
+    "speaker_soundbar": build_speaker_soundbar,
+    "vacuum_station": build_vacuum_station,
 }

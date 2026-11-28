@@ -4,7 +4,7 @@ The three.js viewer and the Playwright screenshot script used for visual QA.
 
 | Path | Content |
 |---|---|
-| `viewer/index.html`, `viewer/src/` | Viewer source: `main.js` (scene, rooms, taps and gestures, API), `camera.js` (isometric camera, tilt, zoom), `devices.js` (device states, lamp light, animations), `bridge.js` (events to the host app) |
+| `viewer/index.html`, `viewer/src/` | Viewer source: `main.js` (scene, rooms, taps and gestures, API), `camera.js` (isometric camera, tilt, zoom), `devices.js` (device states, lamps, animations), `lamplight.js` (baked lamp light and the night tint in the house materials), `bridge.js` (events to the host app) |
 | `viewer/BRIDGE.md` | The JavaScript bridge API between the viewer and the app |
 | `build_viewer.mjs` | Bundles the viewer into one self-contained folder (`index.html` + `viewer.js`) with esbuild |
 | `screenshot.mjs` | Serves an artifacts folder locally, drives the viewer and saves PNG screenshots |

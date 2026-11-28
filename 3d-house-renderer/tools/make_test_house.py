@@ -20,7 +20,7 @@ PROCEDURAL = {"source": "procedural", "confidence": "high"}
 
 def build_test_house() -> dict:
     return {
-        "schemaVersion": "1.1",
+        "schemaVersion": "1.2",
         "name": "Procedural test house",
         "units": "m",
         "defaults": {"wallHeight": 2.5, "wallThickness": 0.24, "floorThickness": 0.08},

@@ -1,4 +1,4 @@
-# twinhaus viewer: JS bridge API (version 1.3)
+# twinhaus viewer: JS bridge API (version 1.4)
 
 The viewer is a self-contained web page (`viewer/index.html` + `viewer/viewer.js`, three.js
 bundled, no network access). The host app loads it in a WebView and talks to it through
@@ -40,6 +40,7 @@ Call these on `window.twinhaus` (for example with `evaluateJavascript`), after t
 | `setNightBackground(color \| null)` | The background at night: the page blends from the background to this color as the daylight goes to 0. `null` keeps one background |
 | `setDaylight(level, { animate })` | `1` = the baked daylight (default), `0` = night. Lamps that are on stand out more the darker it is. The change fades over 0.6 s unless `animate` is `false`. The app can drive this from a day/night switch, the sun or the time of day |
 | `setPadding({ top, right, bottom, left })` | Screen areas in CSS pixels that native UI covers (a bottom sheet, a top bar). The house or room is framed inside the remaining area |
+| `getScreenPosition(deviceId)` | `{ x, y }`: where the device is on the canvas, in CSS pixels, or `null`. For native UI that points at a device |
 | `getState()` | `{ focusedRoom, daylight, lampLights, shaderPrograms, hiddenDevices, azimuth, elevation, view, zoom, maxZoom, rooms, devices }` for debugging and tests |
 | `whenIdle()` | Promise that resolves when camera and fade animations have finished (used by tests) |
 
@@ -90,16 +91,21 @@ Tap rules:
 - **Room view:** a tap on a device of that room emits `deviceTapped`. A tap on another room
   emits `roomTapped` and moves there. A tap on the open room itself emits `roomTapped` with
   `wasFocused: true` and returns to the home view. A tap outside the house emits `backgroundTapped`.
+- A tap up to 34 px beside a device still means the device, so a small lamp is easy to hit
+  and a near miss does not leave the room.
 - The viewer never changes device state on its own (except with `demo=1`). The app decides
   what a tap means, for example toggling a lamp, calls Home Assistant and reports the new
   state with `setDeviceState`.
 
 ## Lamps and ceiling devices
 
-- **A lamp that is on lights the room.** The viewer has a fixed set of lamp lights (at most
-  8, of which 2 cast shadows) that the lamps which are on share. Shadows go to the lamps of
-  the open room first, then to those switched on last. More than 8 lit lamps: the rest only
-  glow. The set never changes size, so switching lamps never builds new shaders.
+- **A lamp that is on lights the room, with baked light.** The build computes the light of
+  every lamp once (`manifest.house.lampLight`): soft shadows and bounced light, kept inside
+  the rooms. The viewer adds it in the lamp's color and brightness. Any number of lamps can
+  be on; a lit lamp costs no more than an unlit one. Brightness and color changes fade over
+  about 0.3 s.
+- **A lamp without baked light** (a build without the bake, or a lamp that was moved since)
+  gets its light at runtime from a fixed set of lights (at most 8, of which 2 cast shadows).
 - **Devices are not lit by lamps.** A device looks the same whichever lamps are on.
 - **A ceiling device** (`mount: "ceiling"` in the manifest) is shown only while its room is
   open. In the home view a ceiling lamp that is on shows its light and shadows, not itself.
@@ -125,6 +131,7 @@ Active with `rotate=1` or `setRotationEnabled(true)`.
 
 | Version | Change |
 |---|---|
+| 1.4 | Baked lamp light (`house.lampLight`), lamps fade on and off, `getScreenPosition`, a tap beside a device counts, the night has a cool tint |
 | 1.3 | Day and night: `setDaylight` fades, `setNightBackground` and the `nightBackground` parameter. Ceiling devices are hidden outside their room. A fixed set of lamp lights; devices are no longer lit by lamps. Recovery from a lost graphics context |
 | 1.2 | Tilt and zoom gestures, double tap. `setView` takes `zoom` and the full elevation range. `cameraChanged` and `getState` report elevation, zoom and view. The house is framed by its surrounding cylinder, so it keeps its size while rotating |
 | 1.1 | `setView`. `roomTapped` carries `wasFocused`, and a tap on the open room returns to the home view |
@@ -140,5 +147,9 @@ The viewer is one way to show the artifacts. `house.glb`, the device models and
   linear texel by `intensity` and by the material's base color.
 - `manifest.house.ground` names a plane that only carries the shadow of the house: multiply
   the background by `lightmap / light` (clamped at 1) instead of drawing it as a surface.
+- The light of the lamps is in `manifest.house.lampLight.maps`: RGB PNGs that hold numbers,
+  not colors (read them without color conversion), on the same UV set as the lightmap, one
+  lamp per channel (`emitter.baked` of a device says which). Light of a lamp on a surface =
+  `channel^2 * max * lamp color * brightness * emitter.intensity`, times the base color.
 - Device models are regular PBR glTF. The glowing part of a light is the node named in
   `emitter.node`.

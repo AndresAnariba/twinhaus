@@ -7,8 +7,11 @@
 import { AdditiveBlending, Box3, BoxGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, Vector3 } from "three";
 
 const POINT_LIGHT_GAIN = 2.4;
-const DAYLIGHT_LAMP_SHARE = 0.5; // in full daylight a lamp adds this share of its light: the eye is used to the bright room
-const HIT_PADDING = 0.14;
+const DAYLIGHT_LAMP_SHARE = 0.35; // in full daylight a lamp adds this share of its light: the eye is used to the bright room
+const HIT_PADDING = 0.2; // meters added around a device for taps
+const MIN_HIT_SIZE = 0.6; // a device is never a smaller target than this, however thin it is
+const LAMP_FADE_SECONDS = 0.28; // a lamp comes on and goes off softly
+const SHADE_LIT = new Color(0.04, 0.04, 0.04); // a lit shade shows its light color, not its own
 const DIM_FACTOR = 0.65;
 const ENV_INTENSITY = 0.95;
 const COLOR_KEYS = ["rgb", "color", "colorTempKelvin"];
@@ -90,8 +93,9 @@ export function kelvinToColor(kelvin, out = new Color()) {
 }
 
 export class Device {
-  constructor(entry, model, environment) {
+  constructor(entry, model, environment, lampLight = null) {
     this.entry = entry;
+    this.lampLight = lampLight; // the baked lamp light of the house, if it has one
     this.id = entry.id;
     this.type = entry.type;
     this.roomId = entry.roomId;
@@ -136,6 +140,7 @@ export class Device {
     this.center = this.box.getCenter(new Vector3());
     this.size = this.box.getSize(new Vector3());
     const padded = this.size.clone().addScalar(HIT_PADDING * 2);
+    padded.set(Math.max(padded.x, MIN_HIT_SIZE), Math.max(padded.y, MIN_HIT_SIZE), Math.max(padded.z, MIN_HIT_SIZE));
     this.hitProxy = new Mesh(new BoxGeometry(padded.x, padded.y, padded.z), new MeshBasicMaterial());
     this.hitProxy.position.copy(this.center);
     this.hitProxy.updateMatrixWorld(true);
@@ -168,8 +173,21 @@ export class Device {
     glow.scale.setScalar(Math.min(1.1, Math.max(0.55, settings.range * 0.26)));
     glow.position.copy(center).sub(this.center);
     this.effects.add(glow);
-    // The light itself is one of the scene's fixed lamp lights, lent to this lamp while it is on (attachLight).
-    this.emitter = { mesh, glow, light: null, position: center, settings, defaultColor: new Color(settings.defaultColor), color: new Color(), level: 0 };
+    // The light on the room is baked (settings.baked, shown through lampLight). A lamp that was
+    // not baked borrows one of the scene's fixed lamp lights while it is on (attachLight).
+    this.emitter = {
+      mesh,
+      glow,
+      light: null,
+      baked: this.lampLight && settings.baked ? settings.baked : null,
+      position: center,
+      settings,
+      defaultColor: new Color(settings.defaultColor),
+      color: new Color(), // what the lamp shows now
+      level: 0,
+      targetColor: new Color(), // what it is fading to
+      target: 0,
+    };
   }
 
   /** Merge a partial state (Home Assistant-like attributes) and update the visuals. */
@@ -198,9 +216,14 @@ export class Device {
     }
   }
 
-  /** True when this device is a lamp that is on and lights its surroundings. */
+  /** True when this device is a lamp that is on and needs one of the scene's lamp lights. */
   wantsLight() {
-    return Boolean(this.emitter?.settings.castsLight) && this.emitter.level > 0;
+    return Boolean(this.emitter?.settings.castsLight) && !this.emitter.baked && this.emitter.target > 0;
+  }
+
+  /** Points a tap can be near to mean this device: its middle and, for a lamp, its light. */
+  tapPoints() {
+    return this.emitter ? [this.center, this.emitter.position] : [this.center];
   }
 
   /** Lend this lamp one of the scene's lamp lights, or take it back (null). */
@@ -235,31 +258,12 @@ export class Device {
 
     if (this.emitter) {
       const emitter = this.emitter;
-      const { mesh, glow, light, settings, color } = emitter;
-      const wasOn = emitter.level > 0;
-      emitter.level = active ? this.brightness() : 0;
-      const level = emitter.level;
-      if (level > 0 && !wasOn) this.litSince = ++litCounter;
-      this.lightColor(color);
-      const material = mesh.material;
-      if (level > 0) {
-        // The shade shows exactly the chosen color, scaled by brightness.
-        material.color.setScalar(0.04);
-        material.emissive.copy(color);
-        material.emissiveIntensity = (0.3 + 0.7 * level) * visibility;
-      } else {
-        material.color.copy(material.userData.baseColor).multiplyScalar(visibility);
-        material.emissive.setScalar(0);
-        material.emissiveIntensity = 0;
-      }
-      // The halo belongs to the lamp: a hidden ceiling lamp only shows its light on the room.
-      glow.visible = level > 0 && this.presence > 0;
-      glow.material.color.copy(color);
-      glow.material.opacity = (0.1 + 0.22 * level) * visibility * this.presence;
-      if (light) {
-        light.color.copy(color);
-        light.intensity = level * settings.intensity * POINT_LIGHT_GAIN * visibility * (1 - (1 - DAYLIGHT_LAMP_SHARE) * this.daylight);
-      }
+      const wasOn = emitter.target > 0;
+      emitter.target = active ? this.brightness() : 0;
+      if (emitter.target > 0 && !wasOn) this.litSince = ++litCounter;
+      this.lightColor(emitter.targetColor);
+      if (emitter.level === 0) emitter.color.copy(emitter.targetColor); // a lamp comes on in its color
+      this.applyEmitter();
     } else if (active && !this.effect) {
       this.effect = this.createEffect();
     }
@@ -280,6 +284,46 @@ export class Device {
     }
   }
 
+  /** Show the lamp as bright as it is at this moment: shade, halo and its light on the room. */
+  applyEmitter() {
+    const visibility = 1 - DIM_FACTOR * this.dim;
+    const { mesh, glow, light, baked, settings, color, level } = this.emitter;
+    const lit = Math.min(1, level / 0.15); // how far the shade has turned from its own color into light
+    const material = mesh.material;
+    material.color.copy(material.userData.baseColor).multiplyScalar(visibility).lerp(SHADE_LIT, lit);
+    material.emissive.copy(color);
+    material.emissiveIntensity = (0.3 + 0.7 * level) * visibility * lit;
+    // The halo belongs to the lamp: a hidden ceiling lamp only shows its light on the room.
+    glow.visible = level > 0 && this.presence > 0;
+    glow.material.color.copy(color);
+    glow.material.opacity = (0.1 + 0.22 * level) * visibility * this.presence * lit;
+    // In full daylight a lamp adds less: the eye is used to the bright room.
+    const strength = level * settings.intensity * visibility * (1 - (1 - DAYLIGHT_LAMP_SHARE) * this.daylight);
+    if (baked) this.lampLight.setLamp(baked, color, strength);
+    if (light) {
+      light.color.copy(color);
+      light.intensity = strength * POINT_LIGHT_GAIN;
+    }
+  }
+
+  /** Move the lamp towards the brightness and color it should have. Returns true while it is still changing. */
+  fade(dt) {
+    const emitter = this.emitter;
+    if (!emitter) return false;
+    const recolor = emitter.level > 0 && !emitter.color.equals(emitter.targetColor);
+    if (emitter.level === emitter.target && !recolor) return false;
+    const step = dt / LAMP_FADE_SECONDS;
+    const gap = emitter.target - emitter.level;
+    emitter.level = Math.abs(gap) <= step ? emitter.target : emitter.level + Math.sign(gap) * step;
+    if (recolor) {
+      const { color, targetColor } = emitter;
+      color.lerp(targetColor, Math.min(1, step * 2));
+      if (Math.abs(color.r - targetColor.r) + Math.abs(color.g - targetColor.g) + Math.abs(color.b - targetColor.b) < 0.01) color.copy(targetColor);
+    }
+    this.applyEmitter();
+    return true;
+  }
+
   /** Small state animations. Speakers: sound rings. Radiators: rising warmth. Others: a soft pulse. */
   createEffect() {
     const group = new Group();
@@ -298,40 +342,48 @@ export class Device {
     };
 
     if (this.type === "media_player") {
+      // Sound: rings that leave the speaker one after the other, grow and fade.
       add(softRing(), 3);
+      const start = Math.max(0.22, reach * 0.9);
       return {
         group,
         update: (seconds, visibility) => {
           sprites.forEach((item, index) => {
-            const phase = (seconds / 2.4 + index / sprites.length) % 1; // each ring grows and fades out
-            item.scale.setScalar(reach * (1.1 + 1.9 * phase));
-            item.material.opacity = 0.34 * (1 - phase) * Math.min(1, phase * 6) * visibility;
+            const phase = (seconds / 2.6 + index / sprites.length) % 1;
+            item.scale.setScalar(start * (1 + 1.5 * phase));
+            item.material.opacity = 0.3 * (1 - phase) * (1 - phase) * Math.min(1, phase * 8) * visibility;
           });
         },
       };
     }
     if (this.type === "climate") {
-      add(softDot(), 4);
-      const width = Math.max(this.size.x, this.size.z);
+      // Warmth: soft wisps that rise along the whole length of the radiator. Their start
+      // times are spread by the golden ratio, so no two of them ever move in step.
+      const alongX = this.size.x >= this.size.z;
+      const width = alongX ? this.size.x : this.size.z;
+      const count = Math.min(9, Math.max(3, Math.round(width / 0.24)));
+      add(softDot(), count);
       return {
         group,
         update: (seconds, visibility) => {
           sprites.forEach((item, index) => {
-            const phase = (seconds / 3.2 + index / sprites.length) % 1; // warm air drifting upwards
-            const side = (index / (sprites.length - 1) - 0.5) * width * 0.7;
-            item.position.set(side * (this.size.x >= this.size.z ? 1 : 0), this.size.y * 0.5 + 0.38 * phase, side * (this.size.x >= this.size.z ? 0 : 1));
-            item.scale.setScalar(0.3 + 0.28 * phase);
-            item.material.opacity = 0.3 * Math.sin(Math.PI * phase) * visibility;
+            const phase = (seconds / 3.6 + index * 0.618) % 1;
+            const side = ((index + 0.5) / count - 0.5) * width * 0.88;
+            item.position.set(alongX ? side : 0, this.size.y * 0.5 + 0.04 + 0.4 * phase, alongX ? 0 : side);
+            item.scale.setScalar(0.2 + 0.2 * phase);
+            item.material.opacity = 0.24 * Math.sin(Math.PI * phase) * visibility;
           });
         },
       };
     }
+    // Everything else (the cleaning robot, switches): a slow breathing halo.
     add(softDot(), 1);
     return {
       group,
       update: (seconds, visibility) => {
-        sprites[0].scale.setScalar(reach * 1.9);
-        sprites[0].material.opacity = (0.16 + 0.14 * (0.5 + 0.5 * Math.sin(seconds * 3.5))) * visibility;
+        const breath = 0.5 + 0.5 * Math.sin(seconds * 2.4);
+        sprites[0].scale.setScalar(Math.max(0.5, reach * (1.5 + 0.3 * breath)));
+        sprites[0].material.opacity = (0.14 + 0.14 * breath) * visibility;
       },
     };
   }

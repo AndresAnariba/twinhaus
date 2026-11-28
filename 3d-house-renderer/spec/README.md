@@ -45,7 +45,7 @@ south-east.
 | `openings` | Doors, windows, passages and glazed doors (`glass_door`): wall id, segment index, position of the center along the segment, width, height, sill height |
 | `rooms` | Floor polygon along the wall centerlines, name, `haArea`, floor material |
 | `furniture` | Essentials only: type, room, position, rotation, size, color |
-| `devices` | id, Home Assistant `entityId`, type, room, device model, position, rotation, `mount` (`floor`, `wall` or `ceiling`), emitter settings for lights |
+| `devices` | id, Home Assistant `entityId`, type, room, device model, position, rotation, `mount` (`floor`, `wall` or `ceiling`), emitter settings for lights. Devices stand in the scene during the bakes: they throw shadows, and the light of every lamp is baked from where it stands |
 
 Every element carries `provenance`: `source` (`plan`, `vacuum-map`, `photo`, `video`,
 `measurement`, `owner`, `estimate`, `procedural`), `confidence` (`high`, `medium`, `low`)

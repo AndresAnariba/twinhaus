@@ -8,6 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BRIDGE_VERSION, emit } from "./bridge.js";
 import { IsoCamera, SIDE_ELEVATION, TOP_ELEVATION } from "./camera.js";
 import { Device } from "./devices.js";
+import { LampLight } from "./lamplight.js";
 
 const DEFAULT_BACKGROUND = "#f4f1ec";
 const TAP_MAX_MOVE_PX = 8;
@@ -34,6 +35,7 @@ const MAX_LAMP_LIGHTS = 8; // lamps that light the room at the same time; more o
 const MAX_SHADOW_LIGHTS = 2; // of those, the lamps whose light casts shadows (mobile GPU budget)
 const SHADOW_MAP_SIZE = 512;
 const DAYLIGHT_FADE_SECONDS = 0.6; // how long day turns into night
+const DEVICE_TAP_REACH_PX = 34; // a finger is not a pointer: a tap this near to a device means the device
 const NIGHT_LEVEL = 0.16; // share of the baked daylight that remains at setDaylight(0)
 
 const params = new URLSearchParams(window.location.search);
@@ -70,7 +72,8 @@ const state = {
   daylight: 1,
   daylightTarget: 1,
   nightBackground: null,
-  lampLights: [],
+  lampLights: [], // lights for lamps that were not baked
+  lampLight: null, // the baked lamp light and the night tint of the house
   contextLost: false,
   rotationEnabled: options.rotation,
   dirty: true,
@@ -153,6 +156,9 @@ async function setupHouse(manifest, baseUrl, loader, environment) {
     // No mipmaps: averaging across atlas islands would bleed dark texels onto edges.
     lightMap.generateMipmaps = false;
     lightMap.minFilter = LinearFilter;
+    const baked = manifest.house.lampLight ?? null;
+    const lampMaps = baked ? await Promise.all(baked.maps.map((path) => loadTexture(new URL(path, baseUrl).href))) : [];
+    state.lampLight = new LampLight(baked, lampMaps);
   }
 
   gltf.scene.traverse((node) => {
@@ -184,6 +190,7 @@ async function setupHouse(manifest, baseUrl, loader, environment) {
       material.lightMap = lightMap;
       // three.js treats the lightmap as irradiance and applies the Lambert 1/PI itself.
       material.lightMapIntensity = manifest.house.lightmap.intensity * Math.PI;
+      state.lampLight.apply(material);
     } else {
       material.emissive = material.color.clone();
       material.emissiveIntensity = 0.75; // unlit fallback for --no-bake builds
@@ -245,7 +252,7 @@ async function setupDevices(manifest, baseUrl, loader, environment) {
   }
   for (const entry of manifest.devices) {
     const gltf = await models.get(entry.model);
-    const device = new Device(entry, gltf.scene, environment);
+    const device = new Device(entry, gltf.scene, environment, state.lampLight);
     device.refresh();
     scene.add(...device.objects());
     state.devices.set(entry.id, device);
@@ -338,6 +345,7 @@ function easeValues(dt) {
     if (dim !== device.dim || presence !== device.presence) moving = true;
     device.setDim(dim);
     device.setPresence(presence);
+    if (device.fade(dt)) moving = true;
   }
   if (state.daylight !== state.daylightTarget) {
     const reach = dt / DAYLIGHT_FADE_SECONDS;
@@ -348,9 +356,9 @@ function easeValues(dt) {
   return moving;
 }
 
-/** Create the fixed set of lamp lights. The first ones cast shadows. */
+/** Create the fixed set of lights for the lamps whose light was not baked. The first ones cast shadows. */
 function createLampLights() {
-  const lamps = [...state.devices.values()].filter((device) => device.emitter?.settings.castsLight).length;
+  const lamps = [...state.devices.values()].filter((device) => device.emitter?.settings.castsLight && !device.emitter.baked).length;
   for (let index = 0; index < Math.min(lamps, MAX_LAMP_LIGHTS); index += 1) {
     const light = new PointLight(0xffffff, 0, 1, 2);
     if (index < MAX_SHADOW_LIGHTS) {
@@ -393,6 +401,7 @@ function applyDaylight(level) {
   state.daylight = level;
   for (const part of state.parts) applyPart(part);
   for (const device of state.devices.values()) device.setAmbient(NIGHT_LEVEL + (1 - NIGHT_LEVEL) * level, level);
+  state.lampLight?.setDaylight(level);
   updateBackground();
 }
 
@@ -494,6 +503,11 @@ const api = {
     state.camera?.setPadding(padding || {});
     state.dirty = true;
   },
+  /** Where a device is on the canvas, in CSS pixels: for native UI that points at it, and for tests. */
+  getScreenPosition(deviceId) {
+    const device = state.devices.get(deviceId);
+    return device && state.camera ? screenPoint(device.center) : null;
+  },
   getState() {
     return {
       focusedRoom: state.focusedRoom,
@@ -536,6 +550,14 @@ function canvasPoint(event) {
   return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 }
 
+const projected = new Vector3();
+
+/** Where a point of the scene is on the canvas, in CSS pixels. */
+function screenPoint(point, rect = canvas.getBoundingClientRect()) {
+  projected.copy(point).project(state.camera.camera);
+  return { x: ((projected.x + 1) / 2) * rect.width, y: ((1 - projected.y) / 2) * rect.height };
+}
+
 function pick(x, y) {
   const rect = canvas.getBoundingClientRect();
   const ndc = new Vector2((x / rect.width) * 2 - 1, -(y / rect.height) * 2 + 1);
@@ -543,9 +565,23 @@ function pick(x, y) {
 
   // In room view the devices of that room are tappable. In home view a tap selects the room.
   if (state.focusedRoom) {
-    const proxies = [...state.devices.values()].filter((device) => device.roomId === state.focusedRoom).map((device) => device.hitProxy);
-    const hit = raycaster.intersectObjects(proxies, false)[0];
+    const candidates = [...state.devices.values()].filter((device) => device.roomId === state.focusedRoom);
+    const hit = raycaster.intersectObjects(candidates.map((device) => device.hitProxy), false)[0];
     if (hit) return { type: "device", device: state.devices.get(hit.object.userData.deviceId) };
+    // Near enough counts: a tap beside a small device should not leave the room.
+    let nearest = null;
+    let reach = DEVICE_TAP_REACH_PX;
+    for (const device of candidates) {
+      for (const point of device.tapPoints()) {
+        const screen = screenPoint(point, rect);
+        const distance = Math.hypot(screen.x - x, screen.y - y);
+        if (distance < reach) {
+          reach = distance;
+          nearest = device;
+        }
+      }
+    }
+    if (nearest) return { type: "device", device: nearest };
   }
   const roomMeshes = state.parts.filter((part) => part.roomId).map((part) => part.mesh);
   const hit = raycaster.intersectObjects(roomMeshes, false)[0];

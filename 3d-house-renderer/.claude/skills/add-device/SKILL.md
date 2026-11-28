@@ -44,7 +44,7 @@ time, as the vision asks ("lamp by lamp").
 
 ```
 python tools/validate.py house
-python tools/build.py                  # or: python tools/build.py --devices-only, when only devices changed
+python tools/build.py                  # bakes the light of every lamp and the shadows of the devices
 python tools/package.py --no-changelog
 python tools/preview.py
 ```

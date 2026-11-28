@@ -125,6 +125,9 @@ class WallSegment:
     material: str
     pieces: list[Piece] = field(default_factory=list)
     openings: list[ResolvedOpening] = field(default_factory=list)
+    # The part of the wall that the cut removes, up to the real wall height, with the openings
+    # left open. Never shown: it keeps baked lamp light inside the rooms.
+    upper: list[Piece] = field(default_factory=list)
 
     @property
     def length(self) -> float:
@@ -274,6 +277,14 @@ def wall_segments(house: dict) -> list[WallSegment]:
                 center = _add(a, _mul(direction, s))
                 return (_add(center, offset), _sub(center, offset))
 
+            full = _wall_height(house, wall)
+
+            def add_upper(left_edge, right_edge, z0: float, z1: float, segment=segment) -> None:
+                (l0, r0), (l1, r1) = left_edge, right_edge
+                if z1 - z0 < EPS or (_length(_sub(l1, l0)) < EPS and _length(_sub(r1, r0)) < EPS):
+                    return
+                segment.upper.append(Piece([r0, r1, l1, l0], z0, z1, plain=True))
+
             def add_piece(left_edge, right_edge, z0: float, z1: float, segment=segment, skirt_left=skirt_left, skirt_right=skirt_right) -> None:
                 if z1 - z0 < EPS:
                     return
@@ -304,8 +315,11 @@ def wall_segments(house: dict) -> list[WallSegment]:
                     raise ValueError(f"openings '{opening['id']}' and '{following[2]['id']}' overlap")
                 e0, e1 = edge_at(s0), edge_at(s1)
                 add_piece(cursor, e0, base, top)
+                add_upper(cursor, e0, top, full)
                 sill = float(opening["sillHeight"])
                 head = sill + float(opening["height"])
+                add_upper(e0, e1, top, min(sill, full))  # a sill above the cut
+                add_upper(e0, e1, max(head, top), full)  # the wall over the opening
                 if sill > EPS:  # a wall piece ending exactly at floor level would be coplanar with the floor
                     add_piece(e0, e1, base, min(sill, top))
                 add_piece(e0, e1, head, top)
@@ -350,6 +364,7 @@ def wall_segments(house: dict) -> list[WallSegment]:
                     segment.openings.append(resolved(threshold_node(opening["id"]), base, THRESHOLD_RISE))
                 cursor = e1
             add_piece(cursor, end_edge, base, top)
+            add_upper(cursor, end_edge, top, full)
             _apply_finishes(house, wall, segment)
             segments.append(segment)
     return segments

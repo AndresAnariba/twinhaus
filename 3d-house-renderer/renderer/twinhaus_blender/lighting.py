@@ -136,7 +136,17 @@ def bake_ao(objects: list[bpy.types.Object], size: int) -> bpy.types.Image:
     return _bake(objects, size, "ao_bake", "AO")
 
 
-def _bake(objects: list[bpy.types.Object], size: int, name: str, bake_type: str) -> bpy.types.Image:
+def bake_values(objects: list[bpy.types.Object], size: int, name: str, margin: int = BAKE_MARGIN_PX) -> tuple[numpy.ndarray, numpy.ndarray]:
+    """Bake diffuse lighting (no color). Returns the RGB value of every texel and which texels lie on a surface."""
+    image = _bake(objects, size, name, "DIFFUSE", margin)
+    pixels = numpy.empty(size * size * 4, dtype=numpy.float32)
+    image.pixels.foreach_get(pixels)
+    bpy.data.images.remove(image)
+    pixels = pixels.reshape(-1, 4)
+    return pixels[:, :3].copy(), pixels[:, 3] > 0.5
+
+
+def _bake(objects: list[bpy.types.Object], size: int, name: str, bake_type: str, margin: int = BAKE_MARGIN_PX) -> bpy.types.Image:
     image = bpy.data.images.new(name, size, size, alpha=True, float_buffer=True)
     image.generated_color = (0.0, 0.0, 0.0, 0.0)
     nodes_to_remove = []
@@ -151,9 +161,9 @@ def _bake(objects: list[bpy.types.Object], size: int, name: str, bake_type: str)
 
     _select_only(objects)
     if bake_type == "DIFFUSE":
-        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer=UV_LIGHTMAP, margin=BAKE_MARGIN_PX, use_clear=True)
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer=UV_LIGHTMAP, margin=margin, use_clear=True)
     else:
-        bpy.ops.object.bake(type=bake_type, uv_layer=UV_LIGHTMAP, margin=BAKE_MARGIN_PX, use_clear=True)
+        bpy.ops.object.bake(type=bake_type, uv_layer=UV_LIGHTMAP, margin=margin, use_clear=True)
 
     for material, node in nodes_to_remove:
         material.node_tree.nodes.remove(node)

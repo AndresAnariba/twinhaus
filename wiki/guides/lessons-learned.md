@@ -6,7 +6,7 @@ tags: [lessons, pitfalls, tooling]
 status: stable
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T23:42:00Z'
+  at: '2026-11-28T00:13:00Z'
 ---
 
 # Lessons learned
@@ -279,3 +279,24 @@ Found by the security review of the whole repo; context in the
   error.
 - After an interruption, look at the state of the files before running anything again, and
   write one-off patch scripts so that a second run fails loudly instead of applying twice.
+
+## Lamp light: bake it per lamp instead of lighting at runtime
+
+- **What happened:** runtime point lights with shadow maps looked hard and flat, leaked light
+  over the cut walls into the next room, and were the heaviest thing the viewer did.
+- **What works:** bake every lamp alone into one channel of an extra lightmap (three lamps
+  per RGB image) and let the viewer add `channel^2 * max * color * brightness`. Soft shadows
+  and bounced light come for free, any number of lamps can be on, and brightness or color
+  changes are a uniform, so they can fade smoothly.
+- **Put the room back for the bake.** A dollhouse has no ceiling and low walls. For the lamp
+  bakes only, add the wall parts above the cut (with the door and window openings) and a
+  ceiling. Without them the light floods the neighbours; with them it also bounces off the
+  ceiling as in a real room.
+- **Calibration:** a Cycles point light of power P gives a baked diffuse value of
+  P / (4 pi^2 d^2) at distance d. 30 W matches a viewer lamp of intensity 1.
+- **Blotches on the walls:** light that reaches a wall by way of a shiny surface (a screen,
+  chrome, a lacquered reflector) is rare and very bright per path. The denoiser turns those
+  paths into soft blobs. For lamp bakes switch caustics off, clamp indirect light and use
+  more samples than for daylight.
+- **Store the square root.** Lamp light spans a wide range. `sqrt(value / max)` in 8 bits
+  keeps the dim end smooth; values above `max` are over white on screen anyway.

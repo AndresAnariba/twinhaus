@@ -47,7 +47,7 @@ copies `manifest.json`, `models/` and `viewer/` into
 | `models/house.glb`, `models/house_lightmap.png`, `models/devices/*.glb` | glTF, +Y up, meters; node names in `../3d-house-renderer/spec/README.md` |
 | `viewer/`: three.js viewer with a JS bridge | `../3d-house-renderer/preview/viewer/BRIDGE.md` |
 
-Bridge summary (version 1.3; the document above is authoritative):
+Bridge summary (version 1.4; the document above is authoritative):
 
 - App to viewer: `setDeviceState(deviceId, state)`, `setDeviceStates(map)`,
   `focusRoom(roomId | null)`, `resetCamera()`, `setView({azimuth, elevation, zoom})`, `setRotationEnabled(bool)`,

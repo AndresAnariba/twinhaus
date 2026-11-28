@@ -61,6 +61,7 @@ Run in this folder. Every script has `--help`.
 | `python tools/package.py --message "..."` | Validate, bundle the viewer into `artifacts/viewer/`, add a changelog entry |
 | `python tools/preview.py` | Screenshots of the viewer: home view, each room, lights on |
 | `python tools/check_gestures.py` | Checks the viewer's touch gestures: tap, rotate, tilt, pinch zoom, double tap |
+| `python tools/review_shots.py` | Every view in every case (day, night, each lamp alone, combinations) on labelled contact sheets in `artifacts/review/`, for a visual review |
 | `python tools/check_lamps.py` | Checks lamp switching, ceiling lamps, day and night, and recovery from a lost graphics context |
 | `python tools/validate.py manifest` | Check `artifacts/manifest.json` and that every referenced file exists |
 | `python tools/copy_to_app.py` | Copy `manifest.json`, `models/` and `viewer/` into the app's git-ignored resources |
@@ -92,7 +93,7 @@ recognizable. No decoration.
 | Kind | Available now |
 |---|---|
 | Furniture types | `sofa` (tufted cushions, option `chaise` for a corner sofa, scatter pillows), `armchair` (styles `sled`, `shell`, `club`), `bed`, `dining_table`, `coffee_table`, `desk`, `cabinet` (sideboards, dressers, wardrobes: doors, drawers, handles, legs), `kitchen_counter`, `shelf_open`, `bathtub`, `vanity`, `tv`, `laptop`, `plant` (styles `bush`, `monstera`, `cactus`, `fern`), `rug`, `box` (generic block, also the fallback for unknown types) |
-| Device models | Lamps: `lamp_floor`, `lamp_floor_glass`, `lamp_tripod`, `lamp_spot_cone`, `lamp_pendant_disc`, `lamp_pendant_woven`, `lamp_pendant_tiered`, `lamp_spot_bar`. Others: `radiator_panel`, `speaker_compact`. Real devices get their own models from photos |
+| Device models | Lamps: `lamp_floor`, `lamp_floor_glass`, `lamp_tripod`, `lamp_spot_cone`, `lamp_pendant_disc`, `lamp_pendant_woven`, `lamp_pendant_tiered`, `lamp_spot_bar`. Radiators: `radiator_panel`, `radiator_panel_wide`, `radiator_panel_compact`, `radiator_column`. Speakers: `speaker_compact`, `speaker_soundbar`, `speaker_cylinder`. Vacuum: `vacuum_station`. Real devices get their own models from photos |
 | Surface patterns | Chosen by material name prefix: `floor_parquet` (mosaic), `floor_laminate` / `floor_oak` (planks), `floor_tile` (running bond), `floor_tilesq` (diagonal squares), `floor_stone`, `wall_wood_panel`, `wall_cork`, `wainscot_`, `wood_` (grain), `wood_chevron`, `fabric_`, `stone_` (marble), `rug_` |
 | Named materials | see `DEFAULT_PALETTE` in `renderer/twinhaus_blender/materials.py`; override per house with `render.palette` in `house.json` |
 

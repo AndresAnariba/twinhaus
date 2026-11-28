@@ -39,8 +39,9 @@ an existing builder such as `devices/lamp_floor.py`, and the device descriptions
    and right off a photo, decide which way the camera looked. A ceiling lamp gets
    `"mount": "ceiling"` and hangs lower than in reality (shade at about 1.3 to 1.5 m), or
    it appears to float beyond its room in the cutaway view.
-5. **Build and look:** `python tools/build.py` (`--devices-only` when nothing but devices
-   changed, `--skip-devices` when devices did not change), `python tools/package.py`, `python tools/preview.py`. Compare the screenshots with
+5. **Build and look:** `python tools/build.py` (a full build bakes each lamp's light from where
+   it stands; `--devices-only` is for changes that move no lamp, `--skip-devices` when devices
+   did not change), `python tools/package.py`, `python tools/preview.py`. Compare the screenshots with
    the photos side by side, in the off state and the on state.
 
 ## Quality bar

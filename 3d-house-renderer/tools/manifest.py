@@ -9,7 +9,7 @@ import _paths  # noqa: F401  (sets up sys.path)
 
 from houselib.geometry import floor_node, house_bounds, polygon_bounds, polygon_centroid, room_node, room_wall_nodes, to_gltf, wall_cut_height, wall_segments
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 GENERATOR = "twinhaus 3d-house-renderer"
 DEFAULT_AZIMUTH = 45.0
 DEFAULT_ELEVATION = 35.0
@@ -50,6 +50,7 @@ def build_manifest(house: dict, report: dict) -> dict:
             entry["haArea"] = room["haArea"]
         rooms.append(entry)
 
+    lamp_light = report.get("lampLight") or {}
     devices = []
     for device in house.get("devices", []):
         angle = math.radians(device.get("rotation", 0.0))
@@ -70,6 +71,9 @@ def build_manifest(house: dict, report: dict) -> dict:
             entry["mount"] = device["mount"]
         if device["type"] == "light":
             entry["emitter"] = {"node": "emitter", **DEFAULT_EMITTER, **device.get("emitter", {})}
+            baked = lamp_light.get("lamps", {}).get(device["id"])
+            if baked:
+                entry["emitter"]["baked"] = baked
         devices.append(entry)
 
     house_entry = {"model": "models/house.glb", "bounds": _bounds_gltf(bounds_min, bounds_max), "wallCutHeight": cut}
@@ -78,6 +82,8 @@ def build_manifest(house: dict, report: dict) -> dict:
         house_entry["lightmap"] = {"texture": f"models/{lightmap['file']}", "texCoord": lightmap["texCoord"], "intensity": lightmap["intensity"]}
     if report.get("ground"):
         house_entry["ground"] = report["ground"]
+    if lamp_light.get("files"):
+        house_entry["lampLight"] = {"maps": [f"models/{name}" for name in lamp_light["files"]], "texCoord": lamp_light["texCoord"], "max": lamp_light["max"], "encoding": "sqrt"}
 
     return {
         "schemaVersion": SCHEMA_VERSION,

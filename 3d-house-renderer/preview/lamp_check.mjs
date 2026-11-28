@@ -2,6 +2,7 @@
 //
 // - Switching lamps on and off in many combinations builds no new shaders (a phone runs out
 //   of memory or stalls when every combination compiles its own).
+// - A tap beside a lamp still means the lamp.
 // - With all lamps off again the picture is the starting picture.
 // - A ceiling lamp is hidden in the home view, also while it is on, and shown in its room.
 // - Night and day fade and come back to the same picture.
@@ -92,7 +93,8 @@ try {
     await allOff();
     const start = await viewer();
     const startPicture = await picture();
-    check("the viewer has a fixed set of lamp lights", start.lampLights > 0 && start.lampLights <= 8, `${start.lampLights} light(s) for ${lamps.length} lamp(s)`);
+    const unbaked = lamps.filter((lamp) => lamp.emitter?.castsLight && !lamp.emitter.baked).length;
+    check("lamps with baked light need no lights at runtime", start.lampLights === Math.min(unbaked, 8), `${lamps.length - unbaked} of ${lamps.length} lamp(s) baked, ${start.lampLights} runtime light(s)`);
 
     // --- many combinations
     const on = new Set();
@@ -130,6 +132,25 @@ try {
       check("after the visit the picture is the starting picture", (await picture()) === startPicture);
     } else {
       console.log("[lamps] no ceiling lamp in this house; skipping those checks");
+    }
+
+    // --- a tap beside a lamp still means the lamp, and does not leave the room
+    {
+      const lamp = lamps[0];
+      await page.evaluate((room) => {
+        window.tapped = [];
+        window.twinhaus.onDeviceTapped = (payload) => window.tapped.push(payload.deviceId);
+        window.twinhaus.focusRoom(room, { animate: false });
+      }, lamp.roomId);
+      await settle();
+      const at = await page.evaluate((id) => window.twinhaus.getScreenPosition(id), lamp.id);
+      await page.mouse.click(at.x + 26, at.y + 10);
+      await settle();
+      const result = await page.evaluate(() => ({ tapped: window.tapped, room: window.twinhaus.getState().focusedRoom }));
+      check("a tap beside a lamp means the lamp and stays in the room", result.tapped[0] === lamp.id && result.room === lamp.roomId, `tapped ${result.tapped[0] ?? "nothing"}`);
+      await page.evaluate(() => window.twinhaus.focusRoom(null, { animate: false }));
+      await allOff();
+      check("after the tap test the picture is the starting picture", (await picture()) === startPicture);
     }
 
     // --- day and night

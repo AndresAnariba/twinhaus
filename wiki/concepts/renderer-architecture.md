@@ -8,7 +8,7 @@ sources:
   - resource: /decisions/0004-3d-pipeline.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T23:42:00Z'
+  at: '2026-11-28T00:13:00Z'
 ---
 
 # Renderer architecture
@@ -67,14 +67,18 @@ tools, so the manifest and the model cannot disagree about names or positions.
 - The bake stores **lighting only** (diffuse direct and indirect, no surface color) in one
   shared atlas, exported as an sRGB PNG next to `house.glb` and referenced from the manifest.
   The viewer multiplies it with the material color.
-- Lamps are not baked. A lamp that is on must look really on (owner requirement): its shade
-  shows exactly the chosen color scaled by brightness, and a point light at the bulb lights
-  the surroundings and casts shadows at runtime.
-- The viewer keeps a fixed set of lamp lights (at most 8, of which 2 cast shadows) and lends
-  them to the lamps that are on: shadows to the open room first, then to the lamps switched
-  on last. Because the set never changes size, the shaders are built once and the shadow maps
-  are allocated once. Devices themselves are lit by ambient light only, so a device looks
-  the same whichever lamps are on.
+- A lamp that is on must look really on (owner requirement). Its shade shows exactly the
+  chosen color scaled by brightness, and its light on the room is **baked per lamp**: the
+  build renders each lamp alone, in the dark, into one channel of a few extra lightmaps. For
+  these bakes the upper walls and a ceiling are put back, so the light bounces as in the real
+  room and does not spill over the cut walls. The viewer adds each channel in the lamp's
+  color and brightness. This gives soft shadows and bounced light, and on a phone a lit lamp
+  costs a texture lookup instead of a light with shadow maps.
+- Devices stand in the scene during all bakes, so they throw shadows. Devices themselves are
+  lit by ambient light only, so a device looks the same whichever lamps are on.
+- A lamp without baked light falls back to a fixed set of runtime lights (at most 8, of
+  which 2 cast shadows).
+- At night the baked daylight is dimmed and tinted cool, like moonlight.
 - Ceiling devices (`mount: "ceiling"`) are shown only while their room is open. They hang
   lower than in reality: at the real ceiling height a lamp appears to float beyond its room
   in the cutaway view.
@@ -114,9 +118,9 @@ which keeps the still open [display layer decision](/decisions/0005-3d-display-l
 ## Known limits
 
 - The shadow of a wall stays on the floor after the wall has faded, because it is baked.
-- Lamp shadows are cube shadow maps, the most expensive part of the viewer. The cap of two
-  shadow-casting lamps is a guess that needs measuring on a real phone. Light from the other
-  lit lamps passes through walls.
+- Lamp light is baked from fixed positions: moving a lamp needs a full build.
+- A lamp map stores one number per lamp, so colored light reflected from colored walls is
+  not tinted by them.
 - Warm color temperatures look more orange than a real warm-white bulb; the Kelvin to color
   conversion needs tuning against the real lamps.
 - Surfaces get procedural patterns by material name (parquet, planks, tiles, wood panels,

@@ -12,7 +12,7 @@ sources:
   - resource: https://developers.home-assistant.io/docs/api/rest
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T18:00:00Z'
+  at: '2026-11-28T20:00:00Z'
 ---
 
 # App design (draft)
@@ -87,6 +87,12 @@ The house looks like the weather outside. This extends the parked idea of
 
 The owner wants to build this soon, with manual controls first (a round dial for the sun,
 buttons for the weather), and Home Assistant driving the same controls later.
+
+**First version (owner, 2026-11-28):** none of the weather is shown in the 3D house. No
+grass, rain, snow, clouds or wind, and no sun drawn at its real position. The house keeps
+day and night lighting only: it gets darker gradually towards sunset and lighter after
+sunrise, with a short twilight. The weather is shown as text at home level. The dropped
+effects are not planned for a later version of the app yet.
 
 ## Menu
 

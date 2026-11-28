@@ -14,8 +14,8 @@ Feature map from notes/_app.md (2026-11-28, answers and menu answers folded in; 
 | 8 | speakers | Menu > Speakers: "see their state, group, start stop etc." | device-control | notes/speakers.md |
 | 9 | vacuum | Menu > Vacuum: "Maybe like the vacuum app, pick rooms and start stop" (OQ-23) | device-control | notes/vacuum.md |
 | 10 | quick-actions | Whole-house and room one-tap actions, worded after what happens (radiators: off mode or lowest temperature; speakers: pause; vacuum to dock); switching back restores each device as before | device-control | notes/quick-actions.md |
-| 11 | weather | Outside temperature, current conditions and next 24 hours at home level | ha-connection | notes/weather.md |
-| 12 | daylight | The model follows the real sun (shadows, twilight, night) and shows the real weather, with grass around the house swaying with the real wind | weather, house-view | notes/daylight.md |
+| 11 | weather | Outside temperature, current conditions and next 24 hours at home level, as text only (not in the 3D house); fake weather in the mock build | ha-connection | notes/weather.md |
+| 12 | daylight | "Day/night only": the model always shows the real time of day with day and night lighting (night darkness "as it is now"); the sun is not drawn at its real position; no Day/Night button; "Gradual": the house slowly gets darker towards sunset and lighter after sunrise, with a short twilight; no grass and no weather in the 3D house | ha-connection, house-view | notes/daylight.md |
 | 13 | zones | Menu > Zones: group rooms ("like a room but more than one room"); create by tapping rooms in the 3D house and naming the zone | house-view, device-linking, rooms | notes/zones.md |
 | 14 | scenes | Create (custom, save current, gallery, assistant); apply in panels; each room or zone manages its own scenes in Rooms and Zones, no separate Scenes entry | device-control, rooms, zones | notes/scenes.md |
 | 15 | automations | Menu > Automations: templates and a blank "when... then..."; defined in the app, run by Home Assistant; presence simulation started and stopped by the user (or with an end date) | device-control, zones | notes/automations.md |
@@ -33,7 +33,6 @@ Build order: _foundation, then the slugs above in this order.
 | Zone | zones, scenes, automations, house-view | several rooms; behaves like a room |
 | Scene | rooms, zones, scenes, assistant | stored in the app; lamp colour and brightness, radiator temperature when wanted; belongs to one room or zone |
 | Automation | automations, heating, assistant | owned by the app, published to Home Assistant; heating schedules live here |
-| Weather and sun | weather, daylight | from Home Assistant; fake weather in the mock build |
 | Connection | ha-connection, settings, every feature that talks to Home Assistant | URL is user configuration; token obtained and refreshed by the app |
 
 ## Navigation overview
@@ -54,7 +53,7 @@ Build order: _foundation, then the slugs above in this order.
 - Live feedback: every change shows at once in the model, then is confirmed by Home Assistant.
 - Privacy: assistant sends words, names and states to Google, only after the user switches it on.
 - Builds: everyone builds with their own home's files; house package loader later. Variants mock (example home, fake Home Assistant) and real.
-- 3D viewer: device zoom, real sun, weather effects and grass need viewer work in ../3d-house-renderer/ (notes: "needs a new bridge call").
+- 3D viewer: device zoom needs viewer work in ../3d-house-renderer/ (notes: "needs a new bridge call"); in the first version the 3D house shows day/night lighting only, no real sun position, no grass and no weather.
 
 ## Open questions
 - OQ-3 [non-blocking] (app): Which languages must the app support in the first version?

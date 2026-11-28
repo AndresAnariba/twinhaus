@@ -119,3 +119,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 ## [2026-11-28] ingest | Phone crash investigation corrected: one failure also hits the old viewer
 - guides/viewer-crash-on-powervr-phone.md: tests 11 and 12 (app put back to before the feature: the same driver crash four times in a row, then three clean starts with nothing changed); the crash at start is not caused by the sun and weather viewer; hypotheses revised, the result of test 10 voided, a first step added (count starts with the old viewer)
 - Status note on concepts/day-night-lighting.md adjusted; lesson added: run the unchanged version as often as the changed one
+
+## [2026-11-28] ingest | App design: first version without weather in the 3D house
+- Owner dropped grass and 3D weather effects for the first app version; weather is text at home level; the house keeps gradual day/night lighting without a drawn sun.

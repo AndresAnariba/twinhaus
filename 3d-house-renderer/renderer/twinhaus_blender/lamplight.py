@@ -28,7 +28,7 @@ from twinhaus_blender.meshes import assign_material, mesh_from_prisms, new_objec
 LAMP_POWER = 30.0
 LAMP_MAX = 2.0  # brighter values are clipped: with the surface color they are over white on screen anyway
 LAMPS_PER_MAP = 3  # one lamp per color channel
-BLOCKER_COLOR = "#aaa8a4"  # upper walls and ceiling: what the lamp light bounces off. Darker than white paint, so shadows stay readable
+BLOCKER_COLOR = "#8f8d89"  # upper walls and ceiling: what the lamp light bounces off. Much darker than white paint, so the shadows of furniture stay readable
 CEILING_THICKNESS = 0.05
 SOFTNESS_RANGE = (0.02, 0.07)  # radius of the light source in meters; larger is softer shadows
 MAP_FILE = "house_lamps_{index}.png"
@@ -91,7 +91,10 @@ def place_devices(house: dict) -> tuple[list[bpy.types.Object], list[dict]]:
             high = Vector((max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners)))
             size = high - low
             softness = min(SOFTNESS_RANGE[1], max(SOFTNESS_RANGE[0], min(size.x, size.y, size.z) / 2))
-            lamps.append({"id": device["id"], "position": tuple((low + high) / 2), "softness": softness})
+            # The light comes from the middle of the glowing part, unless the model says otherwise.
+            source = next((obj for obj in created if obj.name.split(".")[0] == "light_source"), None)
+            position = source.matrix_world.translation if source is not None else (low + high) / 2
+            lamps.append({"id": device["id"], "position": tuple(position), "softness": softness})
 
         # A ceiling device is hidden most of the time, so it throws no shadows. The glowing
         # part of a lamp does not block its own light.

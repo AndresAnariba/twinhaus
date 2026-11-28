@@ -5,6 +5,7 @@
 // - A tap beside a lamp still means the lamp.
 // - With all lamps off again the picture is the starting picture.
 // - A ceiling lamp is hidden in the home view, also while it is on, and shown in its room.
+// - A heating radiator, a playing speaker and a cleaning robot move, and stop where they started.
 // - Night and day fade and come back to the same picture.
 // - The picture comes back after the graphics context was lost.
 //
@@ -151,6 +152,27 @@ try {
       await page.evaluate(() => window.twinhaus.focusRoom(null, { animate: false }));
       await allOff();
       check("after the tap test the picture is the starting picture", (await picture()) === startPicture);
+    }
+
+    // --- radiators, speakers and the robot: the animation runs while they work, and leaves nothing behind
+    {
+      const WORKING = { climate: { hvacAction: "heating" }, media_player: { state: "playing" }, vacuum: { state: "cleaning" } };
+      const RESTING = { climate: { hvacAction: "idle" }, media_player: { state: "idle" }, vacuum: { state: "docked" } };
+      const workers = manifest.devices.filter((device) => WORKING[device.type]);
+      for (const device of workers) {
+        await page.evaluate(([id, state]) => window.twinhaus.setDeviceState(id, state), [device.id, WORKING[device.type]]);
+        await settle();
+        const running = (await viewer()).animating.includes(device.id);
+        const first = await picture();
+        await page.waitForTimeout(400);
+        const moved = (await picture()) !== first;
+        check(`${device.id} (${device.type}) shows that it is working, and the picture moves`, running && moved, running && moved ? "" : running ? "the picture stands still" : "no animation");
+        await page.evaluate(([id, state]) => window.twinhaus.setDeviceState(id, state), [device.id, RESTING[device.type]]);
+        await settle();
+        const state = await viewer();
+        check(`${device.id} at rest: nothing moves and the picture is the starting picture`, state.animating.length === 0 && (await picture()) === startPicture);
+      }
+      if (!workers.length) console.log("[lamps] no radiator, speaker or robot in this house; skipping those checks");
     }
 
     // --- day and night

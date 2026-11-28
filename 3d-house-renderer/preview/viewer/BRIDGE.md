@@ -1,4 +1,4 @@
-# twinhaus viewer: JS bridge API (version 1.4)
+# twinhaus viewer: JS bridge API (version 1.5)
 
 The viewer is a self-contained web page (`viewer/index.html` + `viewer/viewer.js`, three.js
 bundled, no network access). The host app loads it in a WebView and talks to it through
@@ -17,7 +17,7 @@ viewer/index.html?manifest=../manifest.json
 | `nightBackground` | none | Hex color (write `#` as `%23`). The background turns into it as the daylight goes to 0. Without it the background stays as it is |
 | `rotate` | `0` | `1` enables the camera gestures from the start: rotate, tilt and zoom (see [Gestures](#gestures)) |
 | `autofocus` | `1` | `0`: tapping a room only emits `roomTapped`; the app calls `focusRoom` itself |
-| `demo` | `0` | `1`: standalone demo. Tapping a light toggles it locally, tapping the background returns home |
+| `demo` | `0` | `1`: standalone demo. Tapping a device switches it inside the viewer (a lamp on and off, a radiator heating, a speaker playing, the robot cleaning), tapping the background returns home |
 
 The page must be served over `http(s)` or an app-asset scheme, because it uses `fetch`.
 A plain `file://` URL does not work. On Android use `WebViewAssetLoader`; on iOS use a
@@ -41,7 +41,7 @@ Call these on `window.twinhaus` (for example with `evaluateJavascript`), after t
 | `setDaylight(level, { animate })` | `1` = the baked daylight (default), `0` = night. Lamps that are on stand out more the darker it is. The change fades over 0.6 s unless `animate` is `false`. The app can drive this from a day/night switch, the sun or the time of day |
 | `setPadding({ top, right, bottom, left })` | Screen areas in CSS pixels that native UI covers (a bottom sheet, a top bar). The house or room is framed inside the remaining area |
 | `getScreenPosition(deviceId)` | `{ x, y }`: where the device is on the canvas, in CSS pixels, or `null`. For native UI that points at a device |
-| `getState()` | `{ focusedRoom, daylight, lampLights, shaderPrograms, hiddenDevices, azimuth, elevation, view, zoom, maxZoom, rooms, devices }` for debugging and tests |
+| `getState()` | `{ focusedRoom, daylight, lampLights, shaderPrograms, hiddenDevices, animating, fadedWalls, azimuth, elevation, view, zoom, maxZoom, rooms, devices }` for debugging and tests. `animating`: devices whose working animation runs. `fadedWalls`: walls, and the paint on them, that are see-through in the current view |
 | `whenIdle()` | Promise that resolves when camera and fade animations have finished (used by tests) |
 
 `deviceId` is the device `id` from `manifest.json`, not the Home Assistant entity ID.
@@ -55,9 +55,9 @@ state when it arrives.
 | Device type | Fields | Visual |
 |---|---|---|
 | `light` | `on` (bool); `brightness` (0-255) or `brightnessPct` (0-100); one of `rgb` (`[r, g, b]`, 0-255), `color` (`"#rrggbb"`), `colorTempKelvin` | The lamp looks switched on: the emitter glows in exactly this color, scaled by brightness, and lights its surroundings with shadows. Up to 3 lit lamps cast shadows at once (those in the focused room first). Without a color the manifest's `emitter.defaultColor` is used |
-| `climate` | `hvacAction` (`"heating"`, `"idle"`, `"off"`) | Small animation while heating: warmth drifting up from the radiator |
-| `media_player` | `state` (`"playing"`, `"paused"`, `"idle"`) | Small animation while playing: soft rings spreading from the speaker |
-| `vacuum` | `state` (`"cleaning"`, `"returning"`, `"docked"`) | Soft pulse while cleaning |
+| `climate` | `hvacAction` (`"heating"`, `"idle"`, `"off"`) | While heating the radiator glows faintly, thin wavy lines of heat rise from it and fade, and warm light lies on the floor in front of it |
+| `media_player` | `state` (`"playing"`, `"paused"`, `"idle"`) | While playing, rings spread from the speaker and it swells very slightly on the beat |
+| `vacuum` | `state` (`"cleaning"`, `"returning"`, `"docked"`) | While cleaning the robot drives out of its dock and works the floor in front of it, a little towards the middle of the room, on a soft pool of light. Any other state brings it back in |
 | `switch` | `on` (bool) | Soft pulse while on |
 
 Example:
@@ -107,8 +107,28 @@ Tap rules:
 - **A lamp without baked light** (a build without the bake, or a lamp that was moved since)
   gets its light at runtime from a fixed set of lights (at most 8, of which 2 cast shadows).
 - **Devices are not lit by lamps.** A device looks the same whichever lamps are on.
+- **A lit shade keeps the color of its material**, and shows a small bright core at every
+  `glow_<n>` node of the device model.
+- **Nothing of another room hides a device of the open room.** A wall that crosses the line
+  from such a device to the camera fades to glass, also when it belongs to the next room.
+  Furniture of another room that stands in that line turns into a faint ghost.
+- **A faded wall takes no lamp light** and is half as visible at night, so it does not stand
+  as a glowing pane in front of a lit room.
 - **A ceiling device** (`mount: "ceiling"` in the manifest) is shown only while its room is
   open. In the home view a ceiling lamp that is on shows its light and shadows, not itself.
+
+## Working animations
+
+- They only say "this device is working". The viewer does not know where the real robot is
+  or how loud a speaker plays.
+- Each one fades in and out (about half a second; the robot takes a little over a second to
+  drive out or back), and leaves the device exactly as it was.
+- They are drawn a little in front of their device, towards the camera, so the wall or
+  screen behind it does not cut through them. Things in front of the device still hide them.
+- While any of them runs, the viewer draws every frame. With all devices at rest it draws
+  only when something changes.
+- A robot vacuum model needs a node named `robot` for the driving. Without it the device
+  gets the soft pulse of a switch.
 
 ## Gestures
 
@@ -131,6 +151,7 @@ Active with `rotate=1` or `setRotationEnabled(true)`.
 
 | Version | Change |
 |---|---|
+| 1.5 | Working animations for radiators, speakers and the robot vacuum, fading in and out. `returning` brings the robot back. In the demo a tap switches every kind of device. Paint on a wall fades with its wall; walls and furniture of other rooms no longer hide a device of the open room; faded walls take no lamp light. `getState` reports `animating` and `fadedWalls` |
 | 1.4 | Baked lamp light (`house.lampLight`), lamps fade on and off, `getScreenPosition`, a tap beside a device counts, the night has a cool tint |
 | 1.3 | Day and night: `setDaylight` fades, `setNightBackground` and the `nightBackground` parameter. Ceiling devices are hidden outside their room. A fixed set of lamp lights; devices are no longer lit by lamps. Recovery from a lost graphics context |
 | 1.2 | Tilt and zoom gestures, double tap. `setView` takes `zoom` and the full elevation range. `cameraChanged` and `getState` report elevation, zoom and view. The house is framed by its surrounding cylinder, so it keeps its size while rotating |
@@ -151,5 +172,8 @@ The viewer is one way to show the artifacts. `house.glb`, the device models and
   not colors (read them without color conversion), on the same UV set as the lightmap, one
   lamp per channel (`emitter.baked` of a device says which). Light of a lamp on a surface =
   `channel^2 * max * lamp color * brightness * emitter.intensity`, times the base color.
+  The viewer limits the sum softly at a little above white and keeps its color:
+  `sum * c * (1 - exp(-peak / c)) / peak`, with `peak` the largest of its three channels
+  and `c` = 0.95. A wall that has faded to glass takes no lamp light.
 - Device models are regular PBR glTF. The glowing part of a light is the node named in
   `emitter.node`.

@@ -3,6 +3,9 @@
 The station is a white tower with rounded edges and a low ramp in front of it. The round
 white robot with its small sensor turret is parked on the ramp, its back in the tower.
 Origin: on the floor, at the wall face behind the station. The robot looks towards -Y.
+
+The robot's parts hang on the node `robot`, which sits on the floor at the robot's center.
+The viewer moves that node while the robot is cleaning.
 """
 
 from __future__ import annotations
@@ -43,17 +46,17 @@ def build(materials: MaterialLibrary) -> None:
     lathe(
         robot,
         [(0.0, base), (ROBOT_RADIUS * 0.94, base), (ROBOT_RADIUS, base + 0.012), (ROBOT_RADIUS, base + ROBOT_HEIGHT - 0.012), (ROBOT_RADIUS * 0.95, base + ROBOT_HEIGHT), (0.0, base + ROBOT_HEIGHT)],
-        center=(0, robot_y, 0),
         segments=32,
     )
-    add_part(root, MODEL, "robot", robot, white)
+    robot_root = new_empty("robot", root)
+    robot_root.location = (0, robot_y, 0)
+    add_part(robot_root, MODEL, "robot_body", robot, white)
 
     details = bmesh.new()  # the sensor turret and the dark bumper band at the front
-    cylinder(details, 0.045, 0.043, 0.022, (0, robot_y + 0.03, base + ROBOT_HEIGHT), segments=20)
+    cylinder(details, 0.045, 0.043, 0.022, (0, 0.03, base + ROBOT_HEIGHT), segments=20)
     lathe(
         details,
         [(ROBOT_RADIUS + 0.001, base + 0.022), (ROBOT_RADIUS + 0.003, base + 0.03), (ROBOT_RADIUS + 0.003, base + 0.05), (ROBOT_RADIUS + 0.001, base + 0.058)],
-        center=(0, robot_y, 0),
         segments=32,
     )
-    add_part(root, MODEL, "details", details, materials.get("lacquer", DARK))
+    add_part(robot_root, MODEL, "robot_details", details, materials.get("lacquer", DARK))

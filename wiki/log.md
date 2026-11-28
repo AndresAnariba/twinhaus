@@ -81,3 +81,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] decision | 3D display layer: WebView accepted
 - /decisions/0005-3d-display-layer.md is accepted: the owner stays with three.js in a WebView. The native prototype is parked on a local branch. Updated the decisions index and the app docs
+
+## [2026-11-28] ingest | Working animations, device visibility, critic round 2
+- Radiators, speakers and the robot vacuum show that they work (bridge 1.5). Paint fades with its wall; walls and furniture of other rooms no longer hide a device of the open room; faded walls take no lamp light. A lamp model can mark where its light leaves it (light_source). Review close-ups per device. Updated /concepts/renderer-architecture.md and /guides/lessons-learned.md

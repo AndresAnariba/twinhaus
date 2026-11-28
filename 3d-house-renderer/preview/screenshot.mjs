@@ -3,12 +3,15 @@
 // saves PNGs to <artifacts>/previews/.
 //
 // Usage:
-//   node screenshot.mjs --artifacts <folder> [--shots <shots.json>] [--width 1280] [--height 960]
+//   node screenshot.mjs --artifacts <folder> [--shots <shots.json>] [--width 1280] [--height 960] [--scale 1]
 //   node screenshot.mjs --help
 //
 // Without --shots it takes the standard set: home view, every room, and every light switched on.
 // A shots file is a JSON array of
-//   { "name", "focusRoom"?, "azimuth"?, "elevation"?, "zoom"?, "daylight"?, "nightBackground"?, "states"?: { deviceId: state } }.
+//   { "name", "focusRoom"?, "azimuth"?, "elevation"?, "zoom"?, "daylight"?, "nightBackground"?, "states"?: { deviceId: state },
+//     "closeUp"?: { "device", "width", "height" }, "wait"?: milliseconds }.
+// "closeUp" saves only the part of the picture around one device (size in CSS pixels; use
+// --scale for more detail). "wait" lets a running animation move on before the picture is taken.
 
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
@@ -24,13 +27,14 @@ const option = (name, fallback) => {
 };
 
 if (args.includes("--help") || args.includes("-h") || !option("artifacts")) {
-  console.log("Usage: node screenshot.mjs --artifacts <folder> [--shots <shots.json>] [--width 1280] [--height 960]\nSaves PNG screenshots of the viewer to <artifacts>/previews/.");
+  console.log("Usage: node screenshot.mjs --artifacts <folder> [--shots <shots.json>] [--width 1280] [--height 960] [--scale 1]\nSaves PNG screenshots of the viewer to <artifacts>/previews/.");
   process.exit(args.includes("--help") || args.includes("-h") ? 0 : 2);
 }
 
 const artifacts = resolve(option("artifacts"));
 const width = Number(option("width", 1280));
 const height = Number(option("height", 960));
+const scale = Number(option("scale", 1));
 const previews = join(artifacts, "previews");
 if (!existsSync(join(artifacts, "viewer", "index.html"))) {
   console.error(`[screenshot] ${join(artifacts, "viewer", "index.html")} is missing. Run tools/package.py first.`);
@@ -61,7 +65,7 @@ await mkdir(previews, { recursive: true });
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let failed = false;
 try {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   page.setDefaultTimeout(60000); // never hang forever: a stuck step fails the run instead
   const problems = [];
   page.on("console", (message) => {
@@ -83,10 +87,23 @@ try {
       if (current.states) viewer.setDeviceStates(current.states);
       await viewer.whenIdle();
     }, { ...shot, idle });
-    await page.waitForTimeout(700); // let dimming and wall fading settle
+    await page.waitForTimeout(700 + (shot.wait ?? 0)); // let dimming and wall fading settle
     await page.evaluate(() => window.twinhaus.whenIdle());
     const file = join(previews, `${shot.name}.png`);
-    await page.screenshot({ path: file, animations: "allow", caret: "initial" });
+    let clip;
+    if (shot.closeUp) {
+      const point = await page.evaluate((id) => window.twinhaus.getScreenPosition(id), shot.closeUp.device);
+      if (!point) throw new Error(`shot ${shot.name}: no device ${shot.closeUp.device}`);
+      const clipWidth = Math.min(width, shot.closeUp.width);
+      const clipHeight = Math.min(height, shot.closeUp.height);
+      clip = {
+        x: Math.round(Math.min(width - clipWidth, Math.max(0, point.x - clipWidth / 2))),
+        y: Math.round(Math.min(height - clipHeight, Math.max(0, point.y - clipHeight / 2))),
+        width: clipWidth,
+        height: clipHeight,
+      };
+    }
+    await page.screenshot({ path: file, animations: "allow", caret: "initial", clip });
     console.log(`[screenshot] ${file}`);
   }
   if (problems.length) {

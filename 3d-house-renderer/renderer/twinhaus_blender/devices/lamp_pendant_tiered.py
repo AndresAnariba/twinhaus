@@ -17,8 +17,8 @@ from twinhaus_blender.materials import MaterialLibrary
 from twinhaus_blender.meshes import lathe, new_empty, tube
 
 MODEL = "lamp_pendant_tiered"
-BAMBOO = "#cf9c58"
-STRIP = "#96692f"
+BAMBOO = "#d3b890"  # pale, natural bamboo: switched off it must not look lit
+STRIP = "#a07f54"
 DROP = 0.27  # ceiling to the top of the shade
 WEAVE = 0.004  # how far the strips stand out
 RIBS = 18

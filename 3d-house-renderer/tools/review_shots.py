@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the review set: every view in every case, as labelled contact sheets.
+"""Render the review set: every view in every case, and close-ups of the devices, as labelled contact sheets (views_NN.png, devices_NN.png).
 
 For a visual review (by a person or by the visual-qa agent) one needs to see the whole
 house and every room with devices, by day and at night, with everything off, everything on,
@@ -28,6 +28,25 @@ from PIL import Image, ImageDraw
 ACTIVE = {"climate": {"hvacAction": "heating"}, "media_player": {"state": "playing"}, "vacuum": {"state": "cleaning"}, "switch": {"on": True}}
 LAMP_ON = {"on": True, "brightness": 255}
 TILE = (800, 600)
+CLOSE_UP = (400, 300)  # CSS pixels around a device; drawn at double size, so it fills a tile
+CLOSE_UP_SCALE = 2
+
+
+def device_shots(manifest: dict, night_background: str) -> list[dict]:
+    """Close-ups of every device that is not a lamp: resting, working at two moments of its
+    animation, and working at night."""
+    night = {"daylight": 0, "nightBackground": night_background}
+    shots = []
+    for device in manifest["devices"]:
+        if device["type"] not in ACTIVE:
+            continue
+        on = {device["id"]: ACTIVE[device["type"]]}
+        base = {"focusRoom": device["roomId"], "closeUp": {"device": device["id"], "width": CLOSE_UP[0], "height": CLOSE_UP[1]}}
+        shots.append({"name": f"device_{device['id']}_day_off", **base})
+        shots.append({"name": f"device_{device['id']}_day_on", **base, "states": on})
+        shots.append({"name": f"device_{device['id']}_day_on_later", **base, "states": on, "wait": 450})
+        shots.append({"name": f"device_{device['id']}_night_on", **base, **night, "states": on})
+    return shots
 
 
 def review_shots(manifest: dict, night_background: str) -> list[dict]:
@@ -64,10 +83,10 @@ def review_shots(manifest: dict, night_background: str) -> list[dict]:
     return shots
 
 
-def contact_sheets(previews: Path, names: list[str], out: Path) -> list[Path]:
-    """Four screenshots per sheet, each with its name written on it."""
+def contact_sheets(previews: Path, names: list[str], out: Path, label: str) -> list[Path]:
+    """Four screenshots per sheet, each with its name written on it. Sheets are named <label>_NN.png."""
     out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob("sheet_*.png"):
+    for old in [*out.glob(f"{label}_*.png"), *out.glob("sheet_*.png")]:  # sheet_*: the naming before there were two kinds
         old.unlink()
     sheets = []
     for start in range(0, len(names), 4):
@@ -78,7 +97,7 @@ def contact_sheets(previews: Path, names: list[str], out: Path) -> list[Path]:
             draw.rectangle((0, 0, 12 + 7 * len(name), 18), fill=(0, 0, 0))
             draw.text((6, 3), name, fill=(255, 255, 255))
             sheet.paste(tile, ((slot % 2) * (TILE[0] + 10), (slot // 2) * (TILE[1] + 10)))
-        path = out / f"sheet_{start // 4 + 1:02d}.png"
+        path = out / f"{label}_{start // 4 + 1:02d}.png"
         sheet.save(path)
         sheets.append(path)
     return sheets
@@ -88,22 +107,31 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Render every view in every case and put the screenshots on labelled contact sheets in <artifacts>/review/.")
     parser.add_argument("--out", type=Path, default=DEFAULT_ARTIFACTS, help="artifacts folder (default: artifacts/)")
     parser.add_argument("--night-background", default="#1e2028", help="page color at night (default #1e2028)")
+    parser.add_argument("--only", choices=("all", "views", "devices"), default="all", help="views: rooms and lamps; devices: close-ups of radiators, speakers and the robot (default: all)")
     args = parser.parse_args()
 
     out = args.out.resolve()
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    shots = review_shots(manifest, args.night_background)
     review = out / "review"
     review.mkdir(parents=True, exist_ok=True)
-    shots_file = review / "shots.json"
-    shots_file.write_text(json.dumps(shots, indent=1), encoding="utf-8")
-
     ensure_browser()
-    code = run_node("screenshot.mjs", ["--artifacts", str(out), "--shots", str(shots_file), "--width", "1280", "--height", "960"])
-    if code != 0:
-        return code
-    sheets = contact_sheets(out / "previews", [shot["name"] for shot in shots], review)
-    print(f"[review] {len(shots)} screenshot(s) on {len(sheets)} sheet(s) in {review}")
+    # Two runs of the browser: whole views as they are, device close-ups at double detail.
+    runs = []
+    if args.only in ("all", "views"):
+        runs.append(("views", review_shots(manifest, args.night_background), 1))
+    if args.only in ("all", "devices"):
+        runs.append(("devices", device_shots(manifest, args.night_background), CLOSE_UP_SCALE))
+    count = 0
+    sheets = []
+    for label, shots, scale in runs:
+        shots_file = review / f"shots_{label}.json"
+        shots_file.write_text(json.dumps(shots, indent=1), encoding="utf-8")
+        code = run_node("screenshot.mjs", ["--artifacts", str(out), "--shots", str(shots_file), "--width", "1280", "--height", "960", "--scale", str(scale)])
+        if code != 0:
+            return code
+        count += len(shots)
+        sheets.extend(contact_sheets(out / "previews", [shot["name"] for shot in shots], review, label))
+    print(f"[review] {count} screenshot(s) on {len(sheets)} sheet(s) in {review}")
     return 0
 
 

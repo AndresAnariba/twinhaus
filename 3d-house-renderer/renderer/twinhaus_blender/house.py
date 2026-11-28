@@ -126,7 +126,9 @@ def build_house(house: dict) -> HouseScene:
         obj.parent = room_roots[item["roomId"]]
         add_uv_layers(mesh)
         assign_material(obj, materials.get(item["material"]))
-        _tag(obj, "decor", roomId=item["roomId"])
+        # The viewer fades a painted shape together with the wall it is painted on.
+        wall_node = next(s.node for s in segments if s.wall_id == item["wallId"] and s.index == item["segment"])
+        _tag(obj, "decor", roomId=item["roomId"], wall=wall_node)
         scene.static.append(obj)
 
     # Ground: a plane that only exists to receive the soft shadow of the house.

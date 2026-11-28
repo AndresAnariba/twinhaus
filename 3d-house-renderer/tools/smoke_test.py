@@ -33,6 +33,7 @@ EXPECTED = [
     "models/devices/lamp_pendant_woven.glb",
     "models/devices/radiator_panel.glb",
     "models/devices/speaker_compact.glb",
+    "models/devices/vacuum_station.glb",
     "viewer/index.html",
     "viewer/viewer.js",
     "previews/blender_home.png",
@@ -79,7 +80,7 @@ def main() -> int:
         {"name": "smoke_room_lamp_color", "focusRoom": "room_a", "states": lamp_on},
         {"name": "smoke_home_lamp_color", "focusRoom": None, "states": lamp_on},
         {"name": "smoke_room_evening_lamp", "focusRoom": "room_a", "daylight": 0.25, "states": {"floor_lamp": {"on": True, "brightness": 255, "colorTempKelvin": 2700}}},
-        {"name": "smoke_home_devices_active", "focusRoom": None, "daylight": 1, "states": {**lamp_off, "radiator": {"hvacAction": "heating"}, "speaker": {"state": "playing"}}},
+        {"name": "smoke_home_devices_active", "focusRoom": None, "daylight": 1, "states": {**lamp_off, "radiator": {"hvacAction": "heating"}, "speaker": {"state": "playing"}, "vacuum": {"state": "cleaning"}}},
     ]
     shots_file = work / "shots.json"
     shots_file.write_text(json.dumps(shots, indent=2), encoding="utf-8")

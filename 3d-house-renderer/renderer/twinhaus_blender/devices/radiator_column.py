@@ -15,8 +15,8 @@ from twinhaus_blender.materials import MaterialLibrary
 from twinhaus_blender.meshes import bevelled_box, new_empty, tube
 
 MODEL = "radiator_column"
-PAINT = "#e6dcc6"
-STONE = "#e9e3d6"
+PAINT = "#e2d3b3"  # cream, not white
+STONE = "#c8bfae"  # grey-beige stone
 LENGTH = 2.0
 HEIGHT = 0.47  # of the columns
 CLEARANCE = 0.07

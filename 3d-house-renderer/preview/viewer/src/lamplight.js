@@ -13,9 +13,10 @@ const CHANNELS = 3; // lamps per map: red, green, blue
 const NIGHT_TINT = new Color(0.56, 0.68, 1.0); // moonlight: the baked daylight turns cool as it fades
 const DAY_TINT = new Color(1, 1, 1);
 const LIGHTMAP_LINE = "irradiance += lightMapIrradiance;";
-// Right beside a lamp the baked light is far over white. It runs smoothly into this ceiling
-// instead of being cut off, so a wall next to a lamp keeps its color and shows no hard edge.
-const LAMP_CEILING = (1.3 * Math.PI).toFixed(4);
+// Right beside a lamp the baked light is far over white. Its brightness runs smoothly into
+// this ceiling instead of being cut off, and its color stays as it is: a wall next to a warm
+// lamp is bright and warm, not a white patch with a hard edge.
+const LAMP_CEILING = (0.95 * Math.PI).toFixed(4);
 
 export class LampLight {
   /** `settings` is manifest.house.lampLight, or null when no lamp was baked. `textures` are its maps, loaded. */
@@ -48,8 +49,16 @@ export class LampLight {
         `lampSum += lampTexel.r * lampColors[ ${first} ] + lampTexel.g * lampColors[ ${first + 1} ] + lampTexel.b * lampColors[ ${first + 2} ];`,
       );
     }
-    if (this.mapCount) lookups.push(`irradiance += ${LAMP_CEILING} * ( 1.0 - exp( - lampSum / ${LAMP_CEILING} ) );`);
-    const declarations = ["uniform vec3 daylightTint;"];
+    if (this.mapCount) {
+      lookups.push(
+        "float lampPeak = max( lampSum.r, max( lampSum.g, lampSum.b ) );",
+        `irradiance += lampSum * ( lampShare * ${LAMP_CEILING} * ( 1.0 - exp( - lampPeak / ${LAMP_CEILING} ) ) / max( lampPeak, 0.0001 ) );`,
+      );
+    }
+    // How much of the lamp light this surface takes: 1, and 0 for a wall that has faded to glass
+    // (a pane that caught the light would glow in front of the room).
+    material.userData.lampShare = { value: 1 };
+    const declarations = ["uniform vec3 daylightTint;", "uniform float lampShare;"];
     if (this.mapCount) declarations.push(`uniform sampler2D lampMaps[ ${this.mapCount} ];`, `uniform vec3 lampColors[ ${this.mapCount * CHANNELS} ];`);
     const lighting = ShaderChunk.lights_fragment_maps.replace(
       LIGHTMAP_LINE,
@@ -59,6 +68,7 @@ export class LampLight {
 
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
+      shader.uniforms.lampShare = material.userData.lampShare;
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>\n${declarations.join("\n")}`)
         .replace("#include <lights_fragment_maps>", lighting);

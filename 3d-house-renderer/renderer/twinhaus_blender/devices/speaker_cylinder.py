@@ -12,8 +12,8 @@ from twinhaus_blender.materials import MaterialLibrary
 from twinhaus_blender.meshes import cylinder, lathe, new_empty
 
 MODEL = "speaker_cylinder"
-BLACK = "#17181a"
-WRAP = "#101113"
+BLACK = "#3a3d42"  # the touch panel: lighter than the wrap, so the speaker shows on a dark shelf
+WRAP = "#26282c"
 WIDTH = 0.12
 DEPTH = 0.13
 HEIGHT = 0.1825

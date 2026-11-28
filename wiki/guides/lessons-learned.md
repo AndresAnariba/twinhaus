@@ -6,7 +6,7 @@ tags: [lessons, pitfalls, tooling]
 status: stable
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T00:13:00Z'
+  at: '2026-11-28T09:12:00Z'
 ---
 
 # Lessons learned
@@ -300,3 +300,75 @@ Found by the security review of the whole repo; context in the
   more samples than for daylight.
 - **Store the square root.** Lamp light spans a wide range. `sqrt(value / max)` in 8 bits
   keeps the dim end smooth; values above `max` are over white on screen anyway.
+
+## An effect drawn as a flat picture gets cut by the wall behind it
+
+Sound rings around a speaker were cut off by the screen or wall behind it; heat above a
+radiator sank into the wall.
+
+- **Why:** a picture that always faces the camera (a sprite) stands at right angles to the
+  line of sight. Seen from above, its upper half leans away from the camera, into whatever
+  stands behind the device.
+- **Do:** each frame, move the effect a little towards the camera (0.15 to 0.3 m along the
+  line of sight). With a parallel projection this does not change where it appears on screen,
+  only what it is in front of. Things that stand in front of the device still hide it, so
+  nothing shines through walls.
+
+## Paint on a wall has to fade with the wall
+
+A device standing against a wall was invisible from some view corners although the wall
+faded: a painted band on that wall stayed solid and, seen from behind, hid everything in
+front of it.
+
+- **Do:** export with every painted shape the name of the wall it is on (`wall` in the node
+  extras), and give it the wall's fade in the viewer. Fade it out fully, not to glass: paint
+  has no back.
+- **Also:** a wall of the neighbouring room can hide a device when it crosses the line of
+  sight, for example a short wall piece. The viewer now fades every wall that crosses the line
+  from a device of the open room to the camera.
+
+## Look at every device alone and close
+
+Pictures of whole rooms did not show that a device was hidden behind a wall, that an effect
+sat half a meter above its radiator, or that it was cut in half. A close-up per device did,
+at once.
+
+- **Do:** `tools/review_shots.py` renders a close-up of every radiator, speaker and robot at
+  rest, working at two moments half a second apart, and working at night. Two moments show
+  whether the animation moves and how.
+- **Do:** check with pictures, not by eye, that an animation leaves nothing behind. The lamp
+  check switches each device on, expects the picture to move, switches it off and expects
+  exactly the starting picture.
+
+## What reads as "working" without a word
+
+- **Heating:** soft blobs of orange that drift up read as flames. Wavy lines that rise and
+  fade, like the sign for "hot", read as heat at once. A slight warm tint of the radiator
+  itself helps; at night it needs half the strength.
+- **Cleaning:** a halo around a white dock was invisible by day. The robot leaving the dock
+  and moving slowly on a pool of light is seen at once. The viewer does not know where the
+  real robot is, so the movement stays right in front of the dock and only means "cleaning".
+- **Any state animation** fades in and out. A hard start or stop is the first thing that
+  feels cheap.
+
+## Where the light of a lamp starts
+
+A reflector lamp lit a patch the size of a plate, an uplight threw a round blob on the wall.
+
+- **Why:** the lamp's light was baked from the middle of its bulb, and the lamp's own body
+  shades the bake. A bulb deep in a reflector lights little more than the reflector.
+- **Do:** let the model say where the light leaves it (an empty node `light_source`). In the
+  mouth of a reflector the beam is wide and soft and reaches the floor. Deep in a cone it is a
+  narrow fan that widens up the wall.
+
+## Bright spots must keep their color, and glass must stay dark
+
+- A wall right next to a warm lamp turned into a white bar. Limiting each color channel on
+  its own makes every strong light white. Limit the brightness (the largest channel) and
+  scale the color with it: the spot is bright and still warm.
+- Walls that fade to glass in front of an open room caught the lamp light and stood there as
+  milky, glowing boxes at night. A faded wall takes no lamp light, and at night it is half as
+  visible as by day.
+- Less bounce makes shadows. The lamp bakes use a dark ceiling and dark upper walls. With
+  light ones the bounce filled every shadow of the furniture.
+

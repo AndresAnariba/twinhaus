@@ -65,7 +65,17 @@ and an optional `note`. Values with low confidence are questions for the owner, 
 | `ground` | A plane under the house that carries its shadow (see `house.ground` in the manifest) |
 
 Each mesh node also has glTF `extras`: `twinhaus_kind` (`wall`, `floor`, `furniture`,
-`window`, `threshold`, `room`) and where it applies `roomId`.
+`window`, `threshold`, `decor`, `room`) and where it applies `roomId`. A `decor` node also
+has `wall`: the name of the wall node it is painted on, so a viewer can hide the two together.
+
+## Node names in a device model
+
+| Node | Meaning |
+|---|---|
+| the node named in `emitter.node` | The glowing part of a light: a bulb or a shade |
+| `glow_<n>` | An empty node where the bright core of a lit lamp is seen (the bulb behind a shade, the lens of a spot) |
+| `light_source` | An empty node where the light leaves the lamp, when that is not the middle of the glowing part (the mouth of a deep reflector). The lamp's light is baked from here |
+| `robot` | In a robot vacuum model: the parent of the robot's parts, on the floor at the robot's center. The viewer drives this node around while the robot is cleaning |
 
 ## Changing a schema
 

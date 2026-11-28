@@ -3,7 +3,8 @@
 The Kotlin Multiplatform app with Compose Multiplatform (Android + iOS). The owner created
 the project (modules `androidApp`, `shared`, `iosApp`). So far it has one screen: the 3D
 dollhouse in a WebView (`shared/.../house/HouseViewer`), with rotate, tilt and zoom gestures,
-a reset button and a day/night button. Lamps toggle inside the viewer only (`demo=1`). No Home Assistant connection yet.
+a reset button and a day/night button. A tap switches a device inside the viewer only (`demo=1`):
+a lamp on and off, a radiator heating, a speaker playing, the robot cleaning. No Home Assistant connection yet.
 
 - **The architecture is the owner's to decide.** Add what is asked for, in the smallest way
   that works, and do not introduce frameworks, layers or patterns on your own. Ask first.
@@ -47,7 +48,7 @@ copies `manifest.json`, `models/` and `viewer/` into
 | `models/house.glb`, `models/house_lightmap.png`, `models/devices/*.glb` | glTF, +Y up, meters; node names in `../3d-house-renderer/spec/README.md` |
 | `viewer/`: three.js viewer with a JS bridge | `../3d-house-renderer/preview/viewer/BRIDGE.md` |
 
-Bridge summary (version 1.4; the document above is authoritative):
+Bridge summary (version 1.5; the document above is authoritative):
 
 - App to viewer: `setDeviceState(deviceId, state)`, `setDeviceStates(map)`,
   `focusRoom(roomId | null)`, `resetCamera()`, `setView({azimuth, elevation, zoom})`, `setRotationEnabled(bool)`,

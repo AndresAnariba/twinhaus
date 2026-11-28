@@ -1,7 +1,8 @@
 """Wall-mounted panel radiators with a smart thermostat head, in three sizes.
 
-White steel panel with shallow vertical flutes, a grille on top, a valve at the lower corner
-and a round thermostat head with a small display: the smart part of the radiator.
+White steel panel with vertical flutes on both faces (a radiator on a wall that fades is
+seen from behind), a grille on top, a valve at the lower corner and a round thermostat head
+with a small display: the smart part of the radiator.
 Origin: on the floor, at the wall face. The radiator hangs above the floor and extends
 towards -Y (into the room). The thermostat sits at the +X end.
 
@@ -35,16 +36,16 @@ def build_panel(model: str, width: float, height: float, materials: MaterialLibr
     bevelled_box(panel, (width, DEPTH, height), (0, center_y, CLEARANCE + height / 2), bevel=0.012)
     flutes = max(4, round(width / FLUTE_PITCH))
     pitch = width / flutes
-    for index in range(flutes):  # shallow vertical flutes on the front
+    back = center_y + DEPTH / 2
+    for index in range(flutes):  # vertical flutes, front and back
         x = -width / 2 + pitch * (index + 0.5)
-        bevelled_box(panel, (pitch * 0.55, 0.01, height * 0.84), (x, front - 0.003, CLEARANCE + height / 2), bevel=0.003)
-    for x in (-width * 0.36, width * 0.36):  # the brackets that hold it on the wall
-        bevelled_box(panel, (0.03, WALL_GAP, 0.05), (x, -WALL_GAP / 2, CLEARANCE + height * 0.75))
+        for face in (front - 0.004, back + 0.004):
+            bevelled_box(panel, (pitch * 0.5, 0.014, height * 0.86), (x, face, CLEARANCE + height / 2), bevel=0.004)
     add_part(root, model, "body", panel, materials.get("lacquer"))
 
     grille = bmesh.new()  # the air outlet on top
     bevelled_box(grille, (width * 0.96, DEPTH * 0.72, 0.006), (0, center_y, top + 0.001))
-    add_part(root, model, "grille", grille, materials.get("lacquer", "#c9c7c2"))
+    add_part(root, model, "grille", grille, materials.get("lacquer", "#b4b2ad"))
 
     # Valve and thermostat head at the lower +X corner, the head pointing sideways.
     valve_z = CLEARANCE + 0.07

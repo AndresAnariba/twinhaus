@@ -1,7 +1,7 @@
 // twinhaus viewer: isometric dollhouse with home view, room view, device state and taps.
 // Behaviour spec: wiki/concepts/product-vision.md. Bridge API: viewer/BRIDGE.md.
 
-import { Color, LinearFilter, MeshBasicMaterial, MultiplyBlending, PCFShadowMap, PMREMGenerator, PointLight, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
+import { Box3, Color, LinearFilter, MeshBasicMaterial, MultiplyBlending, PCFShadowMap, PMREMGenerator, PointLight, Ray, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -22,12 +22,15 @@ const WHEEL_ZOOM = 0.0016; // zoom per wheel pixel (desktop)
 const STEEP_VIEW = 70; // from this elevation up nothing stands in front of a room, so no wall fades
 const DIM_AMOUNT = 0.4; // how much other rooms darken in room view
 const FADED_WALL_OPACITY = 0.1;
+const GHOST_OPACITY = 0.13; // furniture of another room that hides a device of the open room
 const FADED_WALL_TINT = 0.35; // a faded wall is also darkened, or lamp light would turn it into a glowing pane
 const FACING_THRESHOLD = 0.2;
 const GROUND_LIGHTMAP_FACTOR = Math.PI; // three.js applies 1/PI to lightmaps, also on MeshBasicMaterial
 const GROUND_OPEN_MARGIN = 1.04; // open ground lands slightly above 1 and is clamped, hiding bake noise
 const TALL_WALL = 1.6; // walls above this height fade in the home view when they face the camera
 const EASE_PER_SECOND = 7;
+const TOWARD_CAMERA = new Vector3(); // reused every frame
+const SIGHT = new Ray(); // the line from a device to the camera
 const HOME_MARGIN = 0.35; // meters of air around the house in the home view
 const ROOM_MARGIN = 0.55;
 // The scene has a fixed set of lamp lights that the lamps which are on share. Their number
@@ -215,6 +218,7 @@ async function setupHouse(manifest, baseUrl, loader, environment) {
     };
     state.parts.push(part);
     part.name = owner.name;
+    part.wall = kind === "decor" ? owner.userData.wall ?? null : null; // the wall a painted shape is on
     state.partByMesh.set(node, part);
   });
   scene.add(gltf.scene);
@@ -223,6 +227,7 @@ async function setupHouse(manifest, baseUrl, loader, environment) {
   for (const part of state.parts) {
     part.mesh.geometry.computeBoundingBox();
     part.center = part.mesh.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(part.mesh.matrixWorld);
+    part.box = new Box3().setFromObject(part.mesh);
     part.top = part.mesh.geometry.boundingBox.max.clone().applyMatrix4(part.mesh.matrixWorld).y;
   }
   const bounds = manifest.house.bounds;
@@ -255,6 +260,7 @@ async function setupDevices(manifest, baseUrl, loader, environment) {
   for (const entry of manifest.devices) {
     const gltf = await models.get(entry.model);
     const device = new Device(entry, gltf.scene, environment, state.lampLight);
+    device.roomCenter = state.rooms.get(entry.roomId)?.centroid ?? null; // a cleaning robot works towards it
     device.refresh();
     scene.add(...device.objects());
     state.devices.set(entry.id, device);
@@ -297,6 +303,26 @@ function updateTargets() {
       part.dimTarget = part.roomId === state.focusedRoom ? 0 : 1;
     }
   }
+  // No wall may hide a device of the open room. A wall of the next room can do that too, for
+  // example a short wall piece in front of a corner.
+  if (focused && !steep) {
+    SIGHT.direction.copy(toCamera);
+    for (const device of state.devices.values()) {
+      if (device.roomId !== state.focusedRoom) continue;
+      SIGHT.origin.copy(device.center);
+      for (const part of state.parts) {
+        if (part.fadeTarget !== 1 || !SIGHT.intersectsBox(part.box)) continue;
+        if (part.kind === "wall" || part.kind === "window") part.fadeTarget = FADED_WALL_OPACITY;
+        // Furniture of another room can stand in the way too (for example a tall cabinet).
+        else if (part.kind === "furniture" && part.roomId !== state.focusedRoom) part.fadeTarget = GHOST_OPACITY;
+      }
+    }
+  }
+  // Paint belongs to its wall: seen from behind through a faded wall it would be a solid screen.
+  const fadedWalls = new Set(state.parts.filter((part) => part.fadeTarget < 1).map((part) => part.name));
+  for (const part of state.parts) {
+    if (part.wall && fadedWalls.has(part.wall)) part.fadeTarget = 0;
+  }
   for (const device of state.devices.values()) {
     device.dimTarget = focused && device.roomId !== state.focusedRoom ? 1 : 0;
     device.presenceTarget = !device.ceiling || device.roomId === state.focusedRoom ? 1 : 0;
@@ -309,12 +335,16 @@ function applyPart(part) {
   const brightness = (1 - DIM_AMOUNT * part.dim) * (FADED_WALL_TINT + (1 - FADED_WALL_TINT) * solid);
   material.color.copy(part.baseColor).multiplyScalar(brightness);
   const ambient = NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight;
+  // Window glass has no light of its own to lose at night: it would stay a pale pane in the dark.
+  if (part.kind === "window") material.color.multiplyScalar(0.25 + 0.75 * state.daylight);
   if (material.lightMap) {
     // The ground only darkens the background where the house shades it; the background itself does not get darker in the evening.
     material.lightMapIntensity = part.baseLightMapIntensity * (part.kind === "ground" ? 1 : ambient);
   }
   if (material.envMap) material.envMapIntensity = part.baseEnvMapIntensity * ambient; // reflections of the bright day fade with it
-  const opacity = part.baseOpacity * part.fade;
+  if (material.userData.lampShare) material.userData.lampShare.value = solid;
+  // At night a pane of glass in front of a lit room would be a milky box: half as visible.
+  const opacity = part.baseOpacity * part.fade * (1 - 0.5 * (1 - solid) * (1 - state.daylight));
   const transparent = opacity < 0.995;
   if (material.transparent !== transparent) {
     material.transparent = transparent;
@@ -519,6 +549,8 @@ const api = {
       lampLights: state.lampLights.length,
       shaderPrograms: renderer.info.programs?.length ?? 0, // must stay the same whichever lamps are on
       hiddenDevices: [...state.devices.values()].filter((device) => !device.group.visible).map((device) => device.id),
+      animating: [...state.devices.values()].filter((device) => device.effectLevel > 0).map((device) => device.id), // devices whose working animation runs
+      fadedWalls: [...new Set(state.parts.filter((part) => part.fadeTarget < 1).map((part) => part.name))], // walls, and the paint on them, made see-through for the current view
       azimuth: state.camera?.state.azimuth,
       elevation: state.camera?.state.elevation,
       view: state.camera?.view,
@@ -593,12 +625,25 @@ function pick(x, y) {
   return { type: "background" };
 }
 
+/** Standalone demo: a tap switches the device, the way Home Assistant's answer to a real tap would. */
+function switchDevice(device) {
+  const on = !device.isActive();
+  const next = {
+    light: { on },
+    switch: { on },
+    climate: { hvacAction: on ? "heating" : "idle" },
+    media_player: { state: on ? "playing" : "idle" },
+    vacuum: { state: on ? "cleaning" : "docked" },
+  }[device.type];
+  if (next) setDeviceState(device.id, next);
+}
+
 function handleTap(x, y) {
   const result = pick(x, y);
   if (result.type === "device") {
     const device = result.device;
     emit("deviceTapped", { deviceId: device.id, entityId: device.entry.entityId, type: device.type, roomId: device.roomId });
-    if (options.demo && device.type === "light") setDeviceState(device.id, { on: !device.isActive() });
+    if (options.demo) switchDevice(device);
   } else if (result.type === "room") {
     // Tapping the room you are in takes you back out to the whole house.
     const leaving = result.roomId === state.focusedRoom;
@@ -796,7 +841,8 @@ function frame(now) {
   state.cameraWasMoving = cameraMoving;
   const easing = easeValues(dt);
   let pulsing = false;
-  for (const device of state.devices.values()) pulsing = device.animate(now) || pulsing;
+  const towardCamera = state.camera.direction(TOWARD_CAMERA);
+  for (const device of state.devices.values()) pulsing = device.animate(now, towardCamera) || pulsing;
 
   if ((state.dirty || cameraMoving || easing || pulsing) && !state.contextLost) {
     renderer.render(scene, state.camera.camera);

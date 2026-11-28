@@ -101,6 +101,16 @@ def build_test_house() -> dict:
                 "rotation": 0,
                 "provenance": PROCEDURAL,
             },
+            {
+                "id": "vacuum",
+                "entityId": "vacuum.example_robot",
+                "type": "vacuum",
+                "roomId": "room_b",
+                "model": "vacuum_station",
+                "position": [7.0, 0.15, 0],
+                "rotation": 180,
+                "provenance": PROCEDURAL,
+            },
         ],
     }
 

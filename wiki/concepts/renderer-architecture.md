@@ -8,7 +8,7 @@ sources:
   - resource: /decisions/0004-3d-pipeline.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T00:13:00Z'
+  at: '2026-11-28T09:15:00Z'
 ---
 
 # Renderer architecture
@@ -79,6 +79,18 @@ tools, so the manifest and the model cannot disagree about names or positions.
 - A lamp without baked light falls back to a fixed set of runtime lights (at most 8, of
   which 2 cast shadows).
 - At night the baked daylight is dimmed and tinted cool, like moonlight.
+- Right beside a lamp the baked light is far brighter than the screen can show. Its
+  brightness runs softly into a ceiling a little above white and its color is kept, so the
+  wall next to a warm lamp is bright and warm instead of a white patch.
+- A lit shade keeps the color of its material (bamboo glows amber, smoked glass grey) and
+  shows a small bright core where the bulb is (`glow_<n>` nodes of the device model).
+- Nothing of another room may hide a device of the open room: besides the room's own walls
+  on the camera side, every wall that crosses the line from one of its devices to the camera
+  fades, and furniture of another room in that line turns into a faint ghost.
+- A faded wall takes no lamp light and is half as visible at night.
+- A lamp model can mark where its light leaves it (`light_source`): the mouth of a deep
+  reflector for a wide beam, deep in a cone for a narrow one. Without the mark the light is
+  baked from the middle of the glowing part.
 - Ceiling devices (`mount: "ceiling"`) are shown only while their room is open. They hang
   lower than in reality: at the real ceiling height a lamp appears to float beyond its room
   in the cutaway view.
@@ -86,7 +98,9 @@ tools, so the manifest and the model cannot disagree about names or positions.
   can drive it from the sun or the time of day. The parked idea of following the real sun,
   including the direction of the shadows, is described in
   [day and night with the real sun](/concepts/day-night-lighting.md).
-- Playing speakers and heating radiators show a small animation (sound rings, rising warmth).
+- A playing speaker, a heating radiator and a cleaning robot show a calm animation (sound rings; rising
+  lines of heat; the robot leaves its dock). They fade in and out and only say "it is working".
+- Paint on a wall (`decor`) fades together with its wall.
 - A second bake pass (ambient occlusion) is multiplied into the lightmap: the contact shadows
   in corners and under furniture that make the model read as solid.
 - Glossy and metallic house materials (kitchen fronts, glass, screens, chrome, ceramic)

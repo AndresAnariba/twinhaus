@@ -1,10 +1,10 @@
 // Device instances: placement, hit proxies, and the visual feedback for their state.
 //
 // Product vision: a lamp that is on looks really on (it lights its surroundings in the
-// bulb's color and intensity, and things cast shadows in its light). A playing speaker and a
-// heating radiator show a small, subtle animation. No text is ever drawn in 3D.
+// bulb's color and intensity, and things cast shadows in its light). A playing speaker, a
+// heating radiator and a cleaning robot show a calm animation. No text is ever drawn in 3D.
 
-import { AdditiveBlending, Box3, BoxGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, Vector3 } from "three";
+import { AdditiveBlending, Box3, BoxGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector3 } from "three";
 
 const POINT_LIGHT_GAIN = 2.4;
 const DAYLIGHT_LAMP_SHARE = 0.35; // in full daylight a lamp adds this share of its light: the eye is used to the bright room
@@ -18,12 +18,20 @@ const CORE_SIZE = 0.2; // the bright dot of the bulb seen through a shade or in 
 const ROOM_WHITE_SHARE = 0.25; // colored light still lights the room: this share of it counts as white
 const WHITE = new Color(1, 1, 1);
 const DIM_FACTOR = 0.65;
+const EFFECT_FADE_IN = 0.45; // seconds for a working animation to come in
+const EFFECT_FADE_OUT = 0.7;
+const EFFECT_LIFT = 0.3; // meters an animation is drawn in front of its device, towards the camera
+const HEAT_RISE_SECONDS = 3.0; // one line of heat takes this long to rise and fade
+const HEAT_LINE_HEIGHT = 0.19;
+const HEAT_GLOW = new Color("#ffa477"); // the faint glow of a radiator that heats: light peach
+const ROBOT_OUT = 0.55; // meters the cleaning robot drives out of its dock
+const ROBOT_ASIDE = 0.35; // and at most this far sideways, towards the middle of the room
 const ENV_INTENSITY = 0.95;
 const COLOR_KEYS = ["rgb", "color", "colorTempKelvin"];
 const EFFECT_COLORS = {
-  climate: new Color("#ff8a4d"),
-  media_player: new Color("#5aa9ff"),
-  vacuum: new Color("#7fe0c0"),
+  climate: new Color("#ff8232"), // amber
+  media_player: new Color("#4a93f5"),
+  vacuum: new Color("#45bfa3"),
   switch: new Color("#ffe2a8"),
   cover: new Color("#ffffff"),
   sensor: new Color("#ffffff"),
@@ -70,12 +78,52 @@ function softDot() {
 
 function softRing() {
   return canvasTexture("ring", (context, size) => {
-    const gradient = context.createRadialGradient(size / 2, size / 2, size * 0.3, size / 2, size / 2, size / 2);
+    const gradient = context.createRadialGradient(size / 2, size / 2, size * 0.36, size / 2, size / 2, size / 2);
     gradient.addColorStop(0, "rgba(255,255,255,0)");
-    gradient.addColorStop(0.72, "rgba(255,255,255,0.9)");
+    gradient.addColorStop(0.3, "rgba(255,255,255,0)");
+    gradient.addColorStop(0.6, "rgba(255,255,255,0.95)"); // a thin, clear ring
+    gradient.addColorStop(0.9, "rgba(255,255,255,0)");
     gradient.addColorStop(1, "rgba(255,255,255,0)");
     context.fillStyle = gradient;
     context.fillRect(0, 0, size, size);
+  });
+}
+
+/** A pool of light on the floor: even in the middle, where the thing standing on it hides it, soft at the rim. */
+function lightPool() {
+  return canvasTexture("pool", (context, size) => {
+    const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    gradient.addColorStop(0, "rgba(255,255,255,1)");
+    gradient.addColorStop(0.5, "rgba(255,255,255,0.9)");
+    gradient.addColorStop(0.72, "rgba(255,255,255,0.4)");
+    gradient.addColorStop(1, "rgba(255,255,255,0)");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, size, size);
+  });
+}
+
+/** One wavy line, as in the sign for "hot": soft at both ends. Drawn tall and narrow by its sprite. */
+function heatLine() {
+  return canvasTexture("heat", (context, size) => {
+    const fade = context.createLinearGradient(0, 0, 0, size);
+    fade.addColorStop(0, "rgba(255,255,255,0)");
+    fade.addColorStop(0.3, "rgba(255,255,255,0.95)");
+    fade.addColorStop(0.72, "rgba(255,255,255,0.95)");
+    fade.addColorStop(1, "rgba(255,255,255,0)");
+    context.strokeStyle = fade;
+    context.lineWidth = size * 0.15;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.beginPath();
+    const steps = 48;
+    for (let step = 0; step <= steps; step += 1) {
+      const along = step / steps;
+      const x = size / 2 + Math.sin(along * Math.PI * 2.5) * size * 0.24;
+      const y = size * (0.06 + 0.88 * (1 - along));
+      if (step === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+    context.stroke();
   });
 }
 
@@ -110,6 +158,7 @@ export class Device {
     this.dimTarget = 0;
     this.daylight = 1;
     this.effect = null;
+    this.effectLevel = 0; // 0 = at rest, 1 = the working animation is fully there
     // A ceiling device is shown only while its room is open. Its light shows always.
     this.ceiling = entry.mount === "ceiling";
     this.presence = this.ceiling ? 0 : 1;
@@ -121,6 +170,7 @@ export class Device {
     this.group.position.fromArray(entry.transform.position);
     this.group.quaternion.fromArray(entry.transform.rotation);
     this.group.scale.fromArray(entry.transform.scale);
+    this.restScale = this.group.scale.clone();
 
     const instance = model.clone(true);
     instance.traverse((node) => {
@@ -232,7 +282,7 @@ export class Device {
       case "media_player":
         return state.state === "playing";
       case "vacuum":
-        return state.state === "cleaning" || state.state === "returning";
+        return state.state === "cleaning"; // "returning" drives it back into the dock
       default:
         return false;
     }
@@ -289,7 +339,6 @@ export class Device {
     } else if (active && !this.effect) {
       this.effect = this.createEffect();
     }
-    if (this.effect) this.effect.group.visible = active;
 
     for (const material of this.materials) {
       if (this.emitter && material === this.emitter.mesh.material) continue;
@@ -341,10 +390,10 @@ export class Device {
     }
   }
 
-  /** Move the lamp towards the brightness and color it should have. Returns true while it is still changing. */
+  /** Move the lamp towards the brightness and color it should have, or another device's animation in or out. Returns true while it is still changing. */
   fade(dt) {
     const emitter = this.emitter;
-    if (!emitter) return false;
+    if (!emitter) return this.fadeEffect(dt);
     const recolor = emitter.level > 0 && !emitter.color.equals(emitter.targetColor);
     if (emitter.level === emitter.target && !recolor) return false;
     const step = dt / LAMP_FADE_SECONDS;
@@ -359,74 +408,181 @@ export class Device {
     return true;
   }
 
-  /** Small state animations. Speakers: sound rings. Radiators: rising warmth. Others: a soft pulse. */
+  /** Let the working animation come in and go out softly. Returns true while it is still changing. */
+  fadeEffect(dt) {
+    const effect = this.effect;
+    if (!effect) return false;
+    const target = this.isActive() ? 1 : 0;
+    if (this.effectLevel === target) return false;
+    const step = dt / (target ? effect.fadeIn : effect.fadeOut);
+    const gap = target - this.effectLevel;
+    this.effectLevel = Math.abs(gap) <= step ? target : this.effectLevel + Math.sign(gap) * step;
+    effect.group.visible = this.effectLevel > 0;
+    if (this.effectLevel === 0) effect.rest();
+    return true;
+  }
+
+  /**
+   * The animation that shows a device working. A speaker sends out rings of sound and thumps
+   * lightly. A radiator turns warm and lines of heat rise from it. A robot vacuum leaves its
+   * dock and works the floor in front of it. Everything else breathes a slow halo.
+   *
+   * `update(seconds, visibility, level)` draws one moment: `level` runs from 0 to 1 while the
+   * animation comes in, `visibility` also holds the dimming of other rooms. `rest` puts the
+   * device back as it was.
+   */
   createEffect() {
     const group = new Group();
+    group.visible = false; // fadeEffect shows it
     this.effects.add(group);
     const color = EFFECT_COLORS[this.type] ?? EFFECT_COLORS.sensor;
     const reach = Math.max(this.size.x, this.size.y, this.size.z);
-    const sprites = [];
     const add = (texture, count) => {
+      const created = [];
       for (let index = 0; index < count; index += 1) {
-        const item = sprite(texture);
+        const item = sprite(texture, { additive: false }); // plain color: additive light would vanish on a bright daytime wall
         item.visible = true;
         item.material.color.copy(color);
         group.add(item);
-        sprites.push(item);
+        created.push(item);
       }
+      return created;
     };
+    const base = { group, fadeIn: EFFECT_FADE_IN, fadeOut: EFFECT_FADE_OUT, lift: EFFECT_LIFT };
+
+    /** A soft pool of light on the floor, as a child of `parent`. `forward` moves it out from the wall. */
+    const floorPool = (parent, forward = 0) => {
+      const pool = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: lightPool(), color, transparent: true, opacity: 0, depthWrite: false }));
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(0, 0.006, forward); // just above the floor
+      pool.renderOrder = 10;
+      parent.add(pool);
+      return pool;
+    };
+    const night = () => 1 - this.daylight;
 
     if (this.type === "media_player") {
-      // Sound: rings that leave the speaker one after the other, grow and fade.
-      add(softRing(), 3);
-      const start = Math.max(0.22, reach * 0.9);
+      const rings = add(softRing(), 3);
+      const first = Math.min(0.5, Math.max(0.24, reach * 0.6));
       return {
-        group,
-        update: (seconds, visibility) => {
-          sprites.forEach((item, index) => {
-            const phase = (seconds / 2.6 + index / sprites.length) % 1;
-            item.scale.setScalar(start * (1 + 1.5 * phase));
-            item.material.opacity = 0.3 * (1 - phase) * (1 - phase) * Math.min(1, phase * 8) * visibility;
+        ...base,
+        update: (seconds, visibility, level) => {
+          rings.forEach((item, index) => {
+            const phase = (seconds / 2.1 + index / rings.length) % 1; // each ring leaves, grows and fades
+            item.scale.setScalar(first + 0.5 * phase);
+            // In the dark a ring glows by itself: it needs less.
+            item.material.opacity = 0.8 * (1 - 0.2 * night()) * Math.pow(1 - phase, 1.5) * Math.min(1, phase * 8) * visibility;
           });
+          // The speaker thumps: a short swell a little under twice a second.
+          const beat = Math.pow(Math.max(0, Math.sin(seconds * Math.PI * 3.4)), 8);
+          this.group.scale.copy(this.restScale).multiplyScalar(1 + 0.035 * beat * level);
         },
+        rest: () => this.group.scale.copy(this.restScale),
       };
     }
+
     if (this.type === "climate") {
-      // Warmth: soft wisps that rise along the whole length of the radiator. Their start
-      // times are spread by the golden ratio, so no two of them ever move in step.
+      // Heat: a few thin wavy lines rise from the top of the radiator and fade, the radiator
+      // glows faintly, and warm light lies on the floor in front of it. That pool is what
+      // one sees from far away. The lines start at times spread by the golden ratio, so no
+      // two of them move in step.
       const alongX = this.size.x >= this.size.z;
       const width = alongX ? this.size.x : this.size.z;
-      const count = Math.min(9, Math.max(3, Math.round(width / 0.24)));
-      add(softDot(), count);
+      const top = this.size.y / 2;
+      const lines = add(heatLine(), Math.min(5, Math.max(2, Math.round(width / 0.32))));
+      // The models stand with their back at the wall and reach into the room along +Z.
+      const pool = floorPool(this.group, 0.42);
+      pool.scale.set(width + 0.9, 1.25, 1);
       return {
-        group,
+        ...base,
+        lift: 0.15, // the lines stand close above the radiator, in front of the wall behind it
         update: (seconds, visibility) => {
-          sprites.forEach((item, index) => {
-            const phase = (seconds / 3.6 + index * 0.618) % 1;
-            const side = ((index + 0.5) / count - 0.5) * width * 0.88;
-            item.position.set(alongX ? side : 0, this.size.y * 0.5 + 0.04 + 0.4 * phase, alongX ? 0 : side);
-            item.scale.setScalar(0.2 + 0.2 * phase);
-            item.material.opacity = 0.24 * Math.sin(Math.PI * phase) * visibility;
+          lines.forEach((item, index) => {
+            const phase = (seconds / HEAT_RISE_SECONDS + index * 0.618) % 1;
+            const sway = 0.01 * Math.sin(seconds * 1.7 + index * 2.4);
+            const side = ((index + 0.5) / lines.length - 0.5) * width * 0.8 + sway;
+            const height = HEAT_LINE_HEIGHT * (0.85 + 0.3 * phase);
+            item.position.set(alongX ? side : 0, top + height / 2 - 0.02 + 0.1 * phase, alongX ? 0 : side);
+            item.scale.set(0.068, height, 1);
+            item.material.opacity = 0.78 * Math.sin(Math.PI * phase) * visibility;
           });
+          const breath = 0.5 + 0.5 * Math.sin(seconds * 1.4);
+          pool.material.opacity = (0.32 + 0.08 * breath + 0.06 * night()) * visibility;
+          // The radiator itself glows faintly: light peach, also in the dark.
+          const warmth = (0.1 + 0.03 * breath + 0.2 * night()) * visibility;
+          for (const material of this.materials) {
+            material.emissive.copy(HEAT_GLOW);
+            material.emissiveIntensity = warmth;
+          }
+        },
+        rest: () => {
+          pool.material.opacity = 0;
+          for (const material of this.materials) material.emissiveIntensity = 0;
         },
       };
     }
-    // Everything else (the cleaning robot, switches): a slow breathing halo.
-    add(softDot(), 1);
+
+    const robot = this.type === "vacuum" ? this.group.getObjectByName("robot") : null;
+    if (robot) {
+      // The robot drives out of its dock and works the floor in front of it in a slow figure
+      // of eight, on a soft pool of light, a little towards the middle of the room. Where the
+      // real robot is, the viewer does not know: this only says "it is cleaning". Switched
+      // off, it drives back in.
+      const home = robot.position.clone();
+      const glow = floorPool(robot);
+      const middle = this.roomCenter ? this.group.worldToLocal(this.roomCenter.clone()) : null;
+      const aside = middle ? Math.max(-ROBOT_ASIDE, Math.min(ROBOT_ASIDE, middle.x - home.x)) : 0;
+      const place = (seconds, out) => {
+        const forward = (ROBOT_OUT + 0.13 * Math.sin(seconds * 1.5)) * out; // away from the dock: local +Z
+        const sideways = (aside + 0.2 * Math.sin(seconds * 0.75)) * out;
+        robot.position.set(home.x + sideways, home.y, home.z + forward);
+        return { forward, sideways };
+      };
+      return {
+        ...base,
+        fadeIn: 1.3,
+        fadeOut: 1.3,
+        update: (seconds, visibility, level) => {
+          const before = place(seconds - 0.05, level);
+          const now = place(seconds, level);
+          // It looks where it is going. Parked, it looks out of the dock.
+          const heading = Math.atan2(now.sideways - before.sideways, now.forward - before.forward);
+          robot.rotation.y = heading * level;
+          const breath = 0.5 + 0.5 * Math.sin(seconds * 2.4);
+          glow.scale.setScalar(0.6 + 0.05 * breath);
+          glow.material.opacity = (0.4 + 0.15 * breath) * visibility;
+        },
+        rest: () => {
+          robot.position.copy(home);
+          robot.rotation.y = 0;
+          glow.material.opacity = 0;
+        },
+      };
+    }
+
+    const [halo] = add(softDot(), 1);
     return {
-      group,
+      ...base,
       update: (seconds, visibility) => {
         const breath = 0.5 + 0.5 * Math.sin(seconds * 2.4);
-        sprites[0].scale.setScalar(Math.max(0.5, reach * (1.5 + 0.3 * breath)));
-        sprites[0].material.opacity = (0.14 + 0.14 * breath) * visibility;
+        halo.scale.setScalar(Math.max(0.5, reach * (1.5 + 0.3 * breath)));
+        halo.material.opacity = (0.22 + 0.2 * breath) * visibility;
       },
+      rest: () => {},
     };
   }
 
-  /** Per-frame animation. Returns true while something is animating. */
-  animate(now) {
-    if (!this.effect || !this.effect.group.visible) return false;
-    this.effect.update(now / 1000, 1 - DIM_FACTOR * this.dim);
+  /**
+   * Per-frame animation. `towardCamera` is the direction from the house to the camera: the
+   * animation is drawn a little in front of its device, so the wall or screen behind it does
+   * not cut through it. Returns true while something is animating.
+   */
+  animate(now, towardCamera = null) {
+    const effect = this.effect;
+    if (!effect || this.effectLevel === 0) return false;
+    if (towardCamera) effect.group.position.copy(towardCamera).multiplyScalar(effect.lift);
+    const level = this.effectLevel * this.effectLevel * (3 - 2 * this.effectLevel); // eased
+    effect.update(now / 1000, (1 - DIM_FACTOR * this.dim) * level, level);
     return true;
   }
 

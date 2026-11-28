@@ -1,7 +1,8 @@
 """Tripod floor lamp: three slim legs and a large dome reflector that looks to the front (-Y).
 
 Painted metal in one pastel color, the leg tips copper-colored. The bulb sits deep inside the
-reflector, so the light leaves through its mouth only and the dome shades everything behind it.
+reflector. Its light is baked from the mouth of the reflector (`light_source`): a wide, soft
+beam to the front and down to the floor, while the dome shades everything behind it.
 Stands on the floor: origin under the middle of the tripod.
 """
 
@@ -12,7 +13,7 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 
-from twinhaus_blender.devices._parts import add_glow, add_part
+from twinhaus_blender.devices._parts import add_glow, add_light_source, add_part
 from twinhaus_blender.materials import MaterialLibrary
 from twinhaus_blender.meshes import cylinder, lathe, new_empty, sphere, tube
 
@@ -61,3 +62,4 @@ def build(materials: MaterialLibrary) -> None:
     bulb.transform(aim)
     add_part(root, MODEL, "emitter", bulb, materials.emitter(color="#f4f0e6"))
     add_glow(root, tuple(aim @ Vector((0, 0, DOME_DEPTH * 0.8))))  # seen in the mouth of the reflector
+    add_light_source(root, tuple(aim @ Vector((0, 0, DOME_DEPTH * 0.92))))

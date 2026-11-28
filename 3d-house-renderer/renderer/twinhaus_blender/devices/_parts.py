@@ -27,6 +27,18 @@ def add_glow(root: bpy.types.Object, position: tuple[float, float, float], index
     return glow
 
 
+def add_light_source(root: bpy.types.Object, position: tuple[float, float, float]) -> bpy.types.Object:
+    """Mark where the light leaves the lamp, when that is not the middle of its glowing part.
+
+    A bulb deep in a reflector lights little more than the reflector. The light of such a
+    lamp is baked from this point instead: in the mouth of the reflector for a wide beam,
+    deep in a cone for a narrow one. The rest of the lamp still shades the light.
+    """
+    source = new_empty("light_source", root)
+    source.location = position
+    return source
+
+
 def ring(bm: bmesh.types.BMesh, radius: float, z: float, thickness: float = 0.006, segments: int = 48) -> None:
     """A cord or rim running around a shade at height z."""
     t = thickness

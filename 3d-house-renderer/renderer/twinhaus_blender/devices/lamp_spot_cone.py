@@ -1,7 +1,8 @@
 """Small uplight for the floor: round base, short bent neck and an open cone shade that looks
 up and to the front (-Y). All white.
 
-The bulb sits in the cone, so the light goes up the wall and not down onto the floor.
+The bulb sits in the cone, so the light goes up the wall and not down onto the floor. It is
+baked from deep in the cone (`light_source`): a fan of light that widens upward.
 Stands on the floor: origin under the middle of the base.
 """
 
@@ -12,7 +13,7 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 
-from twinhaus_blender.devices._parts import add_glow, add_part
+from twinhaus_blender.devices._parts import add_glow, add_light_source, add_part
 from twinhaus_blender.materials import MaterialLibrary
 from twinhaus_blender.meshes import lathe, new_empty, sphere, tube
 
@@ -43,3 +44,4 @@ def build(materials: MaterialLibrary) -> None:
     bulb.transform(aim)
     add_part(root, MODEL, "emitter", bulb, materials.emitter(color="#f4f0e6"))
     add_glow(root, tuple(aim @ Vector((0, 0, 0.11))))  # seen in the mouth of the cone
+    add_light_source(root, tuple(aim @ Vector((0, 0, 0.04))))

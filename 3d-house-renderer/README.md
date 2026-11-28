@@ -61,8 +61,8 @@ Run in this folder. Every script has `--help`.
 | `python tools/package.py --message "..."` | Validate, bundle the viewer into `artifacts/viewer/`, add a changelog entry |
 | `python tools/preview.py` | Screenshots of the viewer: home view, each room, lights on |
 | `python tools/check_gestures.py` | Checks the viewer's touch gestures: tap, rotate, tilt, pinch zoom, double tap |
-| `python tools/review_shots.py` | Every view in every case (day, night, each lamp alone, combinations) on labelled contact sheets in `artifacts/review/`, for a visual review |
-| `python tools/check_lamps.py` | Checks lamp switching, ceiling lamps, day and night, and recovery from a lost graphics context |
+| `python tools/review_shots.py` | Every view in every case (day, night, each lamp alone, combinations), and close-ups of every radiator, speaker and robot at rest and working, on labelled contact sheets in `artifacts/review/`, for a visual review. `--only views` or `--only devices` renders one half |
+| `python tools/check_lamps.py` | Checks lamp switching, ceiling lamps, the working animations of radiators, speakers and the robot, day and night, and recovery from a lost graphics context |
 | `python tools/validate.py manifest` | Check `artifacts/manifest.json` and that every referenced file exists |
 | `python tools/copy_to_app.py` | Copy `manifest.json`, `models/` and `viewer/` into the app's git-ignored resources |
 | `python tools/extract_frames.py <video>` | Still frames from a walkthrough video |
@@ -101,7 +101,7 @@ recognizable. No decoration.
 
 `preview/viewer/` is a three.js page that shows the artifacts the way the app should:
 isometric home view, room view with fading walls, lamps that light up in the chosen color and
-cast shadows, small animations for playing speakers and heating radiators, taps reported to
+cast shadows, calm animations for playing speakers, heating radiators and the cleaning robot, taps reported to
 the host. Its API for the app is documented in [preview/viewer/BRIDGE.md](preview/viewer/BRIDGE.md).
 
 To try it by hand after a smoke test or a real build, serve the artifacts folder and open the

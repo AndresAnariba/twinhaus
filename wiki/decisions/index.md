@@ -9,7 +9,7 @@
 
 # Proposed
 
-* [0005 3D display layer in the app (proposed)](/decisions/0005-3d-display-layer.md) - Proposal to render the dollhouse with three.js in a WebView under a native Compose UI, compared with native engines per platform. Not decided.
+* [0005 3D display layer in the app](/decisions/0005-3d-display-layer.md) - The dollhouse is rendered with three.js in a WebView under a native Compose UI. Native engines per platform were weighed and set aside.
 
 # Superseded
 

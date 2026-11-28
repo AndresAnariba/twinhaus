@@ -97,7 +97,7 @@ tools, so the manifest and the model cannot disagree about names or positions.
 
 Why a separate lightmap texture: glTF has no standard lightmap slot. A separate image plus
 the second UV set works in three.js and is straightforward to support in other engines,
-which keeps the still open [display layer decision](/decisions/0005-3d-display-layer.md) open.
+so the artifacts do not depend on the [display layer](/decisions/0005-3d-display-layer.md) the app uses.
 
 ## Viewer
 

@@ -62,9 +62,9 @@ Bridge summary (version 1.4; the document above is authoritative):
 
 The first screen uses three.js in a WebView, at the owner's request. Android serves the
 files with `WebViewAssetLoader`; iOS with a `WKURLSchemeHandler` (the viewer needs `fetch`,
-which fails on `file://`). Whether this stays the long-term choice, versus native engines
-per platform, is recorded in `../wiki/decisions/0005-3d-display-layer.md`. The artifacts are
-engine-neutral either way.
+which fails on `file://`). The owner chose this over native engines per platform on
+2026-11-28: `../wiki/decisions/0005-3d-display-layer.md`. Do not start a native 3D viewer
+without the owner asking for it. The artifacts are engine-neutral either way.
 
 ## Related decisions
 

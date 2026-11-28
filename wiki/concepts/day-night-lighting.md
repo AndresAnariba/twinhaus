@@ -9,7 +9,7 @@ sources:
   - resource: /concepts/renderer-architecture.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T23:42:00Z'
+  at: '2026-11-28T07:44:00Z'
 ---
 
 # Day and night with the real sun (idea)
@@ -67,7 +67,27 @@ Preferred starting point: **B**, because one bake covers every time of day and e
 - **The location** stays in Home Assistant. It is never written to this repo.
 - A new bridge call that passes the sun's azimuth and elevation to the viewer.
 
+## Weather and surroundings (owner wish, 2026-11-28)
+
+The owner wants more than day and night, eventually:
+
+- **Automatic** day and night with shadows from where the sun really stands (as above).
+- **Grass** around the house instead of a plain background.
+- **The weather of the moment, visible:** wind, sunshine, rain, snow.
+
+How it could work: the app reads the weather entity of Home Assistant (condition, wind speed)
+next to `sun.sun` and passes it to the 3D view. Grass is many small tufts drawn in one call,
+wind is a sway in their shader and in the plants, rain and snow are particles, clouds are a
+drifting shadow, and an overcast sky dims and cools the sun.
+
+What it changes: today the house is a still picture that is drawn only when something
+changes. Wind, rain and snow move all the time, so the view draws every frame for as long as
+the app is open. That costs battery and leaves less margin for a steady frame rate, and it is
+the point where the choice of the [3D display layer](/decisions/0005-3d-display-layer.md)
+matters most.
+
 ## Open questions
+
 
 - What "real" should mean in a dollhouse without a roof and with walls cut low. A true sun
   direction gives the shadows of the cut walls. In the real rooms the sun only enters through
@@ -75,3 +95,5 @@ Preferred starting point: **B**, because one bake covers every time of day and e
 - Phone performance with a shadow-casting sun in addition to up to three lamp shadows.
 - How dark the night is, and whether windows or the ground should hint at moonlight.
 - Whether the change at sunrise and sunset is a slow fade or follows the sun continuously.
+- How much weather is enough: a hint (a few drops, a light sway) or a full effect, and whether
+  it should pause to save battery when the phone is not being touched.

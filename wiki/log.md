@@ -75,3 +75,9 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] ingest | Lamps, ceiling devices, lamp light pool, day and night
 - Schema 1.1 (device mount), bridge 1.3. Updated /concepts/product-vision.md (owner additions), /concepts/vision-checklist.md, /concepts/renderer-architecture.md, /concepts/day-night-lighting.md and /guides/lessons-learned.md. Updated private device notes
+
+## [2026-11-28] decision | Engine comparison prototype; weather and surroundings wish
+- Owner wish recorded in /concepts/day-night-lighting.md and /concepts/product-vision.md (grass, wind, rain, snow, premium feel). /decisions/0005-3d-display-layer.md: a native Android prototype is built next to the WebView viewer to compare; decision stays proposed
+
+## [2026-11-28] decision | 3D display layer: WebView accepted
+- /decisions/0005-3d-display-layer.md is accepted: the owner stays with three.js in a WebView. The native prototype is parked on a local branch. Updated the decisions index and the app docs

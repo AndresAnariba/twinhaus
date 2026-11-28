@@ -75,8 +75,8 @@ contains your home, so do not share such builds.
 
 ## How the app displays 3D
 
-The first screen uses three.js in a WebView. Whether that stays the long-term choice is
-recorded in [0005 3D display layer](../wiki/decisions/0005-3d-display-layer.md).
+The 3D view is three.js in a WebView. Why, and what the alternative was:
+[0005 3D display layer](../wiki/decisions/0005-3d-display-layer.md).
 
 ## Tests
 

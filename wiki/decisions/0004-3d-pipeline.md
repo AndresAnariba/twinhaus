@@ -61,7 +61,7 @@ references (floor plan, vacuum map, photos, video)
 - The real `house.json`, the artifacts and preview renders reveal the floor plan and stay
   git-ignored ([security decision](/decisions/0006-security-and-privacy.md)). Tests use a
   procedural test house.
-- How the app displays the artifacts is a separate, still open decision:
+- How the app displays the artifacts is a separate decision:
   [3D display layer](/decisions/0005-3d-display-layer.md).
 - Quality is judged with the [vision checklist](/concepts/vision-checklist.md).
 - How it is implemented: [renderer architecture](/concepts/renderer-architecture.md).

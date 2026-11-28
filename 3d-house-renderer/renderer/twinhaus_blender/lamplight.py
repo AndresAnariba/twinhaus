@@ -28,12 +28,14 @@ from twinhaus_blender.meshes import assign_material, mesh_from_prisms, new_objec
 LAMP_POWER = 30.0
 LAMP_MAX = 2.0  # brighter values are clipped: with the surface color they are over white on screen anyway
 LAMPS_PER_MAP = 3  # one lamp per color channel
-BLOCKER_COLOR = "#e6e3dd"  # upper walls and ceiling: what the lamp light bounces off
+BLOCKER_COLOR = "#aaa8a4"  # upper walls and ceiling: what the lamp light bounces off. Darker than white paint, so shadows stay readable
 CEILING_THICKNESS = 0.05
-SOFTNESS_RANGE = (0.03, 0.16)  # radius of the light source in meters; larger is softer shadows
+SOFTNESS_RANGE = (0.02, 0.07)  # radius of the light source in meters; larger is softer shadows
 MAP_FILE = "house_lamps_{index}.png"
-LAMP_SAMPLES = 160  # a small lamp in a large room needs more samples than daylight from the whole sky
-INDIRECT_CLAMP = 1.2  # caps single bright light paths: the denoiser would turn them into blotches on the walls
+LAMP_SAMPLES = 256  # a small lamp in a large room needs more samples than daylight from the whole sky
+INDIRECT_CLAMP = 0.8  # caps single bright light paths, which would show as speckle on the walls
+SMOOTHING_PX = 1.5  # the baked values are blurred by this much, within their surface, instead of denoised
+LAMP_BODY_COLOR = "#0c0c0c"  # the body of a lamp does not bounce its own light around: that light is pure noise
 
 
 def build_blockers(house: dict, segments: list[WallSegment]) -> list[bpy.types.Object]:
@@ -66,6 +68,7 @@ def place_devices(house: dict) -> tuple[list[bpy.types.Object], list[dict]]:
     """
     casters: list[bpy.types.Object] = []
     lamps: list[dict] = []
+    lamp_body = MaterialLibrary().get("white_matte", LAMP_BODY_COLOR)
     for device in house.get("devices", []):
         builder = BUILDERS.get(device["model"])
         if builder is None:
@@ -99,6 +102,8 @@ def place_devices(house: dict) -> tuple[list[bpy.types.Object], list[dict]]:
                 obj.parent = None
                 obj.matrix_world = world
                 obj.name = f"bake_device_{device['id']}_{obj.name}"
+                if device["type"] == "light":
+                    assign_material(obj, lamp_body)
                 casters.append(obj)
         for obj in created:
             if obj not in casters:
@@ -121,6 +126,8 @@ def bake_lamps(static: list[bpy.types.Object], lamps: list[dict], blockers: list
     # reflector) is rare and very bright per path. Leave it out and clamp the rest.
     cycles = scene.cycles
     previous = (cycles.samples, cycles.caustics_reflective, cycles.caustics_refractive, cycles.sample_clamp_indirect, cycles.blur_glossy)
+    denoising = cycles.use_denoising
+    cycles.use_denoising = False  # the denoiser turns the last bright paths into blotches; smooth_values blurs instead
     cycles.samples = max(cycles.samples, LAMP_SAMPLES)
     cycles.caustics_reflective = False
     cycles.caustics_refractive = False
@@ -140,18 +147,35 @@ def bake_lamps(static: list[bpy.types.Object], lamps: list[dict], blockers: list
         scene.collection.objects.link(light)
         rgb, covered = bake_values(static, size, f"lamp_{lamp['id']}", margin=max(2, size // 340))
         values = rgb @ numpy.array([0.2126, 0.7152, 0.0722], dtype=numpy.float32)
-        values[~covered] = 0.0
-        results.append(values)
+        results.append(smooth_values(values, covered, size))
         bpy.data.objects.remove(light, do_unlink=True)
         bpy.data.lights.remove(data)
 
     cycles.samples, cycles.caustics_reflective, cycles.caustics_refractive, cycles.sample_clamp_indirect, cycles.blur_glossy = previous
+    cycles.use_denoising = denoising
     background.inputs["Strength"].default_value = daylight
     for obj in suns:
         obj.hide_render = False
     for obj in blockers:
         obj.hide_render = True
     return results
+
+
+def smooth_values(values: numpy.ndarray, covered: numpy.ndarray, size: int) -> numpy.ndarray:
+    """Blur the baked values a little, each surface for itself: texels outside a surface neither give nor take."""
+    radius = int(SMOOTHING_PX * 3)
+    kernel = numpy.exp(-0.5 * (numpy.arange(-radius, radius + 1) / SMOOTHING_PX) ** 2).astype(numpy.float32)
+    weight = covered.reshape(size, size).astype(numpy.float32)
+    light = values.reshape(size, size) * weight
+
+    def blur(image: numpy.ndarray) -> numpy.ndarray:
+        for axis in (0, 1):
+            padded = numpy.pad(image, [(radius, radius) if a == axis else (0, 0) for a in (0, 1)])
+            image = sum(k * numpy.take(padded, range(i, i + size), axis=axis) for i, k in enumerate(kernel))
+        return image
+
+    smoothed = blur(light) / numpy.maximum(blur(weight), 1e-6)
+    return (smoothed * weight).reshape(-1)
 
 
 def save_lamp_maps(lamps: list[dict], values: list[numpy.ndarray], out_dir: str, size: int) -> dict:

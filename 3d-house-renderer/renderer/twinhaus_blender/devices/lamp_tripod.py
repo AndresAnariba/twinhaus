@@ -12,7 +12,7 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 
-from twinhaus_blender.devices._parts import add_part
+from twinhaus_blender.devices._parts import add_glow, add_part
 from twinhaus_blender.materials import MaterialLibrary
 from twinhaus_blender.meshes import cylinder, lathe, new_empty, sphere, tube
 
@@ -60,3 +60,4 @@ def build(materials: MaterialLibrary) -> None:
     sphere(bulb, 0.05, (0, 0, 0.13))
     bulb.transform(aim)
     add_part(root, MODEL, "emitter", bulb, materials.emitter(color="#f4f0e6"))
+    add_glow(root, tuple(aim @ Vector((0, 0, DOME_DEPTH * 0.8))))  # seen in the mouth of the reflector

@@ -11,7 +11,12 @@ const DAYLIGHT_LAMP_SHARE = 0.35; // in full daylight a lamp adds this share of 
 const HIT_PADDING = 0.2; // meters added around a device for taps
 const MIN_HIT_SIZE = 0.6; // a device is never a smaller target than this, however thin it is
 const LAMP_FADE_SECONDS = 0.28; // a lamp comes on and goes off softly
-const SHADE_LIT = new Color(0.04, 0.04, 0.04); // a lit shade shows its light color, not its own
+const SHADE_TINT = 0.8; // how much of its own color a lit shade keeps: bamboo glows amber, smoked glass grey
+const SHADE_BODY = 0.3; // how much of the shade's own shading stays visible under its glow
+const BULB_SIZE = 0.14; // an emitter smaller than this is a bare bulb, a larger one is a shade
+const CORE_SIZE = 0.2; // the bright dot of the bulb seen through a shade or in the mouth of a spot
+const ROOM_WHITE_SHARE = 0.25; // colored light still lights the room: this share of it counts as white
+const WHITE = new Color(1, 1, 1);
 const DIM_FACTOR = 0.65;
 const ENV_INTENSITY = 0.95;
 const COLOR_KEYS = ["rgb", "color", "colorTempKelvin"];
@@ -168,16 +173,33 @@ export class Device {
     // The bulb sits inside the shade: the shade must not block its own light.
     mesh.castShadow = false;
     mesh.receiveShadow = false;
-    const center = new Box3().setFromObject(mesh).getCenter(new Vector3());
+    const box = new Box3().setFromObject(mesh);
+    const center = box.getCenter(new Vector3());
+    const extent = box.getSize(new Vector3());
+    const size = Math.max(extent.x, extent.y, extent.z);
+    // A soft halo around the lamp: small around a bare bulb, wider around a glowing shade.
     const glow = sprite(softDot());
-    glow.scale.setScalar(Math.min(1.1, Math.max(0.55, settings.range * 0.26)));
+    glow.scale.setScalar(size < BULB_SIZE ? 0.34 : Math.min(0.9, Math.max(0.5, size * 1.5)));
     glow.position.copy(center).sub(this.center);
     this.effects.add(glow);
+    // The bright core: one dot at every `glow` node of the model (the bulb behind a shade, each lens of a spot bar).
+    const cores = [];
+    instance.traverse((node) => {
+      if (!node.name.startsWith("glow")) return;
+      const core = sprite(softDot());
+      core.scale.setScalar(CORE_SIZE);
+      core.position.copy(node.getWorldPosition(new Vector3())).sub(this.center);
+      this.effects.add(core);
+      cores.push(core);
+    });
     // The light on the room is baked (settings.baked, shown through lampLight). A lamp that was
     // not baked borrows one of the scene's fixed lamp lights while it is on (attachLight).
     this.emitter = {
       mesh,
       glow,
+      cores,
+      shadeGlow: new Color(),
+      roomColor: new Color(),
       light: null,
       baked: this.lampLight && settings.baked ? settings.baked : null,
       position: center,
@@ -287,21 +309,34 @@ export class Device {
   /** Show the lamp as bright as it is at this moment: shade, halo and its light on the room. */
   applyEmitter() {
     const visibility = 1 - DIM_FACTOR * this.dim;
-    const { mesh, glow, light, baked, settings, color, level } = this.emitter;
-    const lit = Math.min(1, level / 0.15); // how far the shade has turned from its own color into light
+    const { mesh, glow, cores, shadeGlow, roomColor, light, baked, settings, color, level } = this.emitter;
+    const lit = Math.min(1, level / 0.15); // how far the lamp has come on: the first 15 % of brightness
     const material = mesh.material;
-    material.color.copy(material.userData.baseColor).multiplyScalar(visibility).lerp(SHADE_LIT, lit);
-    material.emissive.copy(color);
-    material.emissiveIntensity = (0.3 + 0.7 * level) * visibility * lit;
-    // The halo belongs to the lamp: a hidden ceiling lamp only shows its light on the room.
-    glow.visible = level > 0 && this.presence > 0;
+    const base = material.userData.baseColor;
+    // A lit shade glows in the light color filtered by its own material, and keeps some of
+    // its own shading, so it stays a lamp shade and does not turn into a white blob.
+    shadeGlow.copy(base).lerp(WHITE, 1 - SHADE_TINT).multiply(color);
+    material.color.copy(base).multiplyScalar(visibility * (1 - (1 - SHADE_BODY) * lit));
+    material.emissive.copy(shadeGlow);
+    material.emissiveIntensity = (0.25 + 0.45 * level) * visibility * lit;
+    // Halo and core belong to the lamp: a hidden ceiling lamp only shows its light on the room.
+    const shown = level > 0 && this.presence > 0;
+    glow.visible = shown;
     glow.material.color.copy(color);
-    glow.material.opacity = (0.1 + 0.22 * level) * visibility * this.presence * lit;
+    glow.material.opacity = (0.07 + 0.15 * level) * visibility * this.presence * lit * (1 - 0.5 * this.daylight);
+    for (const core of cores) {
+      core.visible = shown;
+      core.material.color.copy(color).lerp(WHITE, 0.45);
+      core.material.opacity = (0.5 + 0.45 * level) * visibility * this.presence * lit;
+    }
     // In full daylight a lamp adds less: the eye is used to the bright room.
     const strength = level * settings.intensity * visibility * (1 - (1 - DAYLIGHT_LAMP_SHARE) * this.daylight);
-    if (baked) this.lampLight.setLamp(baked, color, strength);
+    // Strongly colored light would leave surfaces of another color almost dark. Part of it counts as white.
+    const grey = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+    roomColor.setRGB(grey, grey, grey).lerp(color, 1 - ROOM_WHITE_SHARE);
+    if (baked) this.lampLight.setLamp(baked, roomColor, strength);
     if (light) {
-      light.color.copy(color);
+      light.color.copy(roomColor);
       light.intensity = strength * POINT_LIGHT_GAIN;
     }
   }

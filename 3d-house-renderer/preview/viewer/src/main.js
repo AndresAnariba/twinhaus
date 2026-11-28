@@ -22,6 +22,7 @@ const WHEEL_ZOOM = 0.0016; // zoom per wheel pixel (desktop)
 const STEEP_VIEW = 70; // from this elevation up nothing stands in front of a room, so no wall fades
 const DIM_AMOUNT = 0.4; // how much other rooms darken in room view
 const FADED_WALL_OPACITY = 0.1;
+const FADED_WALL_TINT = 0.35; // a faded wall is also darkened, or lamp light would turn it into a glowing pane
 const FACING_THRESHOLD = 0.2;
 const GROUND_LIGHTMAP_FACTOR = Math.PI; // three.js applies 1/PI to lightmaps, also on MeshBasicMaterial
 const GROUND_OPEN_MARGIN = 1.04; // open ground lands slightly above 1 and is clamped, hiding bake noise
@@ -205,6 +206,7 @@ async function setupHouse(manifest, baseUrl, loader, environment) {
       baseColor: material.color.clone(),
       baseOpacity: material.opacity,
       baseLightMapIntensity: material.lightMap ? material.lightMapIntensity : 0,
+      baseEnvMapIntensity: material.envMap ? material.envMapIntensity : 0,
       dim: 0,
       dimTarget: 0,
       fade: 1,
@@ -303,13 +305,15 @@ function updateTargets() {
 
 function applyPart(part) {
   const material = part.mesh.material;
-  const brightness = 1 - DIM_AMOUNT * part.dim;
+  const solid = Math.min(1, Math.max(0, (part.fade - FADED_WALL_OPACITY) / (1 - FADED_WALL_OPACITY)));
+  const brightness = (1 - DIM_AMOUNT * part.dim) * (FADED_WALL_TINT + (1 - FADED_WALL_TINT) * solid);
   material.color.copy(part.baseColor).multiplyScalar(brightness);
+  const ambient = NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight;
   if (material.lightMap) {
     // The ground only darkens the background where the house shades it; the background itself does not get darker in the evening.
-    const daylight = part.kind === "ground" ? 1 : NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight;
-    material.lightMapIntensity = part.baseLightMapIntensity * daylight;
+    material.lightMapIntensity = part.baseLightMapIntensity * (part.kind === "ground" ? 1 : ambient);
   }
+  if (material.envMap) material.envMapIntensity = part.baseEnvMapIntensity * ambient; // reflections of the bright day fade with it
   const opacity = part.baseOpacity * part.fade;
   const transparent = opacity < 0.995;
   if (material.transparent !== transparent) {

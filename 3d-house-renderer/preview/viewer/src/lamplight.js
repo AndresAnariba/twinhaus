@@ -13,6 +13,9 @@ const CHANNELS = 3; // lamps per map: red, green, blue
 const NIGHT_TINT = new Color(0.56, 0.68, 1.0); // moonlight: the baked daylight turns cool as it fades
 const DAY_TINT = new Color(1, 1, 1);
 const LIGHTMAP_LINE = "irradiance += lightMapIrradiance;";
+// Right beside a lamp the baked light is far over white. It runs smoothly into this ceiling
+// instead of being cut off, so a wall next to a lamp keeps its color and shows no hard edge.
+const LAMP_CEILING = (1.3 * Math.PI).toFixed(4);
 
 export class LampLight {
   /** `settings` is manifest.house.lampLight, or null when no lamp was baked. `textures` are its maps, loaded. */
@@ -42,14 +45,15 @@ export class LampLight {
       const first = map * CHANNELS;
       lookups.push(
         `lampTexel = texture2D( lampMaps[ ${map} ], vLightMapUv ).rgb; lampTexel *= lampTexel;`,
-        `irradiance += lampTexel.r * lampColors[ ${first} ] + lampTexel.g * lampColors[ ${first + 1} ] + lampTexel.b * lampColors[ ${first + 2} ];`,
+        `lampSum += lampTexel.r * lampColors[ ${first} ] + lampTexel.g * lampColors[ ${first + 1} ] + lampTexel.b * lampColors[ ${first + 2} ];`,
       );
     }
+    if (this.mapCount) lookups.push(`irradiance += ${LAMP_CEILING} * ( 1.0 - exp( - lampSum / ${LAMP_CEILING} ) );`);
     const declarations = ["uniform vec3 daylightTint;"];
     if (this.mapCount) declarations.push(`uniform sampler2D lampMaps[ ${this.mapCount} ];`, `uniform vec3 lampColors[ ${this.mapCount * CHANNELS} ];`);
     const lighting = ShaderChunk.lights_fragment_maps.replace(
       LIGHTMAP_LINE,
-      ["irradiance += lightMapIrradiance * daylightTint;", this.mapCount ? "vec3 lampTexel;" : "", ...lookups].join("\n\t\t"),
+      ["irradiance += lightMapIrradiance * daylightTint;", this.mapCount ? "vec3 lampTexel; vec3 lampSum = vec3( 0.0 );" : "", ...lookups].join("\n\t\t"),
     );
     if (lighting === ShaderChunk.lights_fragment_maps) throw new Error("twinhaus: this three.js version has a different lightmap shader");
 

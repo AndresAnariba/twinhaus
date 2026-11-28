@@ -120,11 +120,16 @@ class MaterialLibrary:
             material.surface_render_method = "BLENDED"
         return material
 
-    def emitter(self, name: str = "emitter", color: str = "#f1ebe0") -> bpy.types.Material:
-        """Material for the glowing part of a light. The viewer drives its emission at runtime."""
+    def emitter(self, name: str = "emitter", color: str = "#f1ebe0", roughness: float | None = None) -> bpy.types.Material:
+        """Material for the glowing part of a light. The viewer drives its emission at runtime.
+
+        `color` is what the part looks like while the lamp is off; `roughness` below the default makes it glossy (glass).
+        """
         if name not in self._cache:
             material = self._create(name, "shade_fabric", color)
             bsdf = next(node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeBsdfPrincipled")
+            if roughness is not None:
+                bsdf.inputs["Roughness"].default_value = roughness
             bsdf.inputs["Emission Color"].default_value = (1.0, 1.0, 1.0, 1.0)
             bsdf.inputs["Emission Strength"].default_value = 0.0
             self._cache[name] = material

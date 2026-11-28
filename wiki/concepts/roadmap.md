@@ -47,7 +47,7 @@ Two things to settle early, because the specification depends on them:
 | 2 | Set up the Raspberry Pi with Home Assistant, together with the owner, and write down what really happened | [Setup checklist](/guides/home-assistant-setup-checklist.md) |
 | 3 | Connect the app to Home Assistant | [0003](/decisions/0003-app-home-assistant-api.md) |
 | 4 | Link the devices | [Device linking](/concepts/device-linking.md) |
-| 5 | Sun, weather and grass in the viewer, first with manual controls | [Day and night](/concepts/day-night-lighting.md) |
+| 5 | Sun, weather and grass in the viewer, first with manual controls. Built 2026-11-28, but it does not run on the owner's phone; moved to a second version | [Day and night](/concepts/day-night-lighting.md), [open investigation](/guides/viewer-crash-on-powervr-phone.md) |
 | 6 | Specification and design of the app | this page, above |
 | 7 | Orchestrators for the agents | [Agent orchestration](/concepts/agent-orchestration.md) |
 

@@ -6,7 +6,7 @@ tags: [lessons, pitfalls, tooling]
 status: stable
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T09:12:00Z'
+  at: '2026-11-28T19:54:00Z'
 ---
 
 # Lessons learned
@@ -394,3 +394,29 @@ Heat lines that are right in a close-up are a few pixels in the whole-house view
 working animation knows the scale of the view and is drawn larger when zoomed out, up to a
 limit, so it never falls under a readable size.
 
+## A rendering feature that passes in the browser can still kill the phone's graphics driver
+
+- **What happened:** the viewer with live sun, weather and garden passed every browser check
+  and was built out over a whole day. On the first real phone the app closed or the 3D view
+  went blank, and the cause was not found the same day.
+- **General lesson:** put a new rendering technique (a shadow map, a new kind of texture, a
+  texture read in a vertex shader) on the real phone as soon as its first version draws,
+  before building on it. The browser checks say the code is right; only the phone says its
+  driver agrees.
+
+Details: [open investigation](/guides/viewer-crash-on-powervr-phone.md).
+
+## Paint a canvas that becomes a texture on the processor
+
+A 2D canvas is painted by the graphics card unless told otherwise. A texture painted with
+thousands of small strokes crashed a phone's graphics driver that way, before the first
+picture. Create such a canvas with `getContext("2d", { willReadFrequently: true })`: the
+browser then paints it in memory. It is painted once, so the processor is fast enough
+(`paintCanvas` in `3d-house-renderer/preview/viewer/src/shaderkit.js`).
+
+## A switch for a test must remove the part, not hide it
+
+Five test runs "without" a part proved nothing, because the part was only hidden and still
+built its textures and shaders. When a part is suspected, the switch has to stop it from
+being created. And a test on a phone counts only while the app is in front with the screen
+on: a hidden WebView draws nothing, so it cannot fail.

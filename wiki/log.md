@@ -111,3 +111,7 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] decision | Sun, weather and a painted garden in the 3D view
 - The viewer shows the real sun (live shadows from the correct side, house orientation in house.json as site.upBearing, schemas 1.3), day and night from its height, and the weather of Home Assistant (bridge 1.6). Around the house lies a hand-painted garden. Updated concepts/day-night-lighting.md (now built) and concepts/renderer-architecture.md.
+
+## [2026-11-28] ingest | Sun and weather viewer crashes on a phone: investigation recorded, feature moved to a second version
+- New guide guides/viewer-crash-on-powervr-phone.md: the device, the three failures, ten tests with results, the tests not run, hypotheses with their status, what was changed and what is verified, how to continue, how to test a WebView on a phone from the computer
+- Status note on concepts/day-night-lighting.md (not ready; garden left out for now; night as bright as before); roadmap step 5; three lessons in guides/lessons-learned.md

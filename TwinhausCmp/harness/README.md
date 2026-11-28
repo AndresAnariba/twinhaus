@@ -68,9 +68,10 @@ Open:
 3. The design folder, its render tool and `DESIGN_RENDER`: the designer, phase 2.
 4. iOS: skipped until a Mac is available.
 
-Requirements on a new computer: `git` and Git Bash, JDK 17+, Python 3 with `pillow` and
-`numpy`, Node with OpenSpec (`npm install -g @fission-ai/openspec`), optionally the Android CLI
-for the smoke check on an emulator.
+Requirements on a new computer: `git` and Git Bash, JDK 17+ (Android Studio brings one),
+Python 3 with `pillow` and `numpy`, Node 22.20+ with OpenSpec, and the Android CLI for the smoke
+check on an emulator or phone. How to install OpenSpec and the Android CLI on Windows, macOS and
+Linux: the root [README](../../README.md), section "Installation".
 
 ### The harness in other projects
 This copy is adapted to twinhaus. The generic version stays the owner's; in another project,

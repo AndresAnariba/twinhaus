@@ -60,16 +60,21 @@ photos, video           (walls, rooms,                                  manifest
 |---|---|---|
 | Git | any recent | Version control |
 | Python | 3.10 or newer | All tooling scripts |
-| Node.js | LTS (20 or newer) | Bundling the three.js viewer, Playwright screenshots |
+| Node.js | LTS (22.20 or newer) | Bundling the three.js viewer, Playwright screenshots, installing OpenSpec |
 | Blender | 5.3 (the version the pipeline was built and verified with) | Building the 3D model and baking light, always headless |
 | ffmpeg | any recent | Extracting frames from the walkthrough video |
 | gitleaks | 8.19 or newer | Secret scanning before every commit |
 | pre-commit | any recent | Runs the secret checks as a git hook |
 | Claude Code | current | Builds and maintains the model, the pipeline and the wiki |
+| OpenSpec | 1.17 or newer | The app's specifications, written in phase 1 of the [app harness](TwinhausCmp/harness/README.md) |
+| Android CLI | current | The app harness: running the app on an emulator or phone for the smoke check, Android documentation lookups |
 | Obsidian | optional | Reading the wiki |
 
 Python packages (`jsonschema`) and npm packages (three.js, esbuild, Playwright) are pinned in
 `3d-house-renderer/requirements.txt` and `3d-house-renderer/preview/package.json`.
+
+OpenSpec and the Android CLI are only needed to work on the app (`TwinhausCmp/`). The app also
+needs Android Studio (it brings the JDK and the Android SDK).
 
 ## Installation
 
@@ -93,6 +98,16 @@ winget install --id Obsidian.Obsidian -e --accept-source-agreements --accept-pac
 python -m pip install pre-commit
 ```
 
+For the app (`TwinhausCmp/`), also:
+
+```
+npm install -g @fission-ai/openspec@latest
+winget install --id Google.AndroidCLI -e --accept-source-agreements --accept-package-agreements
+```
+
+Without winget, the Android CLI has an installer for the current user (in `cmd`, not PowerShell):
+`curl.exe -fsSL https://dl.google.com/android/cli/latest/windows_x86_64/install.cmd -o "%TEMP%\i.cmd" && "%TEMP%\i.cmd"`.
+
 - **If `python` opens the Microsoft Store:** go to Settings → Apps → Advanced app settings →
   App execution aliases and turn off the two "App Installer" entries for `python.exe` and
   `python3.exe`.
@@ -108,6 +123,14 @@ With [Homebrew](https://brew.sh/):
 ```
 brew install git python node ffmpeg gitleaks pre-commit
 brew install --cask blender obsidian
+```
+
+For the app (`TwinhausCmp/`), also:
+
+```
+brew install openspec
+brew tap android/tap
+brew install android-cli
 ```
 
 - **Blender path:** `/Applications/Blender.app/Contents/MacOS/Blender`
@@ -138,8 +161,13 @@ pipx install pre-commit
 - **gitleaks:** download the release binary from
   [github.com/gitleaks/gitleaks/releases](https://github.com/gitleaks/gitleaks/releases) and
   put it on your `PATH`, or `go install github.com/zricethezav/gitleaks/v8@latest`.
-- **Node.js:** if your distribution's version is older than 20, install the LTS release from
+- **Node.js:** if your distribution's version is older than 22.20, install the LTS release from
   [nodejs.org](https://nodejs.org/) or with a version manager.
+- **For the app (`TwinhausCmp/`):** OpenSpec with `npm install -g @fission-ai/openspec@latest`,
+  and the Android CLI with its installer for the current user:
+  `curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash`.
+  On Debian and Ubuntu it also comes as the apt package `android-cli` (instructions on the
+  [download page](https://developer.android.com/tools/agents/android-cli/download)).
 - **pre-commit:** use `pipx` as shown where `pip install` is restricted (externally managed
   Python environments).
 - The scripts and hooks call `python`. On Debian and Ubuntu `python-is-python3` provides it;
@@ -149,6 +177,18 @@ pipx install pre-commit
 
 Install it for your operating system as described in the official documentation:
 [code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup).
+
+### OpenSpec and the Android CLI
+
+Both are needed only for the app. Official instructions and other ways to install them:
+[openspec.dev/docs/installation](https://openspec.dev/docs/installation) and
+[developer.android.com/tools/agents/android-cli/download](https://developer.android.com/tools/agents/android-cli/download).
+Check them with:
+
+```
+openspec --version
+android --version
+```
 
 ## First-time setup
 
@@ -190,6 +230,9 @@ python tools/doctor.py
 
 The doctor checks every tool and version, reads `config.local.json`, checks the git hook and
 your commit email, and prints a concrete fix for everything that is missing.
+
+For the app, the harness has its own check. In `TwinhausCmp/` (Git Bash on Windows):
+`bash scripts/doctor.sh`. It checks Java, OpenSpec, the Android CLI, `adb` and the design folder.
 
 Then run the whole pipeline once on the built-in test house:
 

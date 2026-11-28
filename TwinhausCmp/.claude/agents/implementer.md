@@ -46,3 +46,7 @@ Rules:
 13. Report in 5 lines or fewer: files changed, tests added, verify result (as in
     `evidence.log`), commit, blockers, and any pattern skeleton that did not compile as
     written. Claim only what `evidence.log` shows.
+14. Android references (Google's official skills, pinned, a source for API details only):
+    `.claude/skills/adaptive/`, `.claude/skills/edge-to-edge/` and
+    `.claude/skills/jetpack-compose-performance/`. Read the part your task needs. The plan
+    and `docs/architecture.md` win where they differ; a conflict is "contract change needed".

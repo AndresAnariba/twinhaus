@@ -46,6 +46,7 @@ are done for the whole app before building starts, unless the human asks otherwi
 | Feature map | spec-writer | Follow `.claude/skills/phase-1-spec/SKILL.md`, part B |
 | Feature spec | spec-writer | Follow `.claude/skills/phase-1-spec/SKILL.md`, part C, for `<feature>` |
 | Design | designer | Follow `.claude/skills/phase-2-design/SKILL.md` for `foundation` (no design folder yet), `system`, `draw <feature>` (no boards yet) or `<feature>` |
+| Design review | design-reviewer, then designer | After `foundation` and every `draw <feature>`: follow "Design review" in `.claude/skills/phase-2-design/SKILL.md` for `foundation` or `<feature>`; on `Verdict: fix`, dispatch the designer with the review file, at most two rounds |
 | Plan | architect | Follow `.claude/skills/phase-3-plan/SKILL.md` for `_foundation`, `<feature>` or `_overview` |
 | Build | you, then implementer and reviewer | Follow `.claude/skills/phase-4-build/SKILL.md` yourself for `<unit>` |
 | Change request or small fix | see skill | Follow `.claude/skills/change-request/SKILL.md` |

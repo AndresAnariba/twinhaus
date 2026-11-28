@@ -60,9 +60,10 @@ approved feature specs that exist, `../wiki/concepts/app-design.md` and
    registered in `index.html` and in the README, no board file over 600 lines, and no file
    named like a second version (`-regen`, `-v2`, `-old`, `-copy`, `-new`). Run it before
    every report, in every mode.
-6. Render every board and look at it (as in draw mode, step 4). Report the board refs; the
-   human approves the foundation by looking at the gallery. Then the orchestrator
-   dispatches `system`, and `draw <feature>` for each feature.
+6. Render every board and look at it (as in draw mode, step 4). Report the board refs.
+7. **Design review.** The orchestrator dispatches the design-reviewer for `foundation`
+   (see "Design review" below). Then the human approves the foundation by looking at the
+   gallery, and the orchestrator dispatches `system`, and `draw <feature>` for each feature.
 
 ## Rules for the design folder (every mode)
 
@@ -149,8 +150,19 @@ what the screens must do; the existing boards decide how they look.
    lopsided spacing, contrast that fails on the real background, collisions at the real
    width, two states that look the same. Fix and render again, at most three passes per
    board; then a human looks.
-5. Report the board refs. The human approves the boards by looking at the gallery; only
-   then does the orchestrator dispatch mode `<feature>`.
+5. Report the board refs. The orchestrator dispatches the design-reviewer for
+   `<feature>` (see "Design review" below). The human approves the boards by looking at
+   the gallery; only then does the orchestrator dispatch mode `<feature>`.
+
+## Design review (agent: design-reviewer, after `foundation` and draw mode)
+1. The design-reviewer renders the unit's boards, audits them against the signs of the
+   generic AI look (`.claude/skills/unslop/references/signs.md`, adapted to a native app)
+   and the owner's brief, and writes `delivery/Phase_2_Design/<unit>_design-review.md`
+   with `Verdict: pass` or `Verdict: fix`.
+2. On `fix`, the orchestrator dispatches the designer with the review file; the designer
+   fixes every finding or says why one stays. Then the design-reviewer reviews again.
+   At most two rounds; what is still open goes to the human with the gallery.
+3. The review file is a record, not an approval. Only the human approves the design.
 
 ## Mode `<feature>`
 Precondition: `_system_Approved.md` and `delivery/Phase_1_Spec/<feature>_Approved.md`

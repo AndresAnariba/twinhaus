@@ -37,3 +37,10 @@ Rules:
 13. Use Bash only for `openspec` read commands and for looking up library documentation
     or versions. Check an API or version before you put it into a contract; never plan
     against memory alone.
+14. Android references (Google's official skills, pinned, a source for API details only):
+    `.claude/skills/adaptive/` (phone and tablet layouts, window sizes, rail versus bar,
+    panes), `.claude/skills/edge-to-edge/` (system bars and insets over the full-screen 3D
+    view) and `.claude/skills/jetpack-compose-performance/`. Read the part a plan needs.
+    Where they disagree with `docs/architecture.md` (for example Navigation 3 versus the
+    type-safe Navigation Compose of section 07), the architecture wins; a reason to change
+    it becomes an ADR draft.

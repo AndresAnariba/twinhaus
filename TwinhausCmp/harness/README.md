@@ -24,8 +24,8 @@ Konsist test with a rule ID, and nothing counts as done without a line in the un
 |---|---|
 | `CLAUDE.md` | Rules for every agent; imports `PROJECT.md` |
 | `PROJECT.md` | Template for the project's facts (what the app is, namespace, database, variants, constraints) |
-| `.claude/agents/` | orchestrator, spec-writer, designer, architect, implementer, reviewer |
-| `.claude/skills/` | workflow, phase-1-spec, phase-2-design, phase-3-plan, phase-4-build, change-request, clean-patterns, project-setup |
+| `.claude/agents/` | orchestrator, spec-writer, designer, design-reviewer, architect, implementer, reviewer |
+| `.claude/skills/` | workflow, phase-1-spec, phase-2-design, phase-3-plan, phase-4-build, change-request, clean-patterns, project-setup; vendored references, pinned and opt-in (see each `SOURCE.md`): taste `frontend-design` (Anthropic) and `unslop` (heydamir); Android `adaptive`, `edge-to-edge`, `jetpack-compose-performance` (Google) |
 | `.claude/settings.json` | Main agent (orchestrator), the session-start status hook, permissions (`git push` denied) |
 | `docs/architecture.md` | The architecture: modules, layers, models, state, navigation, DI, tests, and the rule table (section 12) |
 | `konsist/` | JVM module with the Konsist tests: one test per rule of section 12 |
@@ -44,7 +44,8 @@ The harness was moved here from the owner's generic copy on 2026-11-28 and adapt
 |---|---|
 | `artifacts/` renamed to `delivery/` | In this repository "artifacts" are the private 3D files of a home |
 | The app module is `shared` (was `composeApp`) | The current JetBrains wizard layout: a `shared` KMP library, `androidApp`, `iosApp` |
-| Agent models: orchestrator, spec-writer, implementer, reviewer `opus`; designer, architect `fable` | The owner's choice |
+| Agent models: orchestrator, spec-writer, implementer, reviewer `opus`; designer, design-reviewer, architect `fable` | The owner's choice |
+| A design-reviewer audits the boards for the generic AI look after `foundation` and every draw; the designer reads two vendored taste references (2026-11-28) | The owner does not want a typical AI-generated design |
 | The designer creates the design folder (phase 2 mode `foundation`), with rules that keep it agent-friendly and a script that checks them | There is no Claude Design handoff to start from; agents read and change the folder more often than people |
 | `core:houseviewer` and the slot rule for the 3D view | `docs/architecture.md`, section 14 |
 | Privacy rules in `CLAUDE.md`; no picture is committed (the design is text, renders and captures are git-ignored) | The repository is public, the home is private; a check cannot see what a picture shows |
@@ -105,6 +106,7 @@ change request, approval also archives the OpenSpec change, which merges it into
 | orchestrator | opus | Talks to you, decodes the state, dispatches; writes no specs, plans or code |
 | spec-writer | opus | Feature map and OpenSpec specs from your notes |
 | designer | fable | Creates the design folder (tokens, components, boards, render tool), design system mapping, visual check config |
+| design-reviewer | fable | Audits the boards for the generic AI look and for craft; writes findings, never edits |
 | architect | fable | Plans, contracts, diagrams, ADRs |
 | implementer | opus | One task, one fix list, or the smoke check |
 | reviewer | opus | Acceptance criteria, code quality, architecture conformance |

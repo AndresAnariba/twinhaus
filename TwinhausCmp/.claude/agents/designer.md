@@ -49,3 +49,17 @@ Rules:
     tool serves the repository root so boards can reach them), never a copy and never a
     picture of its own. Never open the owner's house files (`CLAUDE.md`, privacy rules);
     boards are public.
+13. **Taste.** The owner does not want a typical AI-generated design. In `foundation` and
+    draw mode, read `.claude/skills/frontend-design/SKILL.md` before you start, and use
+    `.claude/skills/unslop/references/signs.md` as the list of things not to do. Both are
+    written for web pages: apply their principles to a native app with a 3D view. They are
+    a source of taste, below the rules above, the phase-2 skill and `tokens.css`; they
+    never bring in a font, color, library or value of their own. In `foundation` mode,
+    write the design direction (product, character, world, the one rich element, one
+    signature detail) at the top of `claude-design/README.md` before the tokens.
+    For phone versus tablet (window sizes, a rail or a bar, panes side by side, touch
+    targets, content under the system bars), read the rules in `.claude/skills/adaptive/`
+    and `.claude/skills/edge-to-edge/`; take the rules, not the Kotlin.
+14. **Review.** After `foundation` and draw mode the design-reviewer audits your boards
+    and writes `delivery/Phase_2_Design/<unit>_design-review.md`. When you are given such
+    a file, fix every finding or say in your report why one stays.

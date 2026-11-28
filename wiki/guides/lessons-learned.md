@@ -372,3 +372,25 @@ A reflector lamp lit a patch the size of a plate, an uplight threw a round blob 
 - Less bounce makes shadows. The lamp bakes use a dark ceiling and dark upper walls. With
   light ones the bounce filled every shadow of the furniture.
 
+## Things fade as a whole
+
+A grey bar floated in the air where a wall had faded, and thin bars where a cabinet had.
+
+- **Why:** a wall with two finishes, or a cabinet with handles, is several meshes. The rule
+  that fades what hides a device tested each mesh on its own. The trim and the handles were
+  not in the line of sight and stayed solid.
+- **Do:** decide per mesh, then give every mesh of the same wall or piece of furniture the
+  lowest value found.
+
+## Limit the lit surface, not the light
+
+Limiting the lamp light itself left a white wall end as the brightest shape in the room,
+because white sends back far more of the same light than wood. Limit the light times the
+surface color instead: bright surfaces are held back, dark ones keep their full light.
+
+## An animation needs a smallest size on screen
+
+Heat lines that are right in a close-up are a few pixels in the whole-house view. Each
+working animation knows the scale of the view and is drawn larger when zoomed out, up to a
+limit, so it never falls under a readable size.
+

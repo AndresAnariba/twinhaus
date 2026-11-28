@@ -13,10 +13,11 @@ const CHANNELS = 3; // lamps per map: red, green, blue
 const NIGHT_TINT = new Color(0.56, 0.68, 1.0); // moonlight: the baked daylight turns cool as it fades
 const DAY_TINT = new Color(1, 1, 1);
 const LIGHTMAP_LINE = "irradiance += lightMapIrradiance;";
-// Right beside a lamp the baked light is far over white. Its brightness runs smoothly into
-// this ceiling instead of being cut off, and its color stays as it is: a wall next to a warm
-// lamp is bright and warm, not a white patch with a hard edge.
-const LAMP_CEILING = (0.95 * Math.PI).toFixed(4);
+// Right beside a lamp the baked light is far over white. What a surface sends back runs
+// smoothly into this ceiling instead of being cut off, and its color stays as it is. The
+// ceiling is on the lit surface, not on the light: a white wall end next to a lamp ends up
+// no brighter than the wood beside it, instead of standing out as a white bar.
+const LAMP_CEILING = (0.62 * Math.PI).toFixed(4);
 
 export class LampLight {
   /** `settings` is manifest.house.lampLight, or null when no lamp was baked. `textures` are its maps, loaded. */
@@ -51,7 +52,7 @@ export class LampLight {
     }
     if (this.mapCount) {
       lookups.push(
-        "float lampPeak = max( lampSum.r, max( lampSum.g, lampSum.b ) );",
+        "float lampPeak = max( lampSum.r, max( lampSum.g, lampSum.b ) ) * max( material.diffuseColor.r, max( material.diffuseColor.g, material.diffuseColor.b ) );",
         `irradiance += lampSum * ( lampShare * ${LAMP_CEILING} * ( 1.0 - exp( - lampPeak / ${LAMP_CEILING} ) ) / max( lampPeak, 0.0001 ) );`,
       );
     }

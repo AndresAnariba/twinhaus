@@ -110,8 +110,9 @@ Tap rules:
 - **A lit shade keeps the color of its material**, and shows a small bright core at every
   `glow_<n>` node of the device model.
 - **Nothing of another room hides a device of the open room.** A wall that crosses the line
-  from such a device to the camera fades to glass, also when it belongs to the next room.
-  Furniture of another room that stands in that line turns into a faint ghost.
+  from such a device to the camera is all but removed, also when it belongs to the next room.
+  Furniture of another room that stands in that line turns into a faint ghost. A wall or a
+  piece of furniture fades as a whole, with its trim, second finish and handles.
 - **A faded wall takes no lamp light** and is half as visible at night, so it does not stand
   as a glowing pane in front of a lit room.
 - **A ceiling device** (`mount: "ceiling"` in the manifest) is shown only while its room is
@@ -127,6 +128,7 @@ Tap rules:
   screen behind it does not cut through them. Things in front of the device still hide them.
 - While any of them runs, the viewer draws every frame. With all devices at rest it draws
   only when something changes.
+- Zoomed out, they are drawn larger, so they keep a readable size in the whole-house view.
 - A robot vacuum model needs a node named `robot` for the driving. Without it the device
   gets the soft pulse of a switch.
 
@@ -172,8 +174,10 @@ The viewer is one way to show the artifacts. `house.glb`, the device models and
   not colors (read them without color conversion), on the same UV set as the lightmap, one
   lamp per channel (`emitter.baked` of a device says which). Light of a lamp on a surface =
   `channel^2 * max * lamp color * brightness * emitter.intensity`, times the base color.
-  The viewer limits the sum softly at a little above white and keeps its color:
-  `sum * c * (1 - exp(-peak / c)) / peak`, with `peak` the largest of its three channels
-  and `c` = 0.95. A wall that has faded to glass takes no lamp light.
+  The viewer limits softly what the surface sends back, and keeps its color:
+  `sum * c * (1 - exp(-peak / c)) / peak`, with `peak` the largest channel of the sum times
+  the largest channel of the base color, and `c` = 0.62. A white wall next to a lamp then
+  ends up no brighter than the wood beside it. A wall that has faded to glass takes no lamp
+  light.
 - Device models are regular PBR glTF. The glowing part of a light is the node named in
   `emitter.node`.

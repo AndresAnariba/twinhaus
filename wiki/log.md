@@ -84,3 +84,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] ingest | Working animations, device visibility, critic round 2
 - Radiators, speakers and the robot vacuum show that they work (bridge 1.5). Paint fades with its wall; walls and furniture of other rooms no longer hide a device of the open room; faded walls take no lamp light. A lamp model can mark where its light leaves it (light_source). Review close-ups per device. Updated /concepts/renderer-architecture.md and /guides/lessons-learned.md
+
+## [2026-11-28] ingest | Critic round 3: things fade as a whole, lit surfaces are limited
+- A wall or cabinet fades with its trim and handles; lamp light is limited on the lit surface; working animations keep a readable size when zoomed out; only the heating body of a radiator glows. Updated /guides/lessons-learned.md and /concepts/renderer-architecture.md

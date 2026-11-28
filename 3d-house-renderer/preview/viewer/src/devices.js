@@ -24,6 +24,12 @@ const EFFECT_LIFT = 0.3; // meters an animation is drawn in front of its device,
 const HEAT_RISE_SECONDS = 3.0; // one line of heat takes this long to rise and fade
 const HEAT_LINE_HEIGHT = 0.19;
 const HEAT_GLOW = new Color("#ffa477"); // the faint glow of a radiator that heats: light peach
+const HEAT_LINE_DAY = new Color("#ee661c"); // burnt orange: reads on a bright wall or a wooden floor
+const HEAT_LINE_NIGHT = new Color("#ff9a4d");
+const HEAT_POOL_NIGHT = new Color("#e89a72"); // the warm light on the floor, calmer in the dark
+const MIN_LINE_PIXELS = 26; // working animations keep at least this size on screen when the view is zoomed out
+const MIN_RING_PIXELS = 30;
+const MIN_POOL_PIXELS = 46;
 const ROBOT_OUT = 0.55; // meters the cleaning robot drives out of its dock
 const ROBOT_ASIDE = 0.35; // and at most this far sideways, towards the middle of the room
 const ENV_INTENSITY = 0.95;
@@ -242,6 +248,7 @@ export class Device {
       this.effects.add(core);
       cores.push(core);
     });
+    if (cores.length > 1) cores.forEach((core) => core.scale.setScalar(CORE_SIZE * 0.7)); // several small heads, not several suns
     // The light on the room is baked (settings.baked, shown through lampLight). A lamp that was
     // not baked borrows one of the scene's fixed lamp lights while it is on (attachLight).
     this.emitter = {
@@ -451,8 +458,8 @@ export class Device {
     const base = { group, fadeIn: EFFECT_FADE_IN, fadeOut: EFFECT_FADE_OUT, lift: EFFECT_LIFT };
 
     /** A soft pool of light on the floor, as a child of `parent`. `forward` moves it out from the wall. */
-    const floorPool = (parent, forward = 0) => {
-      const pool = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: lightPool(), color, transparent: true, opacity: 0, depthWrite: false }));
+    const floorPool = (parent, forward = 0, texture = lightPool()) => {
+      const pool = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: texture, color: color.clone(), transparent: true, opacity: 0, depthWrite: false }));
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(0, 0.006, forward); // just above the floor
       pool.renderOrder = 10;
@@ -461,15 +468,19 @@ export class Device {
     };
     const night = () => 1 - this.daylight;
 
+    /** How much larger to draw something of `size` meters, so it is at least `pixels` tall on screen. */
+    const grow = (pixels, size, metersPerPixel, most) => Math.min(most, Math.max(1, (pixels * metersPerPixel) / size));
+
     if (this.type === "media_player") {
       const rings = add(softRing(), 3);
       const first = Math.min(0.5, Math.max(0.24, reach * 0.6));
       return {
         ...base,
-        update: (seconds, visibility, level) => {
+        update: (seconds, visibility, level, metersPerPixel) => {
+          const larger = grow(MIN_RING_PIXELS, first, metersPerPixel, 1.8);
           rings.forEach((item, index) => {
             const phase = (seconds / 2.1 + index / rings.length) % 1; // each ring leaves, grows and fades
-            item.scale.setScalar(first + 0.5 * phase);
+            item.scale.setScalar((first + 0.5 * phase) * larger);
             // In the dark a ring glows by itself: it needs less.
             item.material.opacity = 0.8 * (1 - 0.2 * night()) * Math.pow(1 - phase, 1.5) * Math.min(1, phase * 8) * visibility;
           });
@@ -491,33 +502,43 @@ export class Device {
       const top = this.size.y / 2;
       const lines = add(heatLine(), Math.min(5, Math.max(2, Math.round(width / 0.32))));
       // The models stand with their back at the wall and reach into the room along +Z.
-      const pool = floorPool(this.group, 0.42);
-      pool.scale.set(width + 0.9, 1.25, 1);
+      const pool = floorPool(this.group, 0.5, softDot());
+      pool.scale.set(width + 1.3, 1.9, 1);
+      // Only the heating body glows: not its shelf, valve or thermostat.
+      const glowing = [];
+      this.group.getObjectByName("body")?.traverse((node) => {
+        if (node.isMesh) glowing.push(node.material);
+      });
+      if (!glowing.length) glowing.push(...this.materials);
       return {
         ...base,
         lift: 0.15, // the lines stand close above the radiator, in front of the wall behind it
-        update: (seconds, visibility) => {
+        update: (seconds, visibility, level, metersPerPixel) => {
+          const larger = grow(MIN_LINE_PIXELS, HEAT_LINE_HEIGHT, metersPerPixel, 2.4);
           lines.forEach((item, index) => {
             const phase = (seconds / HEAT_RISE_SECONDS + index * 0.618) % 1;
             const sway = 0.01 * Math.sin(seconds * 1.7 + index * 2.4);
             const side = ((index + 0.5) / lines.length - 0.5) * width * 0.8 + sway;
-            const height = HEAT_LINE_HEIGHT * (0.85 + 0.3 * phase);
-            item.position.set(alongX ? side : 0, top + height / 2 - 0.02 + 0.1 * phase, alongX ? 0 : side);
-            item.scale.set(0.068, height, 1);
-            item.material.opacity = 0.78 * Math.sin(Math.PI * phase) * visibility;
+            const height = HEAT_LINE_HEIGHT * (0.85 + 0.3 * phase) * larger;
+            item.position.set(alongX ? side : 0, top + height / 2 - 0.02 + 0.1 * larger * phase, alongX ? 0 : side);
+            item.scale.set(0.068 * Math.pow(larger, 0.7), height, 1);
+            // By day the lines stand against bright walls and floors: darker and denser.
+            item.material.color.lerpColors(HEAT_LINE_NIGHT, HEAT_LINE_DAY, this.daylight);
+            item.material.opacity = (0.78 + 0.17 * this.daylight) * Math.sin(Math.PI * phase) * visibility;
           });
           const breath = 0.5 + 0.5 * Math.sin(seconds * 1.4);
-          pool.material.opacity = (0.32 + 0.08 * breath + 0.06 * night()) * visibility;
-          // The radiator itself glows faintly: light peach, also in the dark.
-          const warmth = (0.1 + 0.03 * breath + 0.2 * night()) * visibility;
-          for (const material of this.materials) {
+          pool.material.color.lerpColors(HEAT_POOL_NIGHT, color, this.daylight);
+          pool.material.opacity = (0.36 + 0.2 * this.daylight + 0.08 * breath) * visibility;
+          // The body glows faintly: light peach, also in the dark.
+          const warmth = (0.1 + 0.03 * breath + 0.1 * night()) * visibility;
+          for (const material of glowing) {
             material.emissive.copy(HEAT_GLOW);
             material.emissiveIntensity = warmth;
           }
         },
         rest: () => {
           pool.material.opacity = 0;
-          for (const material of this.materials) material.emissiveIntensity = 0;
+          for (const material of glowing) material.emissiveIntensity = 0;
         },
       };
     }
@@ -542,14 +563,14 @@ export class Device {
         ...base,
         fadeIn: 1.3,
         fadeOut: 1.3,
-        update: (seconds, visibility, level) => {
+        update: (seconds, visibility, level, metersPerPixel) => {
           const before = place(seconds - 0.05, level);
           const now = place(seconds, level);
           // It looks where it is going. Parked, it looks out of the dock.
           const heading = Math.atan2(now.sideways - before.sideways, now.forward - before.forward);
           robot.rotation.y = heading * level;
           const breath = 0.5 + 0.5 * Math.sin(seconds * 2.4);
-          glow.scale.setScalar(0.6 + 0.05 * breath);
+          glow.scale.setScalar((0.6 + 0.05 * breath) * grow(MIN_POOL_PIXELS, 0.6, metersPerPixel, 1.6));
           glow.material.opacity = (0.4 + 0.15 * breath) * visibility;
         },
         rest: () => {
@@ -575,14 +596,15 @@ export class Device {
   /**
    * Per-frame animation. `towardCamera` is the direction from the house to the camera: the
    * animation is drawn a little in front of its device, so the wall or screen behind it does
-   * not cut through it. Returns true while something is animating.
+   * not cut through it. `metersPerPixel` is the scale of the view: zoomed out, the animation
+   * is drawn larger, so it stays readable. Returns true while something is animating.
    */
-  animate(now, towardCamera = null) {
+  animate(now, towardCamera = null, metersPerPixel = 0) {
     const effect = this.effect;
     if (!effect || this.effectLevel === 0) return false;
     if (towardCamera) effect.group.position.copy(towardCamera).multiplyScalar(effect.lift);
     const level = this.effectLevel * this.effectLevel * (3 - 2 * this.effectLevel); // eased
-    effect.update(now / 1000, (1 - DIM_FACTOR * this.dim) * level, level);
+    effect.update(now / 1000, (1 - DIM_FACTOR * this.dim) * level, level, metersPerPixel);
     return true;
   }
 

@@ -17,8 +17,8 @@ from twinhaus_blender.materials import MaterialLibrary
 from twinhaus_blender.meshes import lathe, new_empty, tube
 
 MODEL = "lamp_pendant_woven"
-JUTE = "#c4a377"
-CORD = "#8a6a41"
+JUTE = "#c8b99d"  # grey-beige jute: pale when off, so the lit shade reads as lit
+CORD = "#8f7b5e"
 DROP = 0.48  # ceiling to the top of the shade
 TOP = (0.075, 0.0)  # radius, depth below the top of the shade
 WIDEST = (0.29, 0.21)

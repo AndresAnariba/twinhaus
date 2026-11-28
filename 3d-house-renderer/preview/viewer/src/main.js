@@ -22,7 +22,8 @@ const WHEEL_ZOOM = 0.0016; // zoom per wheel pixel (desktop)
 const STEEP_VIEW = 70; // from this elevation up nothing stands in front of a room, so no wall fades
 const DIM_AMOUNT = 0.4; // how much other rooms darken in room view
 const FADED_WALL_OPACITY = 0.1;
-const GHOST_OPACITY = 0.13; // furniture of another room that hides a device of the open room
+const GHOST_OPACITY = 0.1; // furniture of another room that hides a device of the open room
+const SIGHT_WALL_OPACITY = 0.04; // a wall right in front of a device of the open room: all but gone
 const FADED_WALL_TINT = 0.35; // a faded wall is also darkened, or lamp light would turn it into a glowing pane
 const FACING_THRESHOLD = 0.2;
 const GROUND_LIGHTMAP_FACTOR = Math.PI; // three.js applies 1/PI to lightmaps, also on MeshBasicMaterial
@@ -311,12 +312,22 @@ function updateTargets() {
       if (device.roomId !== state.focusedRoom) continue;
       SIGHT.origin.copy(device.center);
       for (const part of state.parts) {
-        if (part.fadeTarget !== 1 || !SIGHT.intersectsBox(part.box)) continue;
-        if (part.kind === "wall" || part.kind === "window") part.fadeTarget = FADED_WALL_OPACITY;
+        if (!SIGHT.intersectsBox(part.box)) continue;
+        if (part.kind === "wall" || part.kind === "window") part.fadeTarget = Math.min(part.fadeTarget, SIGHT_WALL_OPACITY);
         // Furniture of another room can stand in the way too (for example a tall cabinet).
-        else if (part.kind === "furniture" && part.roomId !== state.focusedRoom) part.fadeTarget = GHOST_OPACITY;
+        else if (part.kind === "furniture" && part.roomId !== state.focusedRoom) part.fadeTarget = Math.min(part.fadeTarget, GHOST_OPACITY);
       }
     }
+  }
+  // A wall or a piece of furniture fades as a whole. Its trim, its second finish and its
+  // handles are meshes of their own: left solid, they would float in the air.
+  const pieces = new Map();
+  for (const part of state.parts) {
+    if (part.fadeTarget < 1 && (part.kind === "wall" || part.kind === "furniture")) pieces.set(part.name, Math.min(pieces.get(part.name) ?? 1, part.fadeTarget));
+  }
+  for (const part of state.parts) {
+    const lowest = pieces.get(part.name);
+    if (lowest !== undefined && lowest < part.fadeTarget) part.fadeTarget = lowest;
   }
   // Paint belongs to its wall: seen from behind through a faded wall it would be a solid screen.
   const fadedWalls = new Set(state.parts.filter((part) => part.fadeTarget < 1).map((part) => part.name));
@@ -332,7 +343,9 @@ function updateTargets() {
 function applyPart(part) {
   const material = part.mesh.material;
   const solid = Math.min(1, Math.max(0, (part.fade - FADED_WALL_OPACITY) / (1 - FADED_WALL_OPACITY)));
-  const brightness = (1 - DIM_AMOUNT * part.dim) * (FADED_WALL_TINT + (1 - FADED_WALL_TINT) * solid);
+  // A faded wall is darkened too. Ghosted furniture is not: dark, it would stand there as a black box.
+  const tint = part.kind === "furniture" ? 1 : FADED_WALL_TINT + (1 - FADED_WALL_TINT) * solid;
+  const brightness = (1 - DIM_AMOUNT * part.dim) * tint;
   material.color.copy(part.baseColor).multiplyScalar(brightness);
   const ambient = NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight;
   // Window glass has no light of its own to lose at night: it would stay a pale pane in the dark.
@@ -842,7 +855,7 @@ function frame(now) {
   const easing = easeValues(dt);
   let pulsing = false;
   const towardCamera = state.camera.direction(TOWARD_CAMERA);
-  for (const device of state.devices.values()) pulsing = device.animate(now, towardCamera) || pulsing;
+  for (const device of state.devices.values()) pulsing = device.animate(now, towardCamera, state.camera.unitsPerPixel) || pulsing;
 
   if ((state.dirty || cameraMoving || easing || pulsing) && !state.contextLost) {
     renderer.render(scene, state.camera.camera);

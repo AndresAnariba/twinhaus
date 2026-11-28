@@ -79,14 +79,15 @@ tools, so the manifest and the model cannot disagree about names or positions.
 - A lamp without baked light falls back to a fixed set of runtime lights (at most 8, of
   which 2 cast shadows).
 - At night the baked daylight is dimmed and tinted cool, like moonlight.
-- Right beside a lamp the baked light is far brighter than the screen can show. Its
-  brightness runs softly into a ceiling a little above white and its color is kept, so the
-  wall next to a warm lamp is bright and warm instead of a white patch.
+- Right beside a lamp the baked light is far brighter than the screen can show. What the
+  lit surface sends back runs softly into a ceiling and its color is kept, so a white wall
+  next to a warm lamp is bright and warm, and no brighter than the wood beside it.
 - A lit shade keeps the color of its material (bamboo glows amber, smoked glass grey) and
   shows a small bright core where the bulb is (`glow_<n>` nodes of the device model).
 - Nothing of another room may hide a device of the open room: besides the room's own walls
   on the camera side, every wall that crosses the line from one of its devices to the camera
-  fades, and furniture of another room in that line turns into a faint ghost.
+  fades, and furniture of another room in that line turns into a faint ghost. A wall or a
+  piece of furniture fades as a whole, with its trim, second finish and handles.
 - A faded wall takes no lamp light and is half as visible at night.
 - A lamp model can mark where its light leaves it (`light_source`): the mouth of a deep
   reflector for a wide beam, deep in a cone for a narrow one. Without the mark the light is

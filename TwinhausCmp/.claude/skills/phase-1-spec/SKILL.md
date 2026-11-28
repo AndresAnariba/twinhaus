@@ -16,6 +16,16 @@ addition or change is an OpenSpec change (change-request skill), never a rewrite
 
 ## Part A: capture (orchestrator, in the conversation with the human)
 Subagents cannot talk to the human, so this part is yours.
+
+**In twinhaus, start from the wiki.** The owner has already written down what the app should
+do: `../wiki/concepts/app-design.md` (screens, features, the check against Home Assistant,
+limits), `../wiki/concepts/device-linking.md`, `../wiki/concepts/assistant.md`,
+`../wiki/concepts/product-vision.md` and `../wiki/concepts/day-night-lighting.md`. Before you
+ask anything, read them and copy what applies under "Handed over" in the notes, with the page
+it came from (step 3). Marked "Suggestion" or "proposal" there means not decided: ask before
+it becomes a requirement. Then ask only what the pages leave open, starting with their
+"Open questions" sections. Never copy a real room, device or entity ID into the notes
+(`CLAUDE.md`, privacy rules).
 1. **App** (new project): ask what the app is for, who uses it, on which platforms, and
    which features it has, one sentence each. Ask at most five questions at a time.
    Write the answers to `notes/_app.md`.

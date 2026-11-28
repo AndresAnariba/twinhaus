@@ -176,7 +176,7 @@ The viewer is one way to show the artifacts. `house.glb`, the device models and
   `channel^2 * max * lamp color * brightness * emitter.intensity`, times the base color.
   The viewer limits softly what the surface sends back, and keeps its color:
   `sum * c * (1 - exp(-peak / c)) / peak`, with `peak` the largest channel of the sum times
-  the largest channel of the base color, and `c` = 0.62. A white wall next to a lamp then
+  the largest channel of the base color, and `c` = 0.5. A white wall next to a lamp then
   ends up no brighter than the wood beside it. A wall that has faded to glass takes no lamp
   light.
 - Device models are regular PBR glTF. The glowing part of a light is the node named in

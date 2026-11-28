@@ -13,7 +13,7 @@ from twinhaus_blender.meshes import cylinder, lathe, new_empty
 
 MODEL = "speaker_cylinder"
 BLACK = "#565a61"  # the touch panel: a lighter cap, so the dark speaker shows on a dark shelf
-WRAP = "#1f2125"  # charcoal
+WRAP = "#2b2e33"  # charcoal, a shade lighter than a black shelf
 WIDTH = 0.12
 DEPTH = 0.13
 HEIGHT = 0.1825

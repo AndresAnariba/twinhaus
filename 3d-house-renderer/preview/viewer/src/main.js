@@ -310,12 +310,14 @@ function updateTargets() {
     SIGHT.direction.copy(toCamera);
     for (const device of state.devices.values()) {
       if (device.roomId !== state.focusedRoom) continue;
-      SIGHT.origin.copy(device.center);
-      for (const part of state.parts) {
-        if (!SIGHT.intersectsBox(part.box)) continue;
-        if (part.kind === "wall" || part.kind === "window") part.fadeTarget = Math.min(part.fadeTarget, SIGHT_WALL_OPACITY);
-        // Furniture of another room can stand in the way too (for example a tall cabinet).
-        else if (part.kind === "furniture" && part.roomId !== state.focusedRoom) part.fadeTarget = Math.min(part.fadeTarget, GHOST_OPACITY);
+      for (const point of device.sightPoints()) {
+        SIGHT.origin.copy(point);
+        for (const part of state.parts) {
+          if (!SIGHT.intersectsBox(part.box)) continue;
+          if (part.kind === "wall" || part.kind === "window") part.fadeTarget = Math.min(part.fadeTarget, SIGHT_WALL_OPACITY);
+          // Furniture of another room can stand in the way too (for example a tall cabinet).
+          else if (part.kind === "furniture" && part.roomId !== state.focusedRoom) part.fadeTarget = Math.min(part.fadeTarget, GHOST_OPACITY);
+        }
       }
     }
   }

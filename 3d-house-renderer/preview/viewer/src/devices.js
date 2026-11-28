@@ -7,7 +7,7 @@
 import { AdditiveBlending, Box3, BoxGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector3 } from "three";
 
 const POINT_LIGHT_GAIN = 2.4;
-const DAYLIGHT_LAMP_SHARE = 0.35; // in full daylight a lamp adds this share of its light: the eye is used to the bright room
+const DAYLIGHT_LAMP_SHARE = 0.5; // in full daylight a lamp adds this share of its light: the eye is used to the bright room
 const HIT_PADDING = 0.2; // meters added around a device for taps
 const MIN_HIT_SIZE = 0.6; // a device is never a smaller target than this, however thin it is
 const LAMP_FADE_SECONDS = 0.28; // a lamp comes on and goes off softly
@@ -23,11 +23,12 @@ const EFFECT_FADE_OUT = 0.7;
 const EFFECT_LIFT = 0.3; // meters an animation is drawn in front of its device, towards the camera
 const HEAT_RISE_SECONDS = 3.0; // one line of heat takes this long to rise and fade
 const HEAT_LINE_HEIGHT = 0.19;
-const HEAT_GLOW = new Color("#ffa477"); // the faint glow of a radiator that heats: light peach
+const HEAT_GLOW = new Color("#ffb066"); // the faint glow of a radiator that heats: warm amber, not pink
+const HEAT_POOL_DAY = new Color("#f59a5c");
 const HEAT_LINE_DAY = new Color("#ee661c"); // burnt orange: reads on a bright wall or a wooden floor
 const HEAT_LINE_NIGHT = new Color("#ff9a4d");
 const HEAT_POOL_NIGHT = new Color("#e89a72"); // the warm light on the floor, calmer in the dark
-const MIN_LINE_PIXELS = 26; // working animations keep at least this size on screen when the view is zoomed out
+const MIN_LINE_PIXELS = 28; // working animations keep at least this size on screen when the view is zoomed out
 const MIN_RING_PIXELS = 30;
 const MIN_POOL_PIXELS = 46;
 const ROBOT_OUT = 0.55; // meters the cleaning robot drives out of its dock
@@ -301,6 +302,20 @@ export class Device {
   }
 
   /** Points a tap can be near to mean this device: its middle and, for a lamp, its light. */
+  /** Points of the device that must stay in sight: its middle and, for a long device, both ends. */
+  sightPoints() {
+    if (!this.sight) {
+      this.sight = [this.center];
+      const alongX = this.size.x >= this.size.z;
+      const half = (alongX ? this.size.x : this.size.z) / 2;
+      if (half > 0.35) {
+        const offset = alongX ? new Vector3(half * 0.8, 0, 0) : new Vector3(0, 0, half * 0.8);
+        this.sight.push(this.center.clone().add(offset), this.center.clone().sub(offset));
+      }
+    }
+    return this.sight;
+  }
+
   tapPoints() {
     return this.emitter ? [this.center, this.emitter.position] : [this.center];
   }
@@ -379,7 +394,7 @@ export class Device {
     const shown = level > 0 && this.presence > 0;
     glow.visible = shown;
     glow.material.color.copy(color);
-    glow.material.opacity = (0.07 + 0.15 * level) * visibility * this.presence * lit * (1 - 0.5 * this.daylight);
+    glow.material.opacity = (0.07 + 0.15 * level) * visibility * this.presence * lit * (1 - 0.3 * this.daylight);
     for (const core of cores) {
       core.visible = shown;
       core.material.color.copy(color).lerp(WHITE, 0.45);
@@ -473,6 +488,7 @@ export class Device {
 
     if (this.type === "media_player") {
       const rings = add(softRing(), 3);
+      for (const item of rings) item.material.depthTest = false; // always whole: a shelf board above the speaker must not cut them
       const first = Math.min(0.5, Math.max(0.24, reach * 0.6));
       return {
         ...base,
@@ -502,7 +518,7 @@ export class Device {
       const top = this.size.y / 2;
       const lines = add(heatLine(), Math.min(5, Math.max(2, Math.round(width / 0.32))));
       // The models stand with their back at the wall and reach into the room along +Z.
-      const pool = floorPool(this.group, 0.5, softDot());
+      const pool = floorPool(this.group, 0.32, softDot());
       pool.scale.set(width + 1.3, 1.9, 1);
       // Only the heating body glows: not its shelf, valve or thermostat.
       const glowing = [];
@@ -514,7 +530,7 @@ export class Device {
         ...base,
         lift: 0.15, // the lines stand close above the radiator, in front of the wall behind it
         update: (seconds, visibility, level, metersPerPixel) => {
-          const larger = grow(MIN_LINE_PIXELS, HEAT_LINE_HEIGHT, metersPerPixel, 2.4);
+          const larger = grow(MIN_LINE_PIXELS, HEAT_LINE_HEIGHT, metersPerPixel, 3.2);
           lines.forEach((item, index) => {
             const phase = (seconds / HEAT_RISE_SECONDS + index * 0.618) % 1;
             const sway = 0.01 * Math.sin(seconds * 1.7 + index * 2.4);
@@ -527,10 +543,10 @@ export class Device {
             item.material.opacity = (0.78 + 0.17 * this.daylight) * Math.sin(Math.PI * phase) * visibility;
           });
           const breath = 0.5 + 0.5 * Math.sin(seconds * 1.4);
-          pool.material.color.lerpColors(HEAT_POOL_NIGHT, color, this.daylight);
+          pool.material.color.lerpColors(HEAT_POOL_NIGHT, HEAT_POOL_DAY, this.daylight);
           pool.material.opacity = (0.36 + 0.2 * this.daylight + 0.08 * breath) * visibility;
           // The body glows faintly: light peach, also in the dark.
-          const warmth = (0.1 + 0.03 * breath + 0.1 * night()) * visibility;
+          const warmth = (0.14 + 0.03 * breath + 0.03 * night()) * visibility;
           for (const material of glowing) {
             material.emissive.copy(HEAT_GLOW);
             material.emissiveIntensity = warmth;
@@ -570,8 +586,8 @@ export class Device {
           const heading = Math.atan2(now.sideways - before.sideways, now.forward - before.forward);
           robot.rotation.y = heading * level;
           const breath = 0.5 + 0.5 * Math.sin(seconds * 2.4);
-          glow.scale.setScalar((0.6 + 0.05 * breath) * grow(MIN_POOL_PIXELS, 0.6, metersPerPixel, 1.6));
-          glow.material.opacity = (0.4 + 0.15 * breath) * visibility;
+          glow.scale.setScalar((0.8 + 0.05 * breath) * grow(MIN_POOL_PIXELS, 0.8, metersPerPixel, 1.6));
+          glow.material.opacity = (0.45 + 0.2 * this.daylight + 0.15 * breath) * visibility;
         },
         rest: () => {
           robot.position.copy(home);

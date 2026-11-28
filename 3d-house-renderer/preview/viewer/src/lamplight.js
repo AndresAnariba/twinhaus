@@ -17,7 +17,7 @@ const LIGHTMAP_LINE = "irradiance += lightMapIrradiance;";
 // smoothly into this ceiling instead of being cut off, and its color stays as it is. The
 // ceiling is on the lit surface, not on the light: a white wall end next to a lamp ends up
 // no brighter than the wood beside it, instead of standing out as a white bar.
-const LAMP_CEILING = (0.62 * Math.PI).toFixed(4);
+const LAMP_CEILING = (0.5 * Math.PI).toFixed(4);
 
 export class LampLight {
   /** `settings` is manifest.house.lampLight, or null when no lamp was baked. `textures` are its maps, loaded. */

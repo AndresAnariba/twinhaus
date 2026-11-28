@@ -9,7 +9,7 @@ sources:
   - resource: /decisions/0005-3d-display-layer.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T19:54:00Z'
+  at: '2026-11-28T20:40:00Z'
 ---
 
 # Sun and weather viewer crashes on a PowerVR phone (open investigation)
@@ -23,6 +23,13 @@ attempt starts from here.
 
 **Not solved.** One of the three failures has a confirmed fix. The cause of the other two is
 not known.
+
+**Correction, later the same evening.** After the app was put back to the state from before
+the feature (old viewer, old house files, old app code), failure C came back four times in
+a row and then stopped by itself, with nothing changed in between (tests 11 and 12). So
+**failure C is not caused by the sun and weather viewer.** It is a fault between the
+WebView and this phone's graphics driver that comes and goes. Everything below that was
+concluded from failure C has been revised; what was concluded from test 10 is void.
 
 ## The device
 
@@ -62,7 +69,9 @@ All on the phone, with the owner's house files, in the order they were run.
 | 7 | As 5, then wind without rain (`windy`: wind trails and drifting cloud shadows) | Failure B. 167 pictures had been drawn when it was noticed |
 | 8 | As 5, then snow | Failure B, but the run was disturbed (the app was not in front the whole time), so it does not count |
 | 9 | As 5, the owner trying it by hand | "Weather is still making everything disappear" |
-| 10 | Rain, snow and wind no longer read a texture in the vertex shader, and the outline of the house is uploaded as plain pixels instead of a canvas | Failure C at start, 2 starts out of 2. The weather was never reached |
+| 10 | Rain, snow and wind no longer read a texture in the vertex shader, and the outline of the house is uploaded as plain pixels instead of a canvas | Failure C at start, 2 starts out of 2. The weather was never reached. **Says nothing about the change:** see 11 |
+| 11 | App put back to before the feature: viewer 1.5, the house files from before the feature, the app code from before the feature. Started by the owner, 40 minutes after test 10 | Failure C four times in a row, 3 to 10 seconds after start |
+| 12 | The same as 11. Nothing was changed in between; only the phone's log was read | Ran: three starts in a row. One ran 57 seconds until it was closed by hand |
 
 Tests that were prepared and **not run**, because the work stopped:
 
@@ -80,14 +89,17 @@ Tests that were prepared and **not run**, because the work stopped:
 | | Hypothesis | Status | For and against |
 |---|---|---|---|
 | H1 | Failure A comes from painting the garden's textures on a graphics-card 2D canvas. The thousands of brush strokes reach Vulkan as one batch, and the driver puts a list of that length on its stack | **Confirmed by its fix** (test 4). The mechanism is an inference | The crash is a stack overflow inside one Vulkan call. The registers at the crash hold 18136 and three times 18136, which fits a list of about 18000 entries. With processor-painted canvases it never came back |
-| H2 | Failures B and C have one cause: something that viewer 1.6 always does, and 1.5 never did, breaks the texture state in the phone's OpenGL ES driver. Every drawn picture can hit it. Weather only matters because it makes the viewer draw 24 pictures a second, while the still house draws one | Open. The most likely one | For: failure C happens at start, in an ordinary draw call, with no weather and no garden. Rain, snow and wind have little in common except that they keep the picture moving. Against: 5 clean starts in test 5 |
-| H2a | The part in question is the sun's shadow map: a 2048 depth texture with comparison, read through `sampler2DShadow` by every material of the house. In 1.5 a shadow map existed only while a lamp was on | Open. First candidate under H2 | For: the driver dies while loading texture state, and in failure B the shadow pass's own material (`MeshDepthMaterial`) was the first thing to fail. That may also be only a consequence of the lost context |
+| H5 | Failure C is a fault between the WebView and this phone's graphics driver that does not depend on the viewer's version. It comes and goes with the state of the phone, or with timing at start | **Supported** (tests 11 and 12). The cause behind it is unknown | For: the old viewer with the old house files crashed four times in a row and then ran three times, with nothing changed. From the first failure C on, all six starts of the next 43 minutes crashed, whichever viewer was installed. Leads, none checked: the phone had been up for almost 7 days and had gone through dozens of graphics crashes that evening; the WebView had fetched new experiment settings (`variations_seed`) a quarter of an hour before the first failure of the day; the first starts after an install are slower, which shifts the timing. Against: the owner had never seen it before that day |
+| H2 | Failure B has a cause in viewer 1.6: something it always does, and 1.5 never did, upsets the phone's OpenGL ES driver, and every drawn picture can hit it. Weather only matters because it makes the viewer draw 24 pictures a second, while the still house draws one | Open, and weaker than first thought: failure C no longer counts for it (H5), and B may be H5 in another form | For: B was only ever seen with 1.6, and rain, snow and wind have little in common except that they keep the picture moving. Against: 1.5 was never made to draw continuously that evening, so the comparison is missing |
+| H2a | The part in question is the sun's shadow map: a 2048 depth texture with comparison, read through `sampler2DShadow` by every material of the house. In 1.5 a shadow map existed only while a lamp was on | Open. First candidate under H2 | For: in failure B the shadow pass's own material (`MeshDepthMaterial`) was the first thing to fail. That may also be only a consequence of the lost context |
 | H2b | Another always-present part: the shadow on the ground (`ShadowMaterial`), the cloud texture read by the house materials, the fog that is always switched on, or simply more textures per material | Open | Nothing for or against yet |
-| H3 | Reading a texture in a vertex shader (rain, snow, wind trails and the garden's grass all did) resets the driver | Open, weakened | For: all three kinds of weather did it. Against: after it was removed the result was failure C, not a cure, so it cannot be the whole story |
-| H4 | Uploading a 2D canvas as a WebGL texture is the problem | Open, weakened | Same as H3: removed in the same step |
+| H3 | Reading a texture in a vertex shader (rain, snow, wind trails and the garden's grass all did) resets the driver | Open, **untested** | For: all three kinds of weather did it. The change that removed it could not be judged: the phone was in failure C by then (H5) |
+| H4 | Uploading a 2D canvas as a WebGL texture is the problem | Open, **untested** | Same as H3: removed in the same step |
 
-Also not known: whether failure C is new, or a rarer face of failure B that showed up twice
-by chance.
+Also not known: whether failure B is the same fault as failure C in a milder form (the
+driver resetting the context instead of crashing). If it is, the sun and weather viewer may
+have less to do with any of this than it looked, and tests 6 to 9 would have to be repeated
+on a phone that is known to be in a good state.
 
 ## What was changed, and what it is worth
 
@@ -95,11 +107,16 @@ by chance.
 |---|---|
 | Canvases that become textures are created with `willReadFrequently` (`paintCanvas` in `shaderkit.js`) | Yes: failure A is gone |
 | The garden is built only when it is asked for (`setSurroundings("grass")`); the default is the plain background | Yes for its purpose: nothing of the garden runs unless asked. It did not cure B |
-| The outline of the house is read in the fragment shader, from a plain data texture | No. Followed by failure C |
+| The outline of the house is read in the fragment shader, from a plain data texture | No. The phone was in failure C by then, for reasons that had nothing to do with it (test 11) |
 | Night keeps a share of the direct light, so it is as bright as it was before the live sun | No. Desktop only |
 
 ## How to continue
 
+0. **Find out about failure C before anything else**, with the old viewer only. Restart the
+   phone, then count: how many of 20 starts crash, and does it change after a restart of the
+   phone, after clearing the app's data, or with another WebView (developer options,
+   "WebView implementation": the beta or dev channel)? Until the old viewer is known to be
+   steady on the phone, no test of the new one means anything.
 1. **Controls first.** Old viewer, drawing continuously. New viewer without weather, drawing
    continuously. Without these two nobody knows whether weather matters at all.
 2. **One part at a time**, from the list of tests that were not run, starting with the
@@ -139,6 +156,9 @@ Pitfalls met on the way:
 - **After a crash at start nothing can attach.** Keep a build that is known to start as the
   base, and load the variants into it.
 - **The failures are not fully regular.** One clean run proves little; count starts.
+- **Run the unchanged version as often as the changed one.** The old viewer was started once
+  that evening, saw no failure, and was taken as proof that the new one was at fault. When
+  it was finally run again it crashed in the same way.
 
 Related: [lessons learned](/guides/lessons-learned.md), the
 [decision for a WebView](/decisions/0005-3d-display-layer.md).

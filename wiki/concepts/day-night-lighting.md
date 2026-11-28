@@ -10,14 +10,15 @@ sources:
   - resource: /concepts/app-design.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T19:54:00Z'
+  at: '2026-11-28T20:40:00Z'
 ---
 
 # Sun, weather and garden in the 3D view
 
 > **Status, 2026-11-28: not ready, moved to a second version.** Everything on this page
 > works in a desktop browser and passes the browser checks. On the one phone it was tried on
-> (a Pixel 10) the app closes or the 3D view goes blank. The cause is not found: see the
+> (a Pixel 10) the app closes or the 3D view goes blank. The cause is not found, and at least
+> one of the failures also hits the old viewer, so it is not all this feature's doing: see the
 > [open investigation](/guides/viewer-crash-on-powervr-phone.md). The owner also decided
 > the same day to leave the garden out for now (they did not like its look): the code stays,
 > the house stands on the plain background unless the garden is asked for. And night is to

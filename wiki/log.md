@@ -115,3 +115,7 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 ## [2026-11-28] ingest | Sun and weather viewer crashes on a phone: investigation recorded, feature moved to a second version
 - New guide guides/viewer-crash-on-powervr-phone.md: the device, the three failures, ten tests with results, the tests not run, hypotheses with their status, what was changed and what is verified, how to continue, how to test a WebView on a phone from the computer
 - Status note on concepts/day-night-lighting.md (not ready; garden left out for now; night as bright as before); roadmap step 5; three lessons in guides/lessons-learned.md
+
+## [2026-11-28] ingest | Phone crash investigation corrected: one failure also hits the old viewer
+- guides/viewer-crash-on-powervr-phone.md: tests 11 and 12 (app put back to before the feature: the same driver crash four times in a row, then three clean starts with nothing changed); the crash at start is not caused by the sun and weather viewer; hypotheses revised, the result of test 10 voided, a first step added (count starts with the old viewer)
+- Status note on concepts/day-night-lighting.md adjusted; lesson added: run the unchanged version as often as the changed one

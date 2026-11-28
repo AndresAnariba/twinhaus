@@ -6,7 +6,7 @@ tags: [lessons, pitfalls, tooling]
 status: stable
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T19:54:00Z'
+  at: '2026-11-28T20:40:00Z'
 ---
 
 # Lessons learned
@@ -420,3 +420,14 @@ Five test runs "without" a part proved nothing, because the part was only hidden
 built its textures and shaders. When a part is suspected, the switch has to stop it from
 being created. And a test on a phone counts only while the app is in front with the screen
 on: a hidden WebView draws nothing, so it cannot fail.
+
+## Run the unchanged version as often as the changed one
+
+A whole evening went into finding which part of a new viewer crashed a phone. The old viewer
+had been started once, had run, and counted as proof that the new one was at fault. When the
+app was put back and the old viewer was started again, it crashed in exactly the same way,
+four times in a row, and then stopped by itself. A failure that comes and goes cannot be
+pinned on a change by one clean run of the old version: start both equally often, in turns,
+before drawing a conclusion.
+
+Details: [open investigation](/guides/viewer-crash-on-powervr-phone.md).

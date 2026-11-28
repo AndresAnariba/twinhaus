@@ -1,6 +1,7 @@
 # Project
 
 * [Planning brief (bootstrap prompt)](/sources/planning-brief.md) - Summary of the owner's bootstrap brief of 2026-11-27, the result of the planning conversation that defined twinhaus.
+* [Owner's app design brief (2026-11-28)](/sources/app-design-brief.md) - Summary of the owner's message of 2026-11-28 describing what the app should contain, how it should look, and how the work on it should be organized.
 
 # Knowledge-base formats
 

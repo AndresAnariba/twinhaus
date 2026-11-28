@@ -87,3 +87,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] ingest | Critic round 3: things fade as a whole, lit surfaces are limited
 - A wall or cabinet fades with its trim and handles; lamp light is limited on the lit surface; working animations keep a readable size when zoomed out; only the heating body of a radiator glows. Updated /guides/lessons-learned.md and /concepts/renderer-architecture.md
+
+## [2026-11-28] ingest | Owner's app design brief
+- New pages: /concepts/app-design.md (screens, features, check against Home Assistant), /concepts/device-linking.md, /concepts/assistant.md, /concepts/agent-orchestration.md, /concepts/roadmap.md, /sources/app-design-brief.md. Linked from the product vision, the day and night idea, the Claude Code layout and the setup checklist

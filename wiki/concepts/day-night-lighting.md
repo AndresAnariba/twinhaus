@@ -9,7 +9,7 @@ sources:
   - resource: /concepts/renderer-architecture.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T07:44:00Z'
+  at: '2026-11-28T12:22:00Z'
 ---
 
 # Day and night with the real sun (idea)
@@ -97,3 +97,9 @@ matters most.
 - Whether the change at sunrise and sunset is a slow fade or follows the sun continuously.
 - How much weather is enough: a hint (a few drops, a light sway) or a full effect, and whether
   it should pause to save battery when the phone is not being touched.
+
+## Where this fits in the app
+
+The weather and the next 24 hours are also shown as numbers in the home view. What the app
+shows, and what Home Assistant offers for it, is in the [app design](/concepts/app-design.md).
+

@@ -8,7 +8,7 @@ sources:
   - resource: /sources/planning-brief.md
 generated:
   by: human:owner
-  at: '2026-11-28T07:44:00Z'
+  at: '2026-11-28T12:22:00Z'
 ---
 
 # Product vision
@@ -52,6 +52,10 @@ Source: [planning brief](/sources/planning-brief.md). Related: [3D pipeline](/de
 - **Later: grass around the house and the real weather, visible** (wind, sun, rain, snow), together with the day and night idea above. Parked until Home Assistant is connected.
 - **It should feel like a super premium app.**
 - **Pinch to zoom, with limits.** Never further out than the view it started with, and with a cap when zooming in. **A double tap while zoomed in** returns to the starting zoom.
+
+### Additions from the owner (2026-11-28)
+
+- **The app's screens and features** (three levels home, room and device with a control panel, one-tap actions for a room and the whole house, the weather, scenes, automations, a device list, an assistant with voice, phone and tablet) are collected in the [app design](/concepts/app-design.md).
 
 ## Look of the model
 

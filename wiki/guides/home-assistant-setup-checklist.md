@@ -10,10 +10,13 @@ sources:
   - resource: /decisions/0003-app-home-assistant-api.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T22:47:00Z'
+  at: '2026-11-28T12:22:00Z'
 ---
 
 # Home Assistant setup checklist
+
+Not started. The owner asked on 2026-11-28 to do this together; where it stands among the
+other work is in the [roadmap](/concepts/roadmap.md).
 
 Draft: derived from the accepted decisions, not yet walked through on real hardware. Update
 it with what actually happens during setup, and record every resulting value (URL, entity

@@ -12,7 +12,7 @@ sources:
   - resource: https://code.claude.com/docs/en/hooks
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T17:00:00Z'
+  at: '2026-11-28T12:22:00Z'
 ---
 
 # Claude Code layout in the monorepo
@@ -51,3 +51,10 @@ twinhaus uses `fable` for quality-critical agents and `sonnet` for routine ones.
 
 Related: [security and privacy decision](/decisions/0006-security-and-privacy.md),
 [lessons learned](/guides/lessons-learned.md).
+
+## Orchestrating across folders
+
+Because agents of a subfolder are found only from that folder, an orchestrator in the root
+cannot simply call them. The owner's idea for this and the ways to build it are in
+[agent orchestration](/concepts/agent-orchestration.md).
+

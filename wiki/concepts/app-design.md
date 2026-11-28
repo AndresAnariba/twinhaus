@@ -12,7 +12,7 @@ sources:
   - resource: https://developers.home-assistant.io/docs/api/rest
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T12:22:00Z'
+  at: '2026-11-28T12:34:00Z'
 ---
 
 # App design (draft)
@@ -149,12 +149,42 @@ Open points to test on the real system: whether the installed weather integratio
 hourly data; the two internal interfaces on the installed Home Assistant version; the exact
 area registry update command.
 
+## Limits and risks
+
+Nothing in the brief is impossible. These parts come with a limit or need a decision
+(assessed on 2026-11-28).
+
+| Part | Limit | What follows |
+|---|---|---|
+| iOS | The iOS app cannot be built or tested on the owner's Windows computer. It needs a Mac and an Apple developer account | Android first. Everything for iOS stays untested until a Mac is there |
+| The real sun inside the rooms | The model has no roof and its walls are cut low, so a live sun shines into every room from above, not through the windows as in reality | Decide what "real" means: shadows in the right direction on an open model, or sun only through windows, which makes the rooms much darker |
+| Rain and snow | The house is open on top. Rain must fall around the house, not into it | Weather is shown outside the walls and on the ground |
+| Wind | Wind is only seen in things that move: grass, trees, the slant of the rain | It needs the surroundings (grass) first |
+| A device seen full screen | Models and baked light were made to be seen from across a room. Very close they look coarse | Limit how close the camera goes, or raise the detail of the models |
+| Weather values | They come from the weather service for the area, not from a sensor at the house | "Raining now" can be a little off |
+| Automations created by the app | They use an interface of Home Assistant that is not documented | Test per Home Assistant version; the app keeps its own copy of every automation |
+| "Off" for radiators and speakers | A radiator thermostat may only go to its lowest temperature, and a network speaker pauses and does not power off | Word the buttons after what really happens |
+| The assistant with full control | Every action of the app has to exist as a function the assistant can call | The app needs one layer of actions from the start, used by buttons and assistant alike |
+| Cloud assistant | Spoken words, names and states leave the home; no Kotlin Multiplatform SDK was found | See [assistant](/concepts/assistant.md) |
+| Continuous effects | Weather and working animations make the 3D view draw all the time | Measure frame rate and battery on the phone before adding more |
+| Other people's homes | The 3D model is built on a computer with Blender and Claude Code, and today it is packed into the app when the app is built | For others to use the app, it needs a way to load a house package (see below) |
+
 ## What else the app could do
 
 **Suggestions**, not requirements. Ordered roughly by how well they fit the 3D idea.
 
+- **Load a house package:** the app opens the artifacts of a home from a file, instead of
+  having them packed in when it is built. Then one published app works for every home, and
+  no build of the app contains a private home.
 - **Try it without a home:** the invented example home as a demo mode, for anyone who installs
   the open-source app before connecting Home Assistant.
+- **A time dial:** the round sun control also scrubs through time. Turned back, the model
+  shows what was on during the last day (Home Assistant keeps the history); turned forward,
+  the forecast weather.
+- **Who is home:** the people Home Assistant tracks, shown discreetly, and used for the away
+  mode.
+- **Air in the rooms:** humidity or air quality as a hint in a room, where sensors exist.
+- **Controls outside the app:** Android's device controls and quick settings, besides widgets.
 - **Room temperatures in the model:** a soft color over each room from its temperature sensor.
 - **Open windows and doors** shown in the model, with a hint when a radiator heats next to an
   open window.

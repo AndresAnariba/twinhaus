@@ -90,3 +90,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] ingest | Owner's app design brief
 - New pages: /concepts/app-design.md (screens, features, check against Home Assistant), /concepts/device-linking.md, /concepts/assistant.md, /concepts/agent-orchestration.md, /concepts/roadmap.md, /sources/app-design-brief.md. Linked from the product vision, the day and night idea, the Claude Code layout and the setup checklist
+
+## [2026-11-28] ingest | App design: limits and more ideas
+- Added the section Limits and risks and five more suggestions to /concepts/app-design.md

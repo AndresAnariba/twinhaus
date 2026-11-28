@@ -1,4 +1,4 @@
-# twinhaus viewer: JS bridge API (version 1.5)
+# twinhaus viewer: JS bridge API (version 1.6)
 
 The viewer is a self-contained web page (`viewer/index.html` + `viewer/viewer.js`, three.js
 bundled, no network access). The host app loads it in a WebView and talks to it through
@@ -17,6 +17,10 @@ viewer/index.html?manifest=../manifest.json
 | `nightBackground` | none | Hex color (write `#` as `%23`). The background turns into it as the daylight goes to 0. Without it the background stays as it is |
 | `rotate` | `0` | `1` enables the camera gestures from the start: rotate, tilt and zoom (see [Gestures](#gestures)) |
 | `autofocus` | `1` | `0`: tapping a room only emits `roomTapped`; the app calls `focusRoom` itself |
+| `surroundings` | `grass` | `none`: no garden, only the plain background with the shadows on it |
+| `weather` | `sunny` | A weather condition to start with (see [Sun, weather and garden](#sun-weather-and-garden)) |
+| `wind` | `0` | Wind speed in km/h to start with |
+| `lab` | `0` | `1`: the weather lab, a test panel over the viewer (`python tools/lab.py`). Development only |
 | `demo` | `0` | `1`: standalone demo. Tapping a device switches it inside the viewer (a lamp on and off, a radiator heating, a speaker playing, the robot cleaning), tapping the background returns home |
 
 The page must be served over `http(s)` or an app-asset scheme, because it uses `fetch`.
@@ -38,10 +42,15 @@ Call these on `window.twinhaus` (for example with `evaluateJavascript`), after t
 | `setRotationEnabled(true \| false)` | Turn the camera gestures (rotate, tilt, zoom) on or off |
 | `setBackground(color \| "transparent")` | Change the background |
 | `setNightBackground(color \| null)` | The background at night: the page blends from the background to this color as the daylight goes to 0. `null` keeps one background |
-| `setDaylight(level, { animate })` | `1` = the baked daylight (default), `0` = night. Lamps that are on stand out more the darker it is. The change fades over 0.6 s unless `animate` is `false`. The app can drive this from a day/night switch, the sun or the time of day |
+| `setSun({ azimuth, elevation }, { animate })` | The real sun, as Home Assistant's `sun.sun` gives it: `azimuth` in compass degrees (0 = north, 90 = east), `elevation` in degrees above the horizon. Shadows fall away from it, and day, twilight and night follow its height (it calls `setDaylight` for you). `setSun(null)` returns to the house's own sun |
+| `setWeather({ condition, windSpeed, windBearing, cloudCoverage, puddles, snowCover }, { animate })` | The weather, as a Home Assistant weather entity gives it: `condition` is its state, `windSpeed` in km/h, `windBearing` in compass degrees (where the wind comes from), `cloudCoverage` in percent. `puddles` and `snowCover` (0 to 1) say what lies on the ground. Every field may be missing; `setWeather(null)` is clear and calm |
+| `setSurroundings("grass" \| "none")` | The garden around the house (default), or the plain background |
+| `setOrientation(upBearing)` | Which compass bearing plan up points to, in degrees. Normally read from `manifest.site.upBearing`; a settings page can correct it with this call |
+| `setDaylight(level, { animate })` | `1` = day (default), `0` = night, without a sun position: the sun keeps its place and fades. Lamps that are on stand out more the darker it is. The change fades over 0.6 s unless `animate` is `false`. `setSun` sets this by itself; call it directly only for a manual day/night switch |
 | `setPadding({ top, right, bottom, left })` | Screen areas in CSS pixels that native UI covers (a bottom sheet, a top bar). The house or room is framed inside the remaining area |
 | `getScreenPosition(deviceId)` | `{ x, y }`: where the device is on the canvas, in CSS pixels, or `null`. For native UI that points at a device |
-| `getState()` | `{ focusedRoom, daylight, lampLights, shaderPrograms, hiddenDevices, animating, fadedWalls, azimuth, elevation, view, zoom, maxZoom, rooms, devices }` for debugging and tests. `animating`: devices whose working animation runs. `fadedWalls`: walls, and the paint on them, that are see-through in the current view |
+| `getScreenPoint([x, y, z])` | `{ x, y }`: where a point of the model (glTF meters) is on the canvas, in CSS pixels |
+| `getState()` | `{ focusedRoom, daylight, sun, upBearing, surroundings, weather, drops, windTrails, grassTufts, trees, background, frames, drawCalls, triangles, lampLights, shaderPrograms, hiddenDevices, animating, fadedWalls, azimuth, elevation, view, zoom, maxZoom, rooms, devices }` for debugging and tests. `sun`: `{ live, azimuth, elevation, direction, strength }`. `weather`: the condition and what is shown of it (`clouds`, `rain`, `snow`, `hail`, `fog`, `lightning`, `puddles`, `snowCover`, `windDirection`). `frames`: pictures drawn so far. `animating`: devices whose working animation runs. `fadedWalls`: walls, and the paint on them, that are see-through in the current view |
 | `whenIdle()` | Promise that resolves when camera and fade animations have finished (used by tests) |
 
 `deviceId` is the device `id` from `manifest.json`, not the Home Assistant entity ID.
@@ -118,6 +127,63 @@ Tap rules:
 - **A ceiling device** (`mount: "ceiling"` in the manifest) is shown only while its room is
   open. In the home view a ceiling lamp that is on shows its light and shadows, not itself.
 
+## Sun, weather and garden
+
+The app passes on what Home Assistant knows; the viewer shows it. Nothing here needs the
+location of the home: that stays in Home Assistant.
+
+**The sun.** `setSun` takes the two attributes of the `sun.sun` entity. The viewer turns the
+compass azimuth into a direction on the model with `manifest.site.upBearing` (the compass
+bearing that plan up points to), so the light comes from the correct side of the real house.
+
+- Shadows are live: they fall from where the sun stands, on the floors, the furniture and
+  the garden. A wall that has faded out throws none.
+- Day and night follow the height of the sun: full day above 4 degrees, night below -7
+  degrees, a short twilight between. A low sun is warm and throws long shadows.
+- The lightmap of the house holds the sky only (`manifest.house.sun` is present). A build
+  from before schema 1.3 has a fixed sun in its lightmap: it gets day and night and the
+  weather, but its shadows do not move. Rebuild it to get the live sun.
+- Until the first `setSun` the viewer shows the sun of the house file (`manifest.house.sun`).
+
+**The weather.** `condition` is one of the weather states of Home Assistant:
+
+| Condition | Shown as |
+|---|---|
+| `sunny`, `clear-night` | Clear sky |
+| `partlycloudy` | Cloud shadows drift over the garden and the house, with the wind |
+| `cloudy`, `exceptional` | Closed cloud cover: soft, cooler light, hardly any shadows |
+| `rainy`, `pouring` | Rain, splashes on the ground, puddles that fill |
+| `snowy` | Snow falls and settles on the ground and the trees |
+| `snowy-rainy` | Rain and snow together |
+| `hail` | Hail |
+| `fog` | Haze that thickens with the distance |
+| `lightning`, `lightning-rainy` | Now and then a flash, with or without rain |
+| `windy`, `windy-variant` | Wind of at least 40 km/h when the entity gives no speed |
+
+- Wind bends the grass and the trees and sends light bands and white lines over the garden,
+  stronger and faster with `windSpeed`. It slants the rain and carries the snow.
+- `cloudCoverage`, when given, replaces the cloud cover of the condition.
+- Rain and snow fall around the house, never into its rooms, and nothing is drawn in front
+  of the rooms either.
+- **What lies on the ground.** Puddles fill while it rains and stay for about a quarter of an
+  hour after; snow stays for about twenty minutes. The viewer only remembers what it showed
+  itself. An app that knows more (it rained this morning) sends `puddles` or `snowCover`,
+  0 to 1; `null` hands the ground back to the viewer.
+- An unknown condition is shown as cloudy and logged as a warning.
+- The background takes a soft dusk tone in the twilight and turns greyer under clouds.
+
+**The garden** is drawn in a soft, hand-painted look, on purpose: the realistic house stands
+in a painted meadow with tufts of grass, flowers, leafy trees and round stones, in warm
+sunlight with soft shadows. It reaches far enough to fill the screen of a phone or a tablet
+and fades out softly. Trees throw their shadows on the meadow only, never into the rooms. A
+tree that would hide the house turns see-through. `setSurroundings("none")` removes it.
+
+**Cost.** Everything outdoors moves on a clock of 24 ticks a second. While nothing else
+moves the viewer draws 24 pictures a second in wind, rain or snow, and none in calm, clear
+weather; puddles that dry and snow that melts redraw every few seconds. Touching the view
+draws at the full rate of the screen. The garden adds 8 draw calls and about 170 000
+triangles, with no transparency to sort; switching the weather builds no shaders.
+
 ## Working animations
 
 - They only say "this device is working". The viewer does not know where the real robot is
@@ -153,6 +219,7 @@ Active with `rotate=1` or `setRotationEnabled(true)`.
 
 | Version | Change |
 |---|---|
+| 1.6 | The live sun with shadows from the correct side (`setSun`, `setOrientation`, `manifest.site.upBearing`, `manifest.house.sun`), day and night from the height of the sun, the weather (`setWeather`: clouds, wind, rain, snow, hail, fog, lightning, puddles, snow cover), the garden (`setSurroundings`), `getScreenPoint`, the weather lab (`lab=1`). Faded walls throw no shadow |
 | 1.5 | Working animations for radiators, speakers and the robot vacuum, fading in and out. `returning` brings the robot back. In the demo a tap switches every kind of device. Paint on a wall fades with its wall; walls and furniture of other rooms no longer hide a device of the open room; faded walls take no lamp light. `getState` reports `animating` and `fadedWalls` |
 | 1.4 | Baked lamp light (`house.lampLight`), lamps fade on and off, `getScreenPosition`, a tap beside a device counts, the night has a cool tint |
 | 1.3 | Day and night: `setDaylight` fades, `setNightBackground` and the `nightBackground` parameter. Ceiling devices are hidden outside their room. A fixed set of lamp lights; devices are no longer lit by lamps. Recovery from a lost graphics context |
@@ -170,6 +237,10 @@ The viewer is one way to show the artifacts. `house.glb`, the device models and
   linear texel by `intensity` and by the material's base color.
 - `manifest.house.ground` names a plane that only carries the shadow of the house: multiply
   the background by `lightmap / light` (clamped at 1) instead of drawing it as a surface.
+- With `manifest.house.sun` present the lightmap holds the sky only. Add the sun as a
+  directional light with shadows: strength 2.3 times the cosine of the angle to the surface,
+  divided by pi, in the units of the lightmap; color linear RGB (1.0, 0.93, 0.82). A compass
+  bearing `b` is the floor direction `(sin(b - upBearing), 0, -cos(b - upBearing))`.
 - The light of the lamps is in `manifest.house.lampLight.maps`: RGB PNGs that hold numbers,
   not colors (read them without color conversion), on the same UV set as the lightmap, one
   lamp per channel (`emitter.baked` of a device says which). Light of a lamp on a surface =

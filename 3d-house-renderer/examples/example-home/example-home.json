@@ -1,13 +1,14 @@
 {
   "$schema": "../../spec/house.schema.json",
-  "schemaVersion": "1.2",
+  "schemaVersion": "1.3",
   "name": "Example home",
   "units": "m",
+  "site": { "upBearing": 0 },
   "defaults": { "wallHeight": 2.5, "wallThickness": 0.12, "floorThickness": 0.08 },
   "render": {
     "wallCutHeight": 1.0,
     "camera": { "azimuth": 315, "elevation": 35 },
-    "sun": { "azimuth": 225, "elevation": 52, "softness": 12 },
+    "sun": { "azimuth": 5, "elevation": 46, "softness": 12 },
     "palette": {
       "wall_white": "#f1ece3",
       "wall_sage": "#a9b59c",

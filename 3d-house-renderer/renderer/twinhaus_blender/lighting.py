@@ -7,6 +7,12 @@ The bake stores lighting only (direct + indirect diffuse, without surface
 color). The viewer multiplies it with the material color and adds the dynamic
 light of lamps on top. Light strengths are chosen so that a fully sunlit
 surface is close to 1.0, which keeps the lightmap in an 8-bit PNG.
+
+The lightmap holds the sky only: the sun is hidden during its bake. The viewer
+adds the sun live, with shadows, from where the real sun stands (wiki:
+concepts/day-night-lighting.md). The sun stays in the scene for the Cycles
+preview, and SUN_STRENGTH and SUN_COLOR are the viewer's sun too
+(preview/viewer/src/sky.js), so a sunlit floor keeps the brightness it had.
 """
 
 from __future__ import annotations
@@ -53,6 +59,13 @@ def setup_daylight(house: dict) -> None:
     # The sun object shines along its local -Z. Point -Z from the sun position towards the origin.
     toward_sun = Vector((math.cos(azimuth) * math.cos(elevation), math.sin(azimuth) * math.cos(elevation), math.sin(elevation)))
     sun.rotation_euler = toward_sun.to_track_quat("Z", "Y").to_euler()
+
+
+def set_sun_visible(visible: bool) -> None:
+    """Show or hide the sun for the next render or bake (the sky stays)."""
+    for obj in bpy.context.scene.objects:
+        if obj.type == "LIGHT" and obj.data.type == "SUN":
+            obj.hide_render = not visible
 
 
 def setup_cycles(samples: int) -> None:

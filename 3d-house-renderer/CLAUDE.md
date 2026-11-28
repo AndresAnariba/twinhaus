@@ -26,8 +26,10 @@ references/ (private)  ->  model/house.json (private)  ->  headless Blender  -> 
 | Screenshots | `python tools/preview.py` |
 | Touch gestures of the viewer | `python tools/check_gestures.py` |
 | Lamps, working animations, day and night in the viewer | `python tools/check_lamps.py` |
+| The live sun, the weather and the garden in the viewer | `python tools/check_weather.py` |
+| Try the sun and the weather yourself (test panel in the browser) | `python tools/lab.py` |
 | Only devices changed | `python tools/build.py --devices-only` (keeps the house and the baked light; a moved lamp needs a full build) |
-| Sheets for a visual review | `python tools/review_shots.py` |
+| Sheets for a visual review | `python tools/review_shots.py` (`--only weather` for the sun and the weather) |
 | Whole pipeline on the test house | `python tools/smoke_test.py` |
 | The public example home | `python tools/build.py --house examples/example-home/example-home.json --out <folder>` (`examples/example-home/README.md`) |
 

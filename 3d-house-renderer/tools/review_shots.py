@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the review set: every view in every case, and close-ups of the devices, as labelled contact sheets (views_NN.png, devices_NN.png).
+"""Render the review set: every view in every case, close-ups of the devices, and the sun and the weather, as labelled contact sheets (views_NN.png, devices_NN.png, weather_NN.png).
 
 For a visual review (by a person or by the visual-qa agent) one needs to see the whole
 house and every room with devices, by day and at night, with everything off, everything on,
@@ -83,6 +83,50 @@ def review_shots(manifest: dict, night_background: str) -> list[dict]:
     return shots
 
 
+def weather_shots(manifest: dict, night_background: str) -> list[dict]:
+    """The real sun from every side and at every height, and every kind of weather, in the
+    whole-house view and in one room. Compass bearings, as Home Assistant gives them."""
+    devices = manifest["devices"]
+    all_lamps = {lamp["id"]: LAMP_ON for lamp in devices if lamp["type"] == "light"}
+    room = next((r["id"] for r in manifest["rooms"] if any(d["roomId"] == r["id"] for d in devices)), None)
+    night = {"nightBackground": night_background}
+    noon = {"azimuth": 200, "elevation": 40}
+    after_dark = {"azimuth": 330, "elevation": -25}
+    rainy = {"condition": "rainy", "windSpeed": 12, "windBearing": 240}
+    snowy = {"condition": "snowy", "windSpeed": 8, "windBearing": 300}
+    top = {"azimuth": 0, "elevation": 90}
+    shots = [
+        {"name": "sun_morning_east", "sun": {"azimuth": 100, "elevation": 18}},
+        {"name": "sun_noon_south", "sun": {"azimuth": 180, "elevation": 55}},
+        {"name": "sun_evening_west", "sun": {"azimuth": 265, "elevation": 7}, **night},
+        {"name": "sun_winter_noon", "sun": {"azimuth": 180, "elevation": 16}},
+        {"name": "top_sun_in_the_south", "sun": {"azimuth": 180, "elevation": 30}, **top},
+        {"name": "top_sun_in_the_north", "sun": {"azimuth": 0, "elevation": 30}, **top},
+        {"name": "twilight_lamps", "sun": {"azimuth": 300, "elevation": -2}, **night, "states": all_lamps},
+        {"name": "night_lamps", "sun": after_dark, **night, "states": all_lamps},
+        {"name": "partlycloudy_breeze", "sun": noon, "weather": {"condition": "partlycloudy", "windSpeed": 15, "windBearing": 250}},
+        {"name": "cloudy", "sun": noon, "weather": {"condition": "cloudy", "windSpeed": 10, "windBearing": 250}},
+        {"name": "windy", "sun": noon, "weather": {"condition": "windy", "windSpeed": 45, "windBearing": 270}},
+        {"name": "windy_later", "sun": noon, "weather": {"condition": "windy", "windSpeed": 45, "windBearing": 270}, "wait": 700},
+        {"name": "rainy", "sun": noon, "weather": rainy},
+        {"name": "pouring_storm", "sun": noon, "weather": {"condition": "pouring", "windSpeed": 40, "windBearing": 240}},
+        {"name": "snowy", "sun": noon, "weather": snowy},
+        {"name": "sun_after_rain_puddles", "sun": noon, "weather": {"condition": "sunny", "windSpeed": 6, "windBearing": 250, "puddles": 0.9}},
+        {"name": "sun_after_snow", "sun": {"azimuth": 180, "elevation": 18}, "weather": {"condition": "sunny", "snowCover": 0.9}},
+        {"name": "snowy_night_lamps", "sun": after_dark, **night, "weather": snowy, "states": all_lamps},
+        {"name": "hail", "sun": noon, "weather": {"condition": "hail", "windSpeed": 20, "windBearing": 260}},
+        {"name": "fog", "sun": noon, "weather": {"condition": "fog", "windSpeed": 3}},
+        {"name": "lightning_rainy_night", "sun": after_dark, **night, "weather": {"condition": "lightning-rainy", "windSpeed": 30, "windBearing": 220}},
+        {"name": "rainy_night_lamps", "sun": after_dark, **night, "weather": rainy, "states": all_lamps},
+        {"name": "plain_noon", "surroundings": "none", "sun": noon},
+        {"name": "plain_rainy", "surroundings": "none", "sun": noon, "weather": rainy},
+    ]
+    if room:
+        shots.append({"name": f"{room}_rainy", "focusRoom": room, "sun": noon, "weather": rainy})
+        shots.append({"name": f"{room}_morning_sun", "focusRoom": room, "sun": {"azimuth": 110, "elevation": 20}})
+    return shots
+
+
 def contact_sheets(previews: Path, names: list[str], out: Path, label: str) -> list[Path]:
     """Four screenshots per sheet, each with its name written on it. Sheets are named <label>_NN.png."""
     out.mkdir(parents=True, exist_ok=True)
@@ -107,7 +151,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Render every view in every case and put the screenshots on labelled contact sheets in <artifacts>/review/.")
     parser.add_argument("--out", type=Path, default=DEFAULT_ARTIFACTS, help="artifacts folder (default: artifacts/)")
     parser.add_argument("--night-background", default="#1e2028", help="page color at night (default #1e2028)")
-    parser.add_argument("--only", choices=("all", "views", "devices"), default="all", help="views: rooms and lamps; devices: close-ups of radiators, speakers and the robot (default: all)")
+    parser.add_argument("--only", choices=("all", "views", "devices", "weather"), default="all", help="views: rooms and lamps; devices: close-ups of radiators, speakers and the robot; weather: the real sun from every side and every kind of weather (default: all)")
     args = parser.parse_args()
 
     out = args.out.resolve()
@@ -121,6 +165,8 @@ def main() -> int:
         runs.append(("views", review_shots(manifest, args.night_background), 1))
     if args.only in ("all", "devices"):
         runs.append(("devices", device_shots(manifest, args.night_background), CLOSE_UP_SCALE))
+    if args.only in ("all", "weather"):
+        runs.append(("weather", weather_shots(manifest, args.night_background), 1))
     count = 0
     sheets = []
     for label, shots, scale in runs:

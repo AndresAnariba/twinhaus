@@ -44,6 +44,8 @@ def previous_house_report(out: Path, house: dict) -> dict | None:
     if "lightmap" in previous:
         lightmap = previous["lightmap"]
         report["lightmap"] = {"file": Path(lightmap["texture"]).name, "texCoord": lightmap["texCoord"], "intensity": lightmap["intensity"]}
+        if "sun" in previous:
+            report["lightmap"]["sun"] = "live"  # the kept lightmap holds the sky only
     if "ground" in previous:
         report["ground"] = previous["ground"]
     if "lampLight" in previous:

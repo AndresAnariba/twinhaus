@@ -40,7 +40,8 @@ south-east.
 | Section | What it holds |
 |---|---|
 | `defaults` | Wall height (real ceiling height), wall thickness, floor thickness |
-| `render` | `wallCutHeight` (walls are cut here so every room is visible), sun direction and softness, palette overrides |
+| `site` | `upBearing`: the compass bearing that plan up points to (0 = north, 90 = east). The viewer needs it to bring the real sun and the wind from the correct side. Private for a real house; default 0 |
+| `render` | `wallCutHeight` (walls are cut here so every room is visible), the house's own sun (direction and softness: shown until the app sends the real sun, and used for the Cycles preview), palette overrides |
 | `walls` | Centerline polylines with thickness and height. Corners inside a polyline are mitred; a free end lying on another wall is trimmed to its face |
 | `openings` | Doors, windows, passages and glazed doors (`glass_door`): wall id, segment index, position of the center along the segment, width, height, sill height |
 | `rooms` | Floor polygon along the wall centerlines, name, `haArea`, floor material |
@@ -76,6 +77,15 @@ has `wall`: the name of the wall node it is painted on, so a viewer can hide the
 | `glow_<n>` | An empty node where the bright core of a lit lamp is seen (the bulb behind a shade, the lens of a spot) |
 | `light_source` | An empty node where the light leaves the lamp, when that is not the middle of the glowing part (the mouth of a deep reflector). The lamp's light is baked from here |
 | `robot` | In a robot vacuum model: the parent of the robot's parts, on the floor at the robot's center. The viewer drives this node around while the robot is cleaning |
+
+## The sun and the lightmap
+
+Since schema 1.3 the lightmap holds the light of the sky only. The viewer adds the sun as a
+live light with shadows, from the direction the app passes on (`setSun` in
+`preview/viewer/BRIDGE.md`). The manifest says so with `house.sun` (the house's own sun, as
+`planAzimuth`, `elevation`, `softness`) and gives `site.upBearing`. A manifest without
+`house.sun` comes from an older build with a fixed sun in its lightmap; the viewer still
+shows it, without moving shadows. A `house.json` of schema 1.2 stays valid.
 
 ## Changing a schema
 

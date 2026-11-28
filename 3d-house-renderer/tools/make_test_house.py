@@ -20,9 +20,10 @@ PROCEDURAL = {"source": "procedural", "confidence": "high"}
 
 def build_test_house() -> dict:
     return {
-        "schemaVersion": "1.2",
+        "schemaVersion": "1.3",
         "name": "Procedural test house",
         "units": "m",
+        "site": {"upBearing": 30},  # plan up points north-north-east: tests that the sun comes from the correct side
         "defaults": {"wallHeight": 2.5, "wallThickness": 0.24, "floorThickness": 0.08},
         "render": {"wallCutHeight": 1.0, "sun": {"azimuth": 215, "elevation": 52, "softness": 12}},
         "walls": [

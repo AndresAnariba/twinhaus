@@ -4,7 +4,8 @@
 Generates the 2-room test house in a temp folder (never in the repo), then runs
 the real pipeline on it: validate -> Blender build + lightmap bake -> device
 models -> manifest -> viewer bundle -> Playwright screenshots (home view, room
-view, a lamp glowing in a chosen color, an evening scene, radiator and speaker active).
+view, a lamp glowing in a chosen color, an evening scene, radiator and speaker active,
+rain at dusk), and the checks of gestures, lamps and weather.
 
 Examples:
     python tools/smoke_test.py                       # temp folder, kept for inspection
@@ -43,6 +44,7 @@ EXPECTED = [
     "previews/smoke_home_lamp_color.png",
     "previews/smoke_room_evening_lamp.png",
     "previews/smoke_home_devices_active.png",
+    "previews/smoke_home_rain_dusk.png",
 ]
 
 
@@ -67,10 +69,10 @@ def main() -> int:
     artifacts = work / "artifacts"
     quality = ["--lightmap-size", "512", "--samples", "16"] if args.fast else ["--lightmap-size", "1024", "--samples", "64"]
 
-    run("1/7 generate the test house", "make_test_house.py", ["--out", str(house)])
-    run("2/7 validate house.json", "validate.py", ["house", "--file", str(house)])
-    run("3/7 build (Blender)", "build.py", ["--house", str(house), "--out", str(artifacts), "--preview", *quality])
-    run("4/7 package (viewer bundle)", "package.py", ["--out", str(artifacts), "--message", "Smoke test with the procedural test house"])
+    run("1/8 generate the test house", "make_test_house.py", ["--out", str(house)])
+    run("2/8 validate house.json", "validate.py", ["house", "--file", str(house)])
+    run("3/8 build (Blender)", "build.py", ["--house", str(house), "--out", str(artifacts), "--preview", *quality])
+    run("4/8 package (viewer bundle)", "package.py", ["--out", str(artifacts), "--message", "Smoke test with the procedural test house"])
 
     lamp_on = {"floor_lamp": {"on": True, "brightness": 230, "color": args.lamp_color}}
     lamp_off = {"floor_lamp": {"on": False}}
@@ -81,12 +83,14 @@ def main() -> int:
         {"name": "smoke_home_lamp_color", "focusRoom": None, "states": lamp_on},
         {"name": "smoke_room_evening_lamp", "focusRoom": "room_a", "daylight": 0.25, "states": {"floor_lamp": {"on": True, "brightness": 255, "colorTempKelvin": 2700}}},
         {"name": "smoke_home_devices_active", "focusRoom": None, "daylight": 1, "states": {**lamp_off, "radiator": {"hvacAction": "heating"}, "speaker": {"state": "playing"}, "vacuum": {"state": "cleaning"}}},
+        {"name": "smoke_home_rain_dusk", "focusRoom": None, "sun": {"azimuth": 265, "elevation": 3}, "weather": {"condition": "rainy", "windSpeed": 15, "windBearing": 250}, "states": lamp_on},
     ]
     shots_file = work / "shots.json"
     shots_file.write_text(json.dumps(shots, indent=2), encoding="utf-8")
-    run("5/7 screenshots (Playwright)", "preview.py", ["--out", str(artifacts), "--shots", str(shots_file)])
-    run("6/7 touch gestures (Playwright)", "check_gestures.py", ["--out", str(artifacts)])
-    run("7/7 lamps, day and night (Playwright)", "check_lamps.py", ["--out", str(artifacts)])
+    run("5/8 screenshots (Playwright)", "preview.py", ["--out", str(artifacts), "--shots", str(shots_file)])
+    run("6/8 touch gestures (Playwright)", "check_gestures.py", ["--out", str(artifacts)])
+    run("7/8 lamps, day and night (Playwright)", "check_lamps.py", ["--out", str(artifacts)])
+    run("8/8 sun, weather and garden (Playwright)", "check_weather.py", ["--out", str(artifacts)])
 
     missing = [name for name in EXPECTED if not (artifacts / name).is_file() or (artifacts / name).stat().st_size == 0]
     print()

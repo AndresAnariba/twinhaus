@@ -5,7 +5,8 @@
 // it to the house materials. A lamp that is on costs nothing more than a lamp that is off:
 // a texture lookup, no lights and no shadow maps in the scene.
 //
-// It also tints the baked daylight, so that the little light left at night is cool, not grey.
+// It also tints the baked daylight, so that the little light left at night is cool, not grey,
+// and passes on the weather's change to the sky light (cooler and softer under clouds).
 
 import { Color, LinearFilter, NoColorSpace, ShaderChunk, Vector3 } from "three";
 
@@ -87,8 +88,8 @@ export class LampLight {
     this.uniforms.lampColors.value[baked.map * CHANNELS + baked.channel].set(color.r * scale, color.g * scale, color.b * scale);
   }
 
-  /** 1 = day, 0 = night. */
-  setDaylight(level) {
-    this.uniforms.daylightTint.value.lerpColors(NIGHT_TINT, DAY_TINT, level);
+  /** 1 = day, 0 = night. `sky` multiplies the sky light on top: the weather's color and strength (outdoors.js). */
+  setDaylight(level, sky = DAY_TINT) {
+    this.uniforms.daylightTint.value.lerpColors(NIGHT_TINT, DAY_TINT, level).multiply(sky);
   }
 }

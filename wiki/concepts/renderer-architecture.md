@@ -8,7 +8,7 @@ sources:
   - resource: /decisions/0004-3d-pipeline.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T09:15:00Z'
+  at: '2026-11-28T18:27:00Z'
 ---
 
 # Renderer architecture
@@ -63,7 +63,9 @@ tools, so the manifest and the model cannot disagree about names or positions.
 ## Lighting model
 
 - One warm sun with a large angular size plus an even, slightly cool sky. Strengths are
-  chosen so a sunlit surface is close to 1.0.
+  chosen so a sunlit surface is close to 1.0. Since schema 1.3 only the sky is baked; the sun
+  is a live light in the viewer, with the same strength and color, so it can stand where the
+  real sun stands ([day and night with the real sun](/concepts/day-night-lighting.md)).
 - The bake stores **lighting only** (diffuse direct and indirect, no surface color) in one
   shared atlas, exported as an sRGB PNG next to `house.glb` and referenced from the manifest.
   The viewer multiplies it with the material color.
@@ -95,10 +97,10 @@ tools, so the manifest and the model cannot disagree about names or positions.
 - Ceiling devices (`mount: "ceiling"`) are shown only while their room is open. They hang
   lower than in reality: at the real ceiling height a lamp appears to float beyond its room
   in the cutaway view.
-- `setDaylight(level)` scales the baked daylight, so lamps stand out in the evening. The app
-  can drive it from the sun or the time of day. The parked idea of following the real sun,
-  including the direction of the shadows, is described in
-  [day and night with the real sun](/concepts/day-night-lighting.md).
+- `setSun` passes the real sun to the viewer: shadows fall away from it, and day, twilight and
+  night follow its height. `setDaylight(level)` remains for a manual switch. `setWeather` adds
+  clouds, wind, rain, snow, fog and lightning, and around the house lies a garden drawn like a
+  retro game. How and why: [day and night with the real sun](/concepts/day-night-lighting.md).
 - A playing speaker, a heating radiator and a cleaning robot show a calm animation (sound rings; rising
   lines of heat; the robot leaves its dock). They fade in and out and only say "it is working".
 - Paint on a wall (`decor`) fades together with its wall.

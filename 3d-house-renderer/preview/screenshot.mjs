@@ -9,9 +9,14 @@
 // Without --shots it takes the standard set: home view, every room, and every light switched on.
 // A shots file is a JSON array of
 //   { "name", "focusRoom"?, "azimuth"?, "elevation"?, "zoom"?, "daylight"?, "nightBackground"?, "states"?: { deviceId: state },
-//     "closeUp"?: { "device", "width", "height" }, "wait"?: milliseconds }.
+//     "closeUp"?: { "device", "width", "height" }, "wait"?: milliseconds,
+//     "sun"?: { "azimuth", "elevation" }, "weather"?: { "condition", "windSpeed", ... }, "surroundings"?: "grass" | "none",
+//     "upBearing"?: degrees }.
 // "closeUp" saves only the part of the picture around one device (size in CSS pixels; use
 // --scale for more detail). "wait" lets a running animation move on before the picture is taken.
+// "sun" sets the real sun (compass degrees, as Home Assistant gives it) and with it day and
+// night; without it the house's own sun and "daylight" (default 1) are used. "weather" is
+// shown at once; without it the sky is clear and calm.
 
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
@@ -82,11 +87,19 @@ try {
       viewer.resetCamera({ animate: false }); // every shot starts from the default view
       viewer.setView({ azimuth: current.azimuth, elevation: current.elevation, zoom: current.zoom }, { animate: false });
       viewer.setNightBackground(current.nightBackground ?? null);
-      viewer.setDaylight(current.daylight ?? 1, { animate: false });
+      viewer.setSurroundings?.(current.surroundings ?? "grass");
+      viewer.setOrientation?.(current.upBearing ?? current.houseBearing);
+      viewer.setWeather?.(current.weather ?? null, { animate: false });
+      if (current.sun) {
+        viewer.setSun(current.sun, { animate: false }); // day and night follow it
+      } else {
+        viewer.setSun?.(null, { animate: false });
+        viewer.setDaylight(current.daylight ?? 1, { animate: false });
+      }
       viewer.setDeviceStates(current.idle); // every shot starts with all devices off
       if (current.states) viewer.setDeviceStates(current.states);
       await viewer.whenIdle();
-    }, { ...shot, idle });
+    }, { ...shot, idle, houseBearing: manifest.site?.upBearing ?? 0 });
     await page.waitForTimeout(700 + (shot.wait ?? 0)); // let dimming and wall fading settle
     await page.evaluate(() => window.twinhaus.whenIdle());
     const file = join(previews, `${shot.name}.png`);

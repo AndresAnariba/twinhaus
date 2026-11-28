@@ -9,8 +9,9 @@ import _paths  # noqa: F401  (sets up sys.path)
 
 from houselib.geometry import floor_node, house_bounds, polygon_bounds, polygon_centroid, room_node, room_wall_nodes, to_gltf, wall_cut_height, wall_segments
 
-SCHEMA_VERSION = "1.2"
+SCHEMA_VERSION = "1.3"
 GENERATOR = "twinhaus 3d-house-renderer"
+DEFAULT_SUN = {"azimuth": 215.0, "elevation": 52.0, "softness": 12.0}  # as in renderer/twinhaus_blender/lighting.py
 DEFAULT_AZIMUTH = 45.0
 DEFAULT_ELEVATION = 35.0
 ROOM_MARGIN = 0.6
@@ -80,6 +81,15 @@ def build_manifest(house: dict, report: dict) -> dict:
     if report.get("lightmap"):
         lightmap = report["lightmap"]
         house_entry["lightmap"] = {"texture": f"models/{lightmap['file']}", "texCoord": lightmap["texCoord"], "intensity": lightmap["intensity"]}
+        if lightmap.get("sun") == "live":
+            # The lightmap holds the sky only; the viewer adds the sun. Until the app sends the
+            # real one, it shows the house's own sun (render.sun, counter-clockwise from plan east).
+            sun = house.get("render", {}).get("sun", {})
+            house_entry["sun"] = {
+                "planAzimuth": float(sun.get("azimuth", DEFAULT_SUN["azimuth"])),
+                "elevation": float(sun.get("elevation", DEFAULT_SUN["elevation"])),
+                "softness": float(sun.get("softness", DEFAULT_SUN["softness"])),
+            }
     if report.get("ground"):
         house_entry["ground"] = report["ground"]
     if lamp_light.get("files"):
@@ -91,6 +101,7 @@ def build_manifest(house: dict, report: dict) -> dict:
         "coordinateSystem": "gltf-y-up",
         "generatedAt": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(),
         "generator": GENERATOR,
+        "site": {"upBearing": float(house.get("site", {}).get("upBearing", 0.0))},
         "house": house_entry,
         "camera": {
             "projection": "orthographic",

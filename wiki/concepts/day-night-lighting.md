@@ -1,105 +1,96 @@
 ---
 type: concept
-title: Day and night with the real sun (idea)
-description: Parked idea for when the app is connected to Home Assistant, in which the dollhouse turns to night at the real sundown and its daytime shadows follow the real sun.
-tags: [lighting, sun, day-night, home-assistant, viewer, idea]
-status: draft
+title: Sun, weather and garden in the 3D view
+description: How the dollhouse shows the real sun and weather: a live sun from the correct side, day and night from its height, clouds, wind, rain and snow, and a hand-painted garden around the realistic house.
+tags: [lighting, sun, day-night, weather, garden, home-assistant, viewer, performance]
+status: stable
 sources:
   - resource: /concepts/product-vision.md
   - resource: /concepts/renderer-architecture.md
+  - resource: /concepts/app-design.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T12:22:00Z'
+  at: '2026-11-28T18:27:00Z'
 ---
 
-# Day and night with the real sun (idea)
+# Sun, weather and garden in the 3D view
 
-> **Status: idea, not built.** The owner asked for it on 2026-11-27 and parked it until the
-> app is connected to Home Assistant. Pick it up together with that work.
+Built in the viewer on 2026-11-28 (bridge 1.6, schemas 1.3). Until then this page was a parked
+idea. The app still has to pass the values of
+[Home Assistant](/components/home-assistant.md) to the viewer; that is part of the
+[app design](/concepts/app-design.md). The calls are in
+`3d-house-renderer/preview/viewer/BRIDGE.md`.
 
-## What the owner wants
+## What the owner asked for
 
-- A day look and a night look of the dollhouse.
-- By day, the shadows fall in the real direction: away from where the sun really stands.
-- It becomes night at the real sundown, and day again at the real sunrise.
+- Day and night with the real sun: shadows fall away from where the sun really stands, "from
+  the correct side"; the light follows the sun's height with a short twilight.
+- The weather of the moment, visible and moving: sun, clouds, wind, rain, snow.
+- Rain shows as falling drops and leaves puddles that stay after it has stopped. Snow shows as
+  falling snow and lies on the ground.
+- Grass around the house, always visible, over a large area, and trees that show the wind.
+- The house stays as it is. The garden around it looks hand-painted: a meadow of painted
+  grass, leafy trees, daisies, round stones, warm light and soft shadows. (A pixel-art version
+  was built first and set aside as too coarse.)
+- Phones and tablets.
+- Fast and responsive.
 
-It belongs to the [product vision](/concepts/product-vision.md) as an owner addition.
+## How it works
 
-## What exists today
+| Part | How |
+|---|---|
+| The sun | The lightmap holds the sky only. The sun is a live light with a shadow map, with the strength and color the bake used to have. The app passes azimuth and elevation of `sun.sun` (`setSun`) |
+| The correct side | `house.json` has `site.upBearing`, the compass bearing that plan up points to. The viewer turns compass bearings of the sun and the wind into directions on the model with it. The real value is private; the app can correct it (`setOrientation`) |
+| Day and night | Daylight follows the sun's elevation: day above 4 degrees, night below -7, twilight between. A low sun is warmer; a gain keeps the floors from getting much darker in winter |
+| Weather | `setWeather` takes the condition, wind speed and bearing and cloud cover of a weather entity. Clouds shade the sun in a drifting pattern; rain, snow and hail are drops that move on the graphics card; fog is haze by distance; lightning is a short flash |
+| On the ground | Puddles fill in the rain and dry over a quarter of an hour; snow settles and melts over twenty minutes. The viewer remembers only what it showed. The app can send `puddles` and `snowCover` when it knows more from the history |
+| Not into the rooms | A drop over the house, or one the camera would see in front of the rooms, is not drawn |
+| The garden | A meadow painted at the start (soft blotches and thousands of brush strokes), tufts of grass and flowers that face the camera, leafy trees whose crowns are many small clusters of leaves lit as one round shape, round stones. It reaches about 2.7 house radii beyond the house, so it fills a phone held upright and a tablet, and fades out softly. A tree in front of the house turns see-through |
+| Light in the garden | Sunlit grass is a warm olive green, shade about half as bright and cooler. So in the garden the sun is golden and the sky light blue; under a closed cloud cover the sky light is nearly white. The house keeps its own light |
+| Shadows on the meadow | The shadow of the house comes from the shadow map, read softly. Tree shadows are worked out from where the trees stand: soft, dappled blots that fall on the meadow only, never into the rooms |
 
-- The daylight is baked once into a lightmap, with one fixed sun direction (see
-  [renderer architecture](/concepts/renderer-architecture.md)).
-- The viewer can already dim that daylight: `setDaylight(level)`, `1` for day and `0` for
-  night. Lamps that are on stand out more the darker it is.
-- The app has a manual "Night" / "Day" button (since 2026-11-28). It fades the house with
-  `setDaylight` and the page and screen background to a dark night color.
-- Nothing follows the real sun yet, because the app does not talk to
-  [Home Assistant](/components/home-assistant.md).
+## Why a painted garden around a realistic house
 
-## How it could work
+The first version had a realistic lawn. Its blades were too small to show the wind from the
+whole-house view, and a realistic garden would have had to match the quality of the baked
+house everywhere. The owner chose a stylized garden instead: the wind is easy to read in
+tufts, leaning trees and white wind lines, and the contrast with the house is deliberate.
+The colors of light and shade in the garden are fixed target values, not guesses: the
+garden's sun and sky light were set so that sunlit grass and grass in the shade land on them.
 
-### Night at the real sundown
+## Cost
 
-Home Assistant has a sun entity (`sun.sun`): above or below the horizon, the sun's elevation
-and azimuth, the next sunrise and sunset. The app reads it through the
-[Home Assistant API](/decisions/0003-app-home-assistant-api.md), turns the elevation into a
-daylight level with a short twilight ramp, and calls `setDaylight`. This is a small step once
-the connection exists. It needs no change to the renderer.
+- Everything outdoors moves on a clock of 24 ticks a second. While nothing else moves the
+  viewer draws 24 pictures a second in wind, rain or snow, and none in calm, clear weather.
+  Touching the view draws at the full rate of the screen. Slow changes (puddles drying, snow
+  melting) redraw every few seconds only.
+- The shadow map of the sun covers the house and the meadow near it, and is drawn again only
+  when the sun moves or a wall fades.
+- The garden adds 8 draw calls and about 170 000 triangles, without transparency to sort.
+  Weather changes move numbers only: no shader is built after the start (checked by
+  `tools/check_weather.py`).
+- Not yet measured on a phone. That is the next check; the tick rate, the shadow map size and
+  the number of tufts are single constants.
 
-### Shadows in the real direction
+## Testing
 
-Two ways to make the baked sun move:
+| Tool | For |
+|---|---|
+| `python tools/lab.py` | Trying it by hand in the browser: a clock or a round dial for the sun, the orientation, every condition, wind, clouds, puddles and snow, with a compass over the model |
+| `python tools/check_weather.py` | Automatic checks: the sun and wind from the correct side, shadows away from the sun, day and night, rain outside the rooms, puddles and snow that stay, no new shaders |
+| `python tools/review_shots.py --only weather` | Pictures of every case on contact sheets |
 
-| | A. Several baked sun positions | B. Baked base plus a live sun |
-|---|---|---|
-| How | Bake one lightmap per sun position and blend the two nearest in the viewer | Bake only the soft light (sky, bounce, contact shadows); add the sun in the viewer as a light that casts shadows |
-| Look | Best: soft, with bounced light | Good: shadow edges slightly harder |
-| Sun positions | Only the baked ones, and the sun's path changes over the year | Any, continuously, all year |
-| Cost | A few megabytes and one bake per position | One bake; a shadow-casting light on the phone in addition to the lamp shadows |
+## Limits and open points
 
-Preferred starting point: **B**, because one bake covers every time of day and every season.
-
-### What it needs
-
-- **The orientation of the house:** the compass direction of plan north, as a new value in
-  `house.json`. That is a schema change (`3d-house-renderer/spec/house.schema.json`). The
-  real value is private.
-- **The location** stays in Home Assistant. It is never written to this repo.
-- A new bridge call that passes the sun's azimuth and elevation to the viewer.
-
-## Weather and surroundings (owner wish, 2026-11-28)
-
-The owner wants more than day and night, eventually:
-
-- **Automatic** day and night with shadows from where the sun really stands (as above).
-- **Grass** around the house instead of a plain background.
-- **The weather of the moment, visible:** wind, sunshine, rain, snow.
-
-How it could work: the app reads the weather entity of Home Assistant (condition, wind speed)
-next to `sun.sun` and passes it to the 3D view. Grass is many small tufts drawn in one call,
-wind is a sway in their shader and in the plants, rain and snow are particles, clouds are a
-drifting shadow, and an overcast sky dims and cools the sun.
-
-What it changes: today the house is a still picture that is drawn only when something
-changes. Wind, rain and snow move all the time, so the view draws every frame for as long as
-the app is open. That costs battery and leaves less margin for a steady frame rate, and it is
-the point where the choice of the [3D display layer](/decisions/0005-3d-display-layer.md)
-matters most.
-
-## Open questions
-
-
-- What "real" should mean in a dollhouse without a roof and with walls cut low. A true sun
-  direction gives the shadows of the cut walls. In the real rooms the sun only enters through
-  the windows; showing that would need full-height walls and a ceiling in the shadow pass.
-- Phone performance with a shadow-casting sun in addition to up to three lamp shadows.
-- How dark the night is, and whether windows or the ground should hint at moonlight.
-- Whether the change at sunrise and sunset is a slow fade or follows the sun continuously.
-- How much weather is enough: a hint (a few drops, a light sway) or a full effect, and whether
-  it should pause to save battery when the phone is not being touched.
-
-## Where this fits in the app
-
-The weather and the next 24 hours are also shown as numbers in the home view. What the app
-shows, and what Home Assistant offers for it, is in the [app design](/concepts/app-design.md).
-
+- The house has no roof in the model, so the sun shines into every room from above. In the
+  real rooms it only enters through the windows.
+- A build from before schema 1.3 keeps its fixed baked sun until it is built again.
+- The orientation of the owner's house is not set yet (default: plan up is north).
+- The controls of the app now lie over a green meadow by day and a dark one at night, not
+  over a plain background. The design phase of the app has to take that into account.
+- Which shadows show in the default view depends on where the sun stands. The example home
+  has its own sun from the side, so that lit and shaded sides and the shadows can be seen.
+- Rooms do not get darker when clouds come, beyond the softer light: the owner chose rooms
+  that stay bright.
+- Home Assistant gives no rain history by itself. For puddles after rain the app has to
+  remember recent conditions or read them from the recorder.

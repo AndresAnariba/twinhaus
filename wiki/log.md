@@ -108,3 +108,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] decision | Design taste references and a design reviewer for the app
 - New /decisions/0009-app-design-taste-and-references.md; linked from 0008. Updated /concepts/app-design.md with a second Home Assistant check against the feature map (vacuum.clean_area, grouping, boost, browser login, restoring quick actions, Firebase KMP)
+
+## [2026-11-28] decision | Sun, weather and a painted garden in the 3D view
+- The viewer shows the real sun (live shadows from the correct side, house orientation in house.json as site.upBearing, schemas 1.3), day and night from its height, and the weather of Home Assistant (bridge 1.6). Around the house lies a hand-painted garden. Updated concepts/day-night-lighting.md (now built) and concepts/renderer-architecture.md.

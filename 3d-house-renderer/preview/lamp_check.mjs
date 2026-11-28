@@ -190,9 +190,14 @@ try {
     await settle();
     const night = await viewer();
     const nightCorner = await corner();
+    // The corner of the screen is garden or, beyond its edge, the page background: either way
+    // it must get dark. The page background itself is what the viewer reports.
     const wanted = [1, 3, 5].map((index) => parseInt(NIGHT.slice(index, index + 2), 16));
-    const close = nightCorner.every((value, index) => Math.abs(value - wanted[index]) <= 3);
-    check("night: the house darkens and the background takes the night color", night.daylight === 0 && close && (await picture()) !== startPicture, `background ${dayCorner.join(",")} -> ${nightCorner.join(",")}`);
+    const cleared = (night.background ?? "").match(/[0-9a-f]{2}/g)?.map((hex) => parseInt(hex, 16)) ?? nightCorner;
+    const close = cleared.every((value, index) => Math.abs(value - wanted[index]) <= 3);
+    const sum = (color) => color.reduce((total, value) => total + value, 0);
+    const darker = sum(nightCorner) < 0.5 * sum(dayCorner);
+    check("night: the house and its surroundings darken and the background takes the night color", night.daylight === 0 && close && darker && (await picture()) !== startPicture, `corner ${dayCorner.join(",")} -> ${nightCorner.join(",")}, background ${night.background}`);
     await page.evaluate(() => window.twinhaus.setDaylight(1));
     await settle();
     check("day again: the picture is the starting picture", (await picture()) === startPicture);

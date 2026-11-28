@@ -666,3 +666,12 @@ Left as they are, and why:
   baked into the light from the wall's full height, so it is a renderer issue, not one of
   this house (it shows in every house).
 
+## 11. Later changes
+
+- **2026-11-28, the sun.** The viewer now shows the sun live (bridge 1.6): the lightmap holds
+  the light of the sky only, and `render.sun` is the sun shown until an app sends the real
+  one. With that, the sun of this home was moved from the south-west (azimuth 225, behind the
+  default camera) to the east (azimuth 5, elevation 46). Seen from the default corner the light
+  now comes from the side: walls, trees and furniture show a lit and a shaded side, and their
+  shadows fall where they can be seen. No new bake is needed for a change of the sun.
+- **2026-11-28, the orientation.** `site.upBearing` is 0: the plan is drawn with north up.

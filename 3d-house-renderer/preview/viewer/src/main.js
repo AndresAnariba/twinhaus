@@ -1,14 +1,16 @@
 // twinhaus viewer: isometric dollhouse with home view, room view, device state and taps.
 // Behaviour spec: wiki/concepts/product-vision.md. Bridge API: viewer/BRIDGE.md.
 
-import { Box3, Color, LinearFilter, MeshBasicMaterial, MultiplyBlending, PCFShadowMap, PMREMGenerator, PointLight, Ray, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
+import { Box3, Color, LinearFilter, MathUtils, MeshBasicMaterial, MultiplyBlending, PCFShadowMap, PMREMGenerator, PointLight, Ray, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { BRIDGE_VERSION, emit } from "./bridge.js";
-import { IsoCamera, SIDE_ELEVATION, TOP_ELEVATION } from "./camera.js";
+import { CAMERA_DISTANCE, IsoCamera, SIDE_ELEVATION, TOP_ELEVATION } from "./camera.js";
 import { Device } from "./devices.js";
+import { startLab } from "./lab.js";
 import { LampLight } from "./lamplight.js";
+import { Outdoors } from "./outdoors.js";
 
 const DEFAULT_BACKGROUND = "#f4f1ec";
 const TAP_MAX_MOVE_PX = 8;
@@ -51,7 +53,12 @@ const options = {
   demo: params.get("demo") === "1",
   rotation: params.get("rotate") === "1",
   autoFocus: params.get("autofocus") !== "0",
+  surroundings: params.get("surroundings") || "grass",
+  weather: params.get("weather"),
+  wind: params.has("wind") ? Number(params.get("wind")) : null,
+  lab: params.get("lab") === "1",
 };
+const WHITE = new Color(1, 1, 1);
 
 const canvas = document.getElementById("twinhaus-canvas");
 const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: params.get("capture") === "1" });
@@ -79,6 +86,8 @@ const state = {
   nightBackground: null,
   lampLights: [], // lights for lamps that were not baked
   lampLight: null, // the baked lamp light and the night tint of the house
+  outdoors: null, // sun, weather, lawn (outdoors.js)
+  frames: 0, // pictures drawn, for tests: a still scene draws none
   contextLost: false,
   rotationEnabled: options.rotation,
   dirty: true,
@@ -89,14 +98,20 @@ const state = {
 
 const backgroundNow = new Color();
 
-/** The page background: the day color, turning into the night color (if one is set) as daylight goes. */
+/**
+ * The page background: the day color, turning into the night color (if one is set) as daylight
+ * goes, a little greyer under clouds and darker in the rain. The lawn fades into it.
+ */
 function updateBackground() {
   if (state.background) {
     backgroundNow.copy(state.background);
     if (state.nightBackground) backgroundNow.lerp(state.nightBackground, 1 - state.daylight);
+    state.outdoors?.tintBackground(backgroundNow);
     renderer.setClearColor(backgroundNow, 1);
+    state.outdoors?.setBackground(backgroundNow);
   } else {
     renderer.setClearColor(0x000000, 0);
+    state.outdoors?.setBackground(null);
   }
   state.dirty = true;
 }
@@ -112,12 +127,16 @@ function setNightBackground(value) {
   updateBackground();
 }
 
-/** The ground only shows the shadow of the house. Without a background color there is nothing to darken. */
+/**
+ * The ground only shows the baked shadow of the house: on the lawn, or on the background.
+ * Without either there is nothing to darken.
+ */
 function updateGround() {
   const ground = state.ground;
   const light = state.manifest?.house?.ground?.light;
   if (!ground || !light) return;
-  ground.node.visible = Boolean(state.background) && Boolean(ground.material.lightMap);
+  const lawn = state.outdoors?.surroundings === "grass";
+  ground.node.visible = (Boolean(state.background) || lawn) && Boolean(ground.material.lightMap);
   ground.material.color.setRGB(GROUND_OPEN_MARGIN / light[0], GROUND_OPEN_MARGIN / light[1], GROUND_OPEN_MARGIN / light[2]);
   const part = state.partByMesh.get(ground.node);
   if (part) part.baseColor.copy(ground.material.color);
@@ -196,6 +215,7 @@ async function setupHouse(manifest, baseUrl, loader, environment) {
       // three.js treats the lightmap as irradiance and applies the Lambert 1/PI itself.
       material.lightMapIntensity = manifest.house.lightmap.intensity * Math.PI;
       state.lampLight.apply(material);
+      state.outdoors.shadeHouseMaterial(material); // the live sun, and the clouds that drift over it
     } else {
       material.emissive = material.color.clone();
       material.emissiveIntensity = 0.75; // unlit fallback for --no-bake builds
@@ -368,6 +388,12 @@ function applyPart(part) {
   material.opacity = opacity;
   material.depthWrite = !transparent;
   part.mesh.renderOrder = transparent ? 5 : 0;
+  // A wall that has faded out throws no shadow: the sun would show a wall that is not there.
+  const casts = part.kind !== "window" && part.kind !== "ground" && part.fade > 0.5;
+  if (part.mesh.castShadow !== casts) {
+    part.mesh.castShadow = casts;
+    state.outdoors?.shadowsChanged();
+  }
 }
 
 function easeValues(dt) {
@@ -446,11 +472,21 @@ function assignLampLights() {
   state.dirty = true;
 }
 
+function ambientLevel() {
+  return NIGHT_LEVEL + (1 - NIGHT_LEVEL) * state.daylight;
+}
+
 function applyDaylight(level) {
   state.daylight = level;
   for (const part of state.parts) applyPart(part);
-  for (const device of state.devices.values()) device.setAmbient(NIGHT_LEVEL + (1 - NIGHT_LEVEL) * level, level);
-  state.lampLight?.setDaylight(level);
+  applySky();
+}
+
+/** The light of the sky as day and weather make it: on the house, the devices and the background. */
+function applySky() {
+  const sky = state.outdoors?.sky ?? { tint: WHITE, level: 1 };
+  for (const device of state.devices.values()) device.setAmbient(ambientLevel() * sky.level, state.daylight);
+  state.lampLight?.setDaylight(state.daylight, sky.tint);
   updateBackground();
 }
 
@@ -459,6 +495,53 @@ function setDaylight(level, { animate = true } = {}) {
   state.daylightTarget = Math.min(1, Math.max(0, Number(level)));
   if (!animate) applyDaylight(state.daylightTarget);
   state.dirty = true;
+}
+
+/** The real sun, as Home Assistant's sun entity gives it. Day and night follow its height. */
+function setSun(sun, { animate = true } = {}) {
+  setDaylight(state.outdoors.setSun(sun, { animate }), { animate });
+  if (!animate) updateOutdoors(0);
+  state.dirty = true;
+  return true;
+}
+
+function setWeather(weather, { animate = true } = {}) {
+  const accepted = state.outdoors.setWeather(weather, { animate });
+  if (!animate) updateOutdoors(0);
+  state.dirty = true;
+  return accepted;
+}
+
+const VIEW = { toCamera: new Vector3(0, 1, 0), right: new Vector3(1, 0, 0), up: new Vector3(0, 0, -1), center: new Vector3(), halfWidth: 10, halfHeight: 10, unitsPerPixel: 0.01, pixelRatio: 1 };
+
+/** The camera as the outdoors needs it: its directions, where it looks, and how much it shows. */
+function currentView() {
+  const camera = state.camera;
+  VIEW.pixelRatio = renderer.getPixelRatio();
+  if (!camera) return VIEW;
+  const azimuth = MathUtils.degToRad(camera.state.azimuth);
+  camera.direction(VIEW.toCamera);
+  VIEW.right.set(Math.cos(azimuth), 0, -Math.sin(azimuth));
+  VIEW.up.crossVectors(VIEW.toCamera, VIEW.right);
+  VIEW.center.copy(camera.camera.position).addScaledVector(VIEW.toCamera, -CAMERA_DISTANCE);
+  VIEW.halfWidth = (camera.camera.right - camera.camera.left) / 2;
+  VIEW.halfHeight = (camera.camera.top - camera.camera.bottom) / 2;
+  VIEW.unitsPerPixel = camera.unitsPerPixel;
+  return VIEW;
+}
+
+/**
+ * Move the sun, the weather and the garden on by dt seconds. Returns true when that changed
+ * the picture: the outdoors moves on its own slow clock (outdoors.js), not on every frame.
+ */
+function updateOutdoors(dt) {
+  const outdoors = state.outdoors;
+  const { changed } = outdoors.update(dt, { daylight: state.daylight, ambient: ambientLevel(), view: currentView() });
+  if (outdoors.sky.changed) {
+    outdoors.sky.changed = false;
+    applySky();
+  }
+  return changed;
 }
 
 // --- public API (inbound half of the bridge) -------------------------------------
@@ -548,6 +631,20 @@ const api = {
   setBackground,
   setNightBackground,
   setDaylight: (level, settings) => setDaylight(level, settings),
+  setSun: (sun, settings) => setSun(sun, settings),
+  setWeather: (weather, settings) => setWeather(weather, settings),
+  setSurroundings(name) {
+    const accepted = state.outdoors.setSurroundings(name);
+    updateGround();
+    state.dirty = true;
+    return accepted;
+  },
+  setOrientation(upBearing) {
+    const accepted = state.outdoors.setOrientation(upBearing);
+    updateOutdoors(0);
+    state.dirty = true;
+    return accepted;
+  },
   setPadding(padding) {
     state.camera?.setPadding(padding || {});
     state.dirty = true;
@@ -557,10 +654,19 @@ const api = {
     const device = state.devices.get(deviceId);
     return device && state.camera ? screenPoint(device.center) : null;
   },
+  /** Where a point of the model ([x, y, z], glTF meters) is on the canvas, in CSS pixels. */
+  getScreenPoint(point) {
+    return Array.isArray(point) && state.camera ? screenPoint(new Vector3().fromArray(point)) : null;
+  },
   getState() {
     return {
       focusedRoom: state.focusedRoom,
       daylight: state.daylightTarget,
+      ...state.outdoors?.getState(),
+      background: state.background ? `#${backgroundNow.getHexString()}` : null,
+      frames: state.frames,
+      drawCalls: renderer.info.render.calls, // of the last picture, shadow maps included: what the phone has to do
+      triangles: renderer.info.render.triangles,
       lampLights: state.lampLights.length,
       shaderPrograms: renderer.info.programs?.length ?? 0, // must stay the same whichever lamps are on
       hiddenDevices: [...state.devices.values()].filter((device) => !device.group.visible).map((device) => device.id),
@@ -836,6 +942,7 @@ canvas.addEventListener("webglcontextrestored", () => {
   for (const part of state.parts) if (part.mesh.material.envMap) part.mesh.material.envMap = environment;
   for (const device of state.devices.values()) for (const material of device.materials) material.envMap = environment;
   for (const light of state.lampLights) if (light.castShadow && light.shadow.autoUpdate) light.shadow.needsUpdate = true;
+  state.outdoors?.shadowsChanged(); // the sun's shadow map too
   updateBackground(); // the clear color is part of what was lost
   updateGround();
   state.dirty = true;
@@ -855,12 +962,14 @@ function frame(now) {
   if (state.cameraWasMoving && !cameraMoving) emitCamera(); // tells the app where the camera came to rest
   state.cameraWasMoving = cameraMoving;
   const easing = easeValues(dt);
+  const outside = updateOutdoors(dt); // wind, rain and snow keep the picture moving
   let pulsing = false;
   const towardCamera = state.camera.direction(TOWARD_CAMERA);
   for (const device of state.devices.values()) pulsing = device.animate(now, towardCamera, state.camera.unitsPerPixel) || pulsing;
 
-  if ((state.dirty || cameraMoving || easing || pulsing) && !state.contextLost) {
+  if ((state.dirty || cameraMoving || easing || pulsing || outside) && !state.contextLost) {
     renderer.render(scene, state.camera.camera);
+    state.frames += 1;
     state.dirty = false;
   }
   if (!cameraMoving && !easing && !pendingTap && state.idleResolvers.length) {
@@ -879,19 +988,35 @@ async function start() {
 
   const loader = new GLTFLoader();
   const environment = createEnvironment();
+  const bounds = manifest.house.bounds;
+  // Older builds have the sun in their lightmap (no house.sun): they get the weather, not a live sun.
+  state.outdoors = new Outdoors({
+    scene,
+    renderer,
+    house: { bounds, groundY: bounds.min[1] - 0.004, groundLight: manifest.house.ground?.light ?? null, rooms: manifest.rooms },
+    sun: manifest.house.sun ?? null,
+    upBearing: manifest.site?.upBearing ?? 0,
+    cameraAzimuth: manifest.camera.azimuth,
+    cameraDistance: CAMERA_DISTANCE,
+  });
   await setupHouse(manifest, manifestUrl, loader, environment);
   await setupDevices(manifest, manifestUrl, loader, environment);
   createLampLights();
   if (options.nightBackground) setNightBackground(options.nightBackground);
+  state.outdoors.setSurroundings(options.surroundings);
+  if (options.weather || options.wind !== null) state.outdoors.setWeather({ ...(options.weather ? { condition: options.weather } : {}), ...(options.wind !== null ? { windSpeed: options.wind } : {}) }, { animate: false });
+  updateGround();
 
   state.camera = new IsoCamera(manifest.camera, manifest.house.bounds);
   state.camera.moveTo({ bounds: manifest.house.bounds, margin: HOME_MARGIN }, 0);
   resize();
   updateTargets();
   for (const part of state.parts) applyPart(part);
+  updateOutdoors(0);
   requestAnimationFrame(frame);
 
   window.twinhaus.ready = true;
+  if (options.lab) startLab(window.twinhaus, { manifest, canvas });
   emit("ready", {
     bridgeVersion: BRIDGE_VERSION,
     rooms: manifest.rooms.map((room) => ({ id: room.id, name: room.name, haArea: room.haArea ?? null })),

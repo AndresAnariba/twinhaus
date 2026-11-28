@@ -7,6 +7,7 @@
 import { MathUtils, Matrix4, OrthographicCamera, Vector3 } from "three";
 
 const DISTANCE = 200;
+export const CAMERA_DISTANCE = DISTANCE; // from the camera to what it looks at, in meters (used for the fog)
 const TRANSITION_MS = 750;
 const MIN_VIEW_SPAN = 3.0; // meters across the smaller side of the screen at the closest zoom
 const MIN_PAN_SINE = 0.15; // flatter than this, up and down on screen no longer maps to the floor

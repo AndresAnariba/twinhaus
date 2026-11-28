@@ -24,7 +24,7 @@ from houselib.geometry import house_bounds, wall_segments  # noqa: E402
 from twinhaus_blender.export import export_glb, reset_scene, script_args  # noqa: E402
 from twinhaus_blender.house import build_house  # noqa: E402
 from twinhaus_blender.lamplight import bake_lamps, build_blockers, place_devices, remove_objects, save_lamp_maps  # noqa: E402
-from twinhaus_blender.lighting import bake_ao, bake_lightmap, ground_light, render_preview, save_lightmap, setup_cycles, setup_daylight, unwrap_lightmap  # noqa: E402
+from twinhaus_blender.lighting import bake_ao, bake_lightmap, ground_light, render_preview, save_lightmap, set_sun_visible, setup_cycles, setup_daylight, unwrap_lightmap  # noqa: E402
 
 
 def main() -> None:
@@ -56,10 +56,12 @@ def main() -> None:
     if not args.no_bake:
         for glass in scene.glass:
             glass.hide_render = True
+        # The sky only: the viewer adds the sun live, from where the real sun stands.
+        set_sun_visible(False)
         image = bake_lightmap(scene.static, args.lightmap_size)
         occlusion = bake_ao(scene.static, args.lightmap_size)
         intensity = save_lightmap(image, str(args.out_dir / "house_lightmap.png"), occlusion)
-        report["lightmap"] = {"file": "house_lightmap.png", "texCoord": 1, "intensity": intensity}
+        report["lightmap"] = {"file": "house_lightmap.png", "texCoord": 1, "intensity": intensity, "sun": "live"}
         if scene.ground is not None:
             report["ground"] = {"node": scene.ground.name, "light": ground_light(image, scene.ground)}
         print(f"[twinhaus] baked lightmap {args.lightmap_size}px, intensity {intensity}")
@@ -71,6 +73,7 @@ def main() -> None:
             print(f"[twinhaus] baked the light of {len(lamps)} lamp(s) at {args.lamp_size}px into {len(report['lampLight']['files'])} map(s)")
         for glass in scene.glass:
             glass.hide_render = False
+        set_sun_visible(True)
 
     if args.preview:
         args.preview.parent.mkdir(parents=True, exist_ok=True)

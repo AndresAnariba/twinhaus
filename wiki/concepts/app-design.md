@@ -12,7 +12,7 @@ sources:
   - resource: https://developers.home-assistant.io/docs/api/rest
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T14:30:00Z'
+  at: '2026-11-28T18:00:00Z'
 ---
 
 # App design (draft)
@@ -154,6 +154,28 @@ documented API: it works, but it can change with a release, so it needs a test p
 Open points to test on the real system: whether the installed weather integration gives
 hourly data; the two internal interfaces on the installed Home Assistant version; the exact
 area registry update command.
+
+### Second check, against the feature map (2026-11-28)
+
+After phase 1 the feature map added devices pages, speaker grouping, robot vacuum
+controls, a browser login and quick actions that switch back. Checked again:
+
+| Feature | Possible | How, and the limit |
+|---|---|---|
+| Speaker grouping | Yes | `media_player.join` / `media_player.unjoin`, the `group_members` attribute. Some users report the remaining speakers going briefly silent after an unjoin |
+| Radiator Boost | Probably | A `boost` preset on newer thermostats; some users report it switching the thermostat off. Test per device |
+| Holiday mode for heating | Brand-specific | Some heating integrations have their own vacation actions (a temperature until a date); not a standard Home Assistant feature |
+| Robot: clean selected rooms | Depends on the integration | `vacuum.clean_area` (Home Assistant 2026.3) after mapping the robot's segments to areas once, only where the integration supports it; otherwise integration-specific commands |
+| Robot: mop mode, suction, water level | Depends on the integration | Suction is usually the standard `fan_speed`; mop mode and water level are extra select entities with integration-specific names. The app shows them only where they exist |
+| Login in the browser | Yes | Home Assistant's OAuth-like login identifies the app by a website URL (`client_id`) that declares the redirect address, so the project needs a small public page for it |
+| Quick action switched back, each device as before | Yes | The app knows every device's state and saves it before acting. `scene.create` with `snapshot_entities` does not capture lights that are off, a reported issue |
+| Assistant on Firebase AI Logic | Yes on Android | Function calling and audio input in the official SDK; no official Kotlin Multiplatform SDK, only community wrappers, so the shared code needs a small layer per platform |
+
+Sources: [vacuum.clean_area in 2026.3](https://www.home-assistant.io/blog/2026/03/04/release-20263/),
+[media_player.join](https://www.home-assistant.io/actions/media_player.join/),
+[authentication API](https://developers.home-assistant.io/docs/auth_api),
+[scene.create](https://www.home-assistant.io/actions/scene.create/),
+[community Firebase KMP wrapper](https://github.com/corneloaie/firebase-multiplatform).
 
 ## Limits and risks
 

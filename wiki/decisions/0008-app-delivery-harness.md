@@ -77,6 +77,8 @@ Adapted for twinhaus:
 - iOS stays untested until a Mac is available.
 - The idea of [agent orchestration](/concepts/agent-orchestration.md) is realised for the
   app: the harness's orchestrator is the folder orchestrator of `TwinhausCmp/`.
+- Phase 2 has a design review against the generic AI look, with pinned taste and Android
+  references: [0009](/decisions/0009-app-design-taste-and-references.md).
 
 ## Open questions
 

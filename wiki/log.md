@@ -105,3 +105,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] decision | Rules for an agent-friendly design folder
 - Updated /decisions/0008-app-delivery-harness.md: short README index, one version of every screen, shared components on one namespace, vendored pinned libraries, stable board ids, file heads, copyable fixture data, a folder check script
+
+## [2026-11-28] decision | Design taste references and a design reviewer for the app
+- New /decisions/0009-app-design-taste-and-references.md; linked from 0008. Updated /concepts/app-design.md with a second Home Assistant check against the feature map (vacuum.clean_area, grouping, boost, browser login, restoring quick actions, Firebase KMP)

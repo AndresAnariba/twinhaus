@@ -8,6 +8,7 @@
 * [0006 Public repo, private house, layered secret protection](/decisions/0006-security-and-privacy.md) - The repository is public while all house data stays local, enforced by several independent layers that share one check script.
 * [0007 Wiki format is the LLM-wiki pattern combined with OKF v0.2](/decisions/0007-wiki-format.md) - The knowledge base follows Karpathy's LLM-wiki pattern for workflow and the Open Knowledge Format v0.2 for page structure, with documented deviations.
 * [0008 The app is built through a harness of agents](/decisions/0008-app-delivery-harness.md) - The app in TwinhausCmp is specified, designed, planned and built by a harness of Claude Code agents in four phases, with Clean Architecture enforced by tests, adapted to twinhaus.
+* [0009 Design taste references and a design reviewer for the app](/decisions/0009-app-design-taste-and-references.md) - The app's designer reads pinned taste references, a design-reviewer agent audits every set of boards for the generic AI look, and Google's official Android skills serve as API references.
 
 # Proposed
 

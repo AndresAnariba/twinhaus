@@ -43,8 +43,9 @@ models, and the setup steps that are still open: [harness/README.md](harness/REA
    python 3d-house-renderer/tools/copy_to_app.py
    ```
 
-   Without a house of your own, `python 3d-house-renderer/tools/smoke_test.py` builds the
-   procedural test house; copy it with `copy_to_app.py --from <printed artifacts folder>`.
+   Without a house of your own, build the invented example home from the root README
+   (`3d-house-renderer/examples/example-home/README.md` says how) and copy it with
+   `copy_to_app.py --from <its folder>`.
 
 2. Run the app:
    - **Android:** use the run configuration in Android Studio, or `./gradlew :androidApp:assembleDebug`.

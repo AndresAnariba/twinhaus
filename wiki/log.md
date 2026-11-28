@@ -99,3 +99,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] ingest | Example home built by the agents
 - An invented 88 m2 flat, built by reference-analyst, plan-tracer, model-builder and visual-qa from a drawn floor plan and style sheet only; its renders replace the README pictures. New furniture builder toilet. Updated /concepts/roadmap.md (step 1 done, a baked-shadow issue of room views)
+
+## [2026-11-28] decision | No picture is committed in the app's design
+- Updated /decisions/0008-app-delivery-harness.md: the designer documents the design as text; renders, reference images and device captures are git-ignored and made again; boards use the example home's renders in docs/images

@@ -72,12 +72,14 @@ not yet in the harness's module layout and has no Home Assistant connection.
    address or network detail in a conversation, the notes record the generic requirement
    ("a lamp with color", "Room A"), never the real value. Real values go to
    `../wiki/private/` only.
-4. **Device captures stay local.** Screenshots from a phone or emulator
-   (`delivery/Phase_4_Build/<unit>/smoke/`) are git-ignored; `evidence.log` holds the text
-   result. Only design reference images (`delivery/Phase_2_Design/ref/`) and the design
-   folder (`claude-design/`) may hold committed pictures. Until the owner adds these two
-   folders to the allowed picture locations of `../tools/secret_check.py`, the pre-commit
-   hook blocks them: report it, do not work around it.
+4. **No picture is committed.** The design is text: boards in JSX, `tokens.css`, specs and
+   briefs. Every picture is made again when it is needed and is git-ignored: board renders
+   (`claude-design/preview/out/`), the reference images of the visual check
+   (`delivery/Phase_2_Design/ref/`, rendered by `scripts/design-export.sh`) and captures from a
+   phone or emulator (`delivery/**/smoke/`); `evidence.log` holds the text result. Never
+   create an image file in the repository (no `.png`, `.jpg`, `.svg`, `.webp`); icons and
+   marks are drawn in the board code. The secret check blocks images outside its allowed
+   places anyway: report it, do not work around it.
 5. **Secrets:** the Home Assistant token lives in the platform keystore (Android Keystore,
    iOS Keychain), never in code, resources, logs or the repo. The Home Assistant URL is user
    configuration. Never commit `local.properties`, keystores, `google-services.json`,

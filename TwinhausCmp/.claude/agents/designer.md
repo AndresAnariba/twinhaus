@@ -34,7 +34,14 @@ Rules:
 9. Write only to `delivery/Phase_2_Design/` (never to `ref/`) and, in `foundation` and
    draw mode only, to the design folder. Markdown files you create in `delivery/` end in
    `_Draft.md`.
-10. **The house in a board is the example home.** Where a board shows the 3D house, use a
-    render of the invented example home (`../docs/images/test-house-*.png`, or render it
-    from `../3d-house-renderer/examples/example-home/` when the owner has built it). Never
-    open the owner's house files (`CLAUDE.md`, privacy rules); boards are public.
+10. **You document the design; you create no images.** Everything you write is text:
+    boards (JSX), `tokens.css`, specs, briefs, the gallery and the render tool. Icons and
+    marks are drawn in the board code (inline SVG inside JSX), never saved as image files.
+    You render boards only to look at them; renders go to the git-ignored
+    `claude-design/preview/out/`.
+11. **The house in a board is the example home.** Where a board shows the 3D house, it uses
+    the committed renders of the invented example home by path
+    (`docs/images/test-house-home.png` by day, `test-house-night.png` at night; the render
+    tool serves the repository root so boards can reach them), never a copy and never a
+    picture of its own. Never open the owner's house files (`CLAUDE.md`, privacy rules);
+    boards are public.

@@ -37,7 +37,10 @@ approved feature specs that exist, `../wiki/concepts/app-design.md` and
    (`--board <section>/<item> --out <png> --theme light|dark --scale <n>`) and lists the
    boards (`--list`). Python 3.10+, cross-platform, ASCII output, `--help`, pinned
    dependencies in `claude-design/preview/requirements.txt` (a headless browser such as
-   Playwright). Test it on one board before going on, and set `DESIGN_RENDER` in
+   Playwright). It serves the repository root over HTTP (the boards load the example home's
+   renders from `docs/images/`) and writes by default to the git-ignored
+   `claude-design/preview/out/`. Renders must be reproducible: fonts bundled with the folder,
+   no random data, no clock. Test it on one board before going on, and set `DESIGN_RENDER` in
    `harness/verify.conf` only if the human asks you to (the file is theirs; otherwise
    report the line to put there).
 2. **Tokens.** `design/tokens.css`: colors, typography, spacing, radii, elevation, motion
@@ -52,6 +55,19 @@ approved feature specs that exist, `../wiki/concepts/app-design.md` and
 5. Render every board and look at it (as in draw mode, step 4). Report the board refs; the
    human approves the foundation by looking at the gallery. Then the orchestrator
    dispatches `system`, and `draw <feature>` for each feature.
+
+**No images, in every mode.** The design folder holds text only (JSX, CSS, HTML, Markdown,
+Python, bundled fonts). Icons and marks are inline SVG in the board code. Renders are never
+committed, and the reference images of the visual check are rendered again from the
+approved boards by `scripts/design-export.sh` when they are missing. Because the approved
+board source is what is frozen, a board must render the same every time: fixed data, no
+random values, no current date.
+
+**Three axes, not two.** The app's light and dark theme is one axis; the house by day and at
+night is another, because the controls sit over the 3D view. A board that shows controls
+over the house is drawn for the combinations the spec needs (at least light theme over the
+day house and dark theme over the night house), and on phone and tablet sizes where the
+layout differs.
 
 ## Mode `system`
 1. Read `design/tokens.css` and the shared component boards. Render a few of them to see

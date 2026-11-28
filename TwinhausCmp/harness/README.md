@@ -47,7 +47,7 @@ The harness was moved here from the owner's generic copy on 2026-11-28 and adapt
 | Agent models: orchestrator, spec-writer, implementer, reviewer `opus`; designer, architect `fable` | The owner's choice |
 | The designer creates the design folder (phase 2 mode `foundation`) | There is no Claude Design handoff to start from |
 | `core:houseviewer` and the slot rule for the 3D view | `docs/architecture.md`, section 14 |
-| Privacy rules in `CLAUDE.md`; device captures git-ignored | The repository is public, the home is private |
+| Privacy rules in `CLAUDE.md`; no picture is committed (the design is text, renders and captures are git-ignored) | The repository is public, the home is private; a check cannot see what a picture shows |
 | `.claude/settings.json` merged with the repository's git guard | The guard blocks unsafe commits for every agent |
 
 Done:
@@ -60,13 +60,9 @@ Done:
 5. The scripts are marked executable in git (`git update-index --chmod=+x`).
 
 Open:
-1. **The owner:** allow pictures in `TwinhausCmp/claude-design/` and
-   `TwinhausCmp/delivery/Phase_2_Design/ref/` in `../tools/secret_check.py`
-   (`ALLOWED_IMAGE_PREFIXES`) and `../SECURITY.md`. Until then the pre-commit hook blocks
-   the design pictures of phase 2.
-2. `harness/verify.conf`: written by the foundation's first task (F0), then the owner's.
-3. The design folder, its render tool and `DESIGN_RENDER`: the designer, phase 2.
-4. iOS: skipped until a Mac is available.
+1. `harness/verify.conf`: written by the foundation's first task (F0), then the owner's.
+2. The design folder, its render tool and `DESIGN_RENDER`: the designer, phase 2.
+3. iOS: skipped until a Mac is available.
 
 Requirements on a new computer: `git` and Git Bash, JDK 17+ (Android Studio brings one),
 Python 3 with `pillow` and `numpy`, Node 22.20+ with OpenSpec, and the Android CLI for the smoke

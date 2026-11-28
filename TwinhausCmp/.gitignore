@@ -28,6 +28,10 @@ node_modules/
 delivery/Phase_2_Design/_inventory.md
 # Captures from a phone or emulator: they show a house, so they stay on this computer
 delivery/**/smoke/
+# Pictures are never committed: the design is text, renders are made again when needed
+claude-design/preview/out/
+delivery/Phase_2_Design/ref/**
+!delivery/Phase_2_Design/ref/.gitkeep
 # Python caches of the design render tool
 __pycache__/
 

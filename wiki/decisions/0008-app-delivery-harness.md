@@ -10,7 +10,7 @@ sources:
   - resource: https://blog.jetbrains.com/kotlin/2026/05/new-kmp-default-structure/
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T14:30:00Z'
+  at: '2026-11-28T14:19:00Z'
 ---
 
 # 0008 The app is built through a harness of agents
@@ -46,7 +46,7 @@ Adapted for twinhaus:
 | The app module is `shared` | The JetBrains wizard replaced `composeApp` with a `shared` library and separate app modules (2026) |
 | The designer creates the design folder itself (mode `foundation`) | There is no design handoff to start from |
 | The 3D view is the module `core:houseviewer`, and screens get it through a slot | A WebView is not a screen, and the screenshot tests cannot draw it |
-| Privacy rules in `TwinhausCmp/CLAUDE.md`; captures from devices stay on the computer | The repository is public; only the invented example home may appear |
+| Privacy rules in `TwinhausCmp/CLAUDE.md`; no picture is committed | The repository is public; only the invented example home may appear, and a check cannot see what a picture shows |
 | The harness's settings are merged with the repository's git guard | Every commit of every agent still passes the secret and private-path check |
 | The harness scripts stay bash | So the harness stays the same as in the owner's other projects; an exception to the Python rule of the root `CLAUDE.md` |
 
@@ -65,9 +65,11 @@ Adapted for twinhaus:
 
 - Specs, plans, designs and reviews are committed with the project and are public. The notes
   of phase 1 record generic requirements, never the owner's real rooms, devices or entity IDs.
-- The design pictures of phase 2 (`TwinhausCmp/claude-design/`,
-  `TwinhausCmp/delivery/Phase_2_Design/ref/`) need the owner to allow those two folders in
-  the secret check. Until then the pre-commit hook blocks them.
+- **No picture is committed** (the owner's decision, 2026-11-28). The designer documents the
+  design as text: boards in JSX, tokens, specs and briefs. Board renders, the reference images
+  of the visual check and captures from devices are git-ignored and made again when needed;
+  the approved board source is what is frozen. Boards that show the house use the committed
+  renders of the example home in `docs/images/`. The secret check needs no new exception.
 - The `mock` build variant shows the example home and a fake Home Assistant; the `real`
   variant the owner's home. The example home's 3D files are built locally from
   `3d-house-renderer/examples/example-home/`, never committed.

@@ -68,6 +68,7 @@ Run in this folder. Every script has `--help`.
 | `python tools/extract_frames.py <video>` | Still frames from a walkthrough video |
 | `python tools/make_test_house.py --out <file>` | Write the procedural test house |
 | `python tools/smoke_test.py` | Run everything on the test house |
+| `python tools/build.py --house examples/example-home/example-home.json --out <folder>` | Build the invented example home ([examples/example-home](examples/example-home/README.md)) |
 
 Tool paths (Blender, ffmpeg, Node.js) come from `config.local.json` in the repo root.
 
@@ -92,7 +93,7 @@ recognizable. No decoration.
 
 | Kind | Available now |
 |---|---|
-| Furniture types | `sofa` (tufted cushions, option `chaise` for a corner sofa, scatter pillows), `armchair` (styles `sled`, `shell`, `club`), `bed`, `dining_table`, `coffee_table`, `desk`, `cabinet` (sideboards, dressers, wardrobes: doors, drawers, handles, legs), `kitchen_counter`, `shelf_open`, `bathtub`, `vanity`, `tv`, `laptop`, `plant` (styles `bush`, `monstera`, `cactus`, `fern`), `rug`, `box` (generic block, also the fallback for unknown types) |
+| Furniture types | `sofa` (tufted cushions, option `chaise` for a corner sofa, scatter pillows), `armchair` (styles `sled`, `shell`, `club`), `bed`, `dining_table`, `coffee_table`, `desk`, `cabinet` (sideboards, dressers, wardrobes: doors, drawers, handles, legs), `kitchen_counter`, `shelf_open`, `bathtub`, `vanity`, `toilet` (floor-standing WC with a cistern), `tv`, `laptop`, `plant` (styles `bush`, `monstera`, `cactus`, `fern`), `rug`, `box` (generic block, also the fallback for unknown types) |
 | Device models | Lamps: `lamp_floor`, `lamp_floor_glass`, `lamp_tripod`, `lamp_spot_cone`, `lamp_pendant_disc`, `lamp_pendant_woven`, `lamp_pendant_tiered`, `lamp_spot_bar`. Radiators: `radiator_panel`, `radiator_panel_wide`, `radiator_panel_compact`, `radiator_column`. Speakers: `speaker_compact`, `speaker_soundbar`, `speaker_cylinder`. Vacuum: `vacuum_station`. Real devices get their own models from photos |
 | Surface patterns | Chosen by material name prefix: `floor_parquet` (mosaic), `floor_laminate` / `floor_oak` (planks), `floor_tile` (running bond), `floor_tilesq` (diagonal squares), `floor_stone`, `wall_wood_panel`, `wall_cork`, `wainscot_`, `wood_` (grain), `wood_chevron`, `fabric_`, `stone_` (marble), `rug_` |
 | Named materials | see `DEFAULT_PALETTE` in `renderer/twinhaus_blender/materials.py`; override per house with `render.palette` in `house.json` |

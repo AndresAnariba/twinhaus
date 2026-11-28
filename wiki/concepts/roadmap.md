@@ -8,7 +8,7 @@ sources:
   - resource: /sources/app-design-brief.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T14:30:00Z'
+  at: '2026-11-28T14:04:00Z'
 ---
 
 # Roadmap (draft)
@@ -43,7 +43,7 @@ Two things to settle early, because the specification depends on them:
 
 | Step | What | Where it is described |
 |---|---|---|
-| 1 | Finish the example home and the README pictures | `3d-house-renderer/examples/example-home/` |
+| 1 | Done 2026-11-28: the example home, built by the agents from two drawn pictures, is in the README | `3d-house-renderer/examples/example-home/` |
 | 2 | Set up the Raspberry Pi with Home Assistant, together with the owner, and write down what really happened | [Setup checklist](/guides/home-assistant-setup-checklist.md) |
 | 3 | Connect the app to Home Assistant | [0003](/decisions/0003-app-home-assistant-api.md) |
 | 4 | Link the devices | [Device linking](/concepts/device-linking.md) |
@@ -55,6 +55,10 @@ Steps 2 and 5 do not depend on each other and can run side by side. Step 2 comes
 and 4. Step 6 can start as soon as the open questions are answered.
 
 ## Open from earlier work
+
+- In room views, furniture behind a wall that fades shows that wall's baked shadow, grey and
+  mottled with a hard edge at the cut. It is baked in from the wall's full height, so it
+  shows in every house (found by the visual check of the example home).
 
 - The lamps and devices were reviewed in five rounds (lamps 7 of 10, other devices 6.5 of
   10). What the last review named as missing for 8: lit lamps readable by day in the

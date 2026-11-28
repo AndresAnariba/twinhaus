@@ -96,3 +96,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] decision | The app is built through a harness of agents
 - New /decisions/0008-app-delivery-harness.md (accepted). Moved 0005 to accepted in the index. Updated /concepts/app-design.md (scenes and automations agreed), /concepts/agent-orchestration.md, /concepts/roadmap.md, /concepts/claude-code-layout.md
+
+## [2026-11-28] ingest | Example home built by the agents
+- An invented 88 m2 flat, built by reference-analyst, plan-tracer, model-builder and visual-qa from a drawn floor plan and style sheet only; its renders replace the README pictures. New furniture builder toilet. Updated /concepts/roadmap.md (step 1 done, a baked-shadow issue of room views)

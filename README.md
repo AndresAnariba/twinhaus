@@ -8,14 +8,19 @@ watch the 3D lamp light up in exactly that color, see which radiators heat and w
 play. The 3D model is not drawn by hand. [Claude Code](https://code.claude.com/docs) builds it
 from your floor plan, your robot vacuum's map, photos and a walkthrough video.
 
-| Home view | Room view, evening, lamp on |
+| By day | At night, every lamp on, radiators heating, speakers playing, the robot cleaning |
 |---|---|
-| ![Home view of the procedural test house](docs/images/test-house-home.png) | ![Room view of the procedural test house with a lit lamp](docs/images/test-house-room-evening.png) |
+| ![The invented example home by day, seen from above at an angle](docs/images/test-house-home.png) | ![The same home at night with all lamps on and the devices working](docs/images/test-house-night.png) |
 
-*The procedural test house that ships with the repo, rendered by the pipeline. A demo of the app follows when the app exists.*
+*An invented flat of 88 m2. The project's agents built it from two drawn pictures only, a
+[floor plan](docs/images/test-house-floor-plan.png) and a [style sheet](docs/images/test-house-style.png),
+the same way they build a real home from its plan and photos:
+[how it was made](3d-house-renderer/examples/example-home/README.md).*
 
-> **Status: early, work in progress.** The asset pipeline and the 3D viewer work end to end on
-> a test house. The app itself (`TwinhausCmp/`) has not been started.
+> **Status: early, work in progress.** The asset pipeline and the 3D viewer work end to end.
+> The app (`TwinhausCmp/`) shows the 3D home with its gestures; its screens are being
+> specified and designed through [its harness of agents](TwinhausCmp/harness/README.md), and it
+> is not connected to Home Assistant yet.
 
 ## How it works
 
@@ -41,12 +46,12 @@ photos, video           (walls, rooms,                                  manifest
 | Path | Content |
 |---|---|
 | [`3d-house-renderer/`](3d-house-renderer/README.md) | The pipeline: schemas, Blender scripts, tools, the three.js viewer |
-| [`TwinhausCmp/`](TwinhausCmp/README.md) | The Compose Multiplatform app (placeholder, not started) |
+| [`TwinhausCmp/`](TwinhausCmp/README.md) | The Compose Multiplatform app, built through its own harness of agents |
 | [`wiki/`](wiki/README.md) | The project's knowledge base: decisions, concepts, guides. Maintained by Claude Code, viewed in Obsidian |
 | [`tools/`](tools/README.md) | Shared scripts: `doctor.py`, the secret check, wiki helpers |
 | `.claude/` | Claude Code configuration shared by all folders: skills, agents, the git guard hook |
 | `.github/workflows/` | The secret-scan workflow |
-| `docs/images/` | Screenshots of the procedural test house |
+| `docs/images/` | The invented example home: its two reference pictures and two renders |
 | `CLAUDE.md` | The shared rules Claude Code follows in this repo |
 
 ## Prerequisites
@@ -212,7 +217,8 @@ machine. The following is git-ignored and additionally blocked by the secret che
 | `config.local.json`, `.env*`, keystores, `local.properties`, `google-services.json`, `GoogleService-Info.plist` | Local paths and credentials |
 
 Ignored folders keep a `README.md` so the structure stays visible. Everything shown in this
-repo (screenshots, examples, tests) uses a procedural test house with invented data.
+repo uses invented data: the example home in the screenshots, and a procedural test house in
+the tests.
 
 Home Assistant URLs and tokens, Tailscale hostnames, IP addresses and Wi-Fi names never
 belong in the repo either. Several independent layers enforce this (ignore rules, a

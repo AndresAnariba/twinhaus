@@ -29,13 +29,15 @@ references/ (private)  ->  model/house.json (private)  ->  headless Blender  -> 
 | Only devices changed | `python tools/build.py --devices-only` (keeps the house and the baked light; a moved lamp needs a full build) |
 | Sheets for a visual review | `python tools/review_shots.py` |
 | Whole pipeline on the test house | `python tools/smoke_test.py` |
+| The public example home | `python tools/build.py --house examples/example-home/example-home.json --out <folder>` (`examples/example-home/README.md`) |
 
 ## Rules for this folder
 
 1. **Privacy.** `references/`, `model/` and `artifacts/` are git-ignored and stay that way.
    Never copy a value from the real `house.json`, a real entity ID, a room name or a render
    of the real house into a tracked file, a commit message or the public wiki. House facts go
-   to `../wiki/private/`. Tests and examples use `tools/make_test_house.py`.
+   to `../wiki/private/`. Tests use `tools/make_test_house.py`; the public example home is
+   `examples/example-home/`, built from drawn pictures only.
 2. **`house.json` is the single source of truth.** Change the house by editing `house.json`
    and rebuilding. Never hand-edit a `.glb`, and never open Blender interactively.
 3. **Ask, do not guess.** A value that cannot be read from the references (ceiling height,

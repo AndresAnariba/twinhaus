@@ -36,6 +36,7 @@ DEFAULT_MATERIAL = {
     "shelf_open": "metal_dark",
     "bathtub": "ceramic",
     "vanity": "wood_dark",
+    "toilet": "ceramic",
     "tv": "metal_dark",
     "laptop": "metal_brushed",
     "plant": "plant_green",
@@ -542,6 +543,34 @@ def build_vanity(item: dict, parts: Parts) -> None:
     parts.box(tap, (0.15, 0.022, 0.022), (width * 0.12 - 0.2, 0.07, height + 0.26))
 
 
+def build_toilet(item: dict, parts: Parts) -> None:
+    """Floor-standing WC with the cistern at the back (+Y): a pedestal, an oval bowl with the
+    lid closed and a slim cistern with a flush button on top.
+    Size = footprint and the height of the cistern. options: seat (material of seat and lid), button (material)."""
+    width, depth, height = item["size"]
+    options = item.get("options", {})
+    seat_top = min(0.42, height * 0.55)
+    tank = min(0.2, depth * 0.3)  # depth of the cistern
+    radius = width * 0.46
+    length = depth - tank + 0.03  # the bowl reaches a little under the cistern
+    center_y = -depth / 2 + length / 2
+
+    def oval(material: str, bottom: float, top: float, z0: float, z1: float) -> None:
+        """A round frustum between z0 and z1, stretched along Y to the length of the bowl."""
+        before = set(parts.bm.verts)
+        parts.cyl(material, radius * bottom, radius * top, z1 - z0, (0, 0, z0), segments=28)
+        for vert in parts.bm.verts:
+            if vert not in before:
+                vert.co.y = vert.co.y * length / (2 * radius) + center_y
+
+    # The pedestal runs back to the wall; its top ends inside the bowl and the cistern.
+    parts.box("main", (width * 0.52, depth * 0.72, seat_top - 0.06), (0, depth / 2 - depth * 0.36 - 0.004, (seat_top - 0.06) / 2), bevel=0.04)
+    oval("main", 0.62, 0.95, seat_top - 0.22, seat_top - 0.035)  # the bowl
+    oval(options.get("seat", "main"), 1.0, 0.97, seat_top - 0.04, seat_top)  # seat and lid
+    parts.box("main", (width, tank, height - seat_top + 0.07), (0, depth / 2 - tank / 2, (height + seat_top - 0.07) / 2), bevel=0.02)
+    parts.cyl(options.get("button", "chrome"), 0.028, 0.028, 0.008, (0, depth / 2 - tank / 2, height - 0.002), segments=16)
+
+
 def build_tv(item: dict, parts: Parts) -> None:
     """Flat screen on two feet. Size = screen width, thickness, total height. The front (-Y) is the screen."""
     width, depth, height = item["size"]
@@ -644,6 +673,7 @@ BUILDERS = {
     "shelf_open": build_shelf_open,
     "bathtub": build_bathtub,
     "vanity": build_vanity,
+    "toilet": build_toilet,
     "tv": build_tv,
     "laptop": build_laptop,
     "plant": build_plant,

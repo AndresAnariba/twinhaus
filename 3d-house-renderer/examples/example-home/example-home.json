@@ -1,0 +1,463 @@
+{
+  "$schema": "../../spec/house.schema.json",
+  "schemaVersion": "1.2",
+  "name": "Example home",
+  "units": "m",
+  "defaults": { "wallHeight": 2.5, "wallThickness": 0.12, "floorThickness": 0.08 },
+  "render": {
+    "wallCutHeight": 1.0,
+    "camera": { "azimuth": 315, "elevation": 35 },
+    "sun": { "azimuth": 225, "elevation": 52, "softness": 12 },
+    "palette": {
+      "wall_white": "#f1ece3",
+      "wall_sage": "#a9b59c",
+      "floor_oak_wall_panel": "#c08f5c",
+      "floor_oak": "#c9a274",
+      "floor_stone_light": "#dad6cd"
+    },
+    "patternRotation": { "floor_oak": 0 }
+  },
+  "walls": [
+    {
+      "id": "outer",
+      "kind": "exterior",
+      "closed": true,
+      "thickness": 0.3,
+      "height": 2.5,
+      "material": "wall_white",
+      "points": [[0, 0], [5.6, 0], [7.2, 0], [11, 0], [11, 3], [11, 5.2], [11, 8], [5.6, 8], [0, 8]],
+      "segmentCutHeights": { "3": 2.5, "4": 2.5, "5": 2.5, "6": 2.5, "7": 2.5 },
+      "provenance": {
+        "source": "plan",
+        "confidence": "high",
+        "note": "Centerline rectangle 11.00 x 8.00 from the printed dimension chains; thickness 0.30 and ceiling height 2.50 from the plan's notes. The points on the straight runs mark where the room beside the wall changes. Segment 5 is the bedroom's accent wall. Segments 3 to 7 (east and north) stand at the back of the default view and keep their full height: an estimate for the look, not a fact of the home."
+      }
+    },
+    {
+      "id": "inner_a",
+      "kind": "interior",
+      "thickness": 0.12,
+      "height": 2.5,
+      "material": "wall_white",
+      "points": [[5.6, 0], [5.6, 1.94], [5.6, 5.2], [5.6, 8]],
+      "segmentCutHeights": { "0": 1.6 },
+      "provenance": {
+        "source": "plan",
+        "confidence": "high",
+        "note": "Wall A of the notes: x = 5.60 from the printed chain 5.60 / 1.60 / 3.80; thickness 0.12 from the plan's notes. Segment 0 is the living room's accent wall behind the TV. It ends at y = 1.94, 0.06 before the passage (y = 2.00), because the build wants half a wall thickness between an opening and the end of its segment. Its cut height of 1.6 is an estimate for the look: at 1.0 the TV would cover the panelling."
+      }
+    },
+    {
+      "id": "inner_b",
+      "kind": "interior",
+      "thickness": 0.12,
+      "height": 2.5,
+      "material": "wall_white",
+      "points": [[5.6, 5.2], [7.2, 5.2], [11, 5.2]],
+      "provenance": {
+        "source": "plan",
+        "confidence": "high",
+        "note": "Wall B of the notes: y = 5.20 from the printed chain 2.80 / 2.20 / 3.00 on the right side (8.00 - 2.80). The point at x = 7.20 is where the hall ends and the bathroom starts."
+      }
+    },
+    {
+      "id": "inner_c",
+      "kind": "interior",
+      "thickness": 0.12,
+      "height": 2.5,
+      "material": "wall_white",
+      "points": [[7.2, 0], [7.2, 3], [7.2, 5.2]],
+      "provenance": {
+        "source": "plan",
+        "confidence": "high",
+        "note": "Wall C of the notes: x = 7.20 from the printed chain (5.60 + 1.60). The point at y = 3.00 is where the office ends and the bathroom starts."
+      }
+    },
+    {
+      "id": "inner_d",
+      "kind": "interior",
+      "thickness": 0.12,
+      "height": 2.5,
+      "material": "wall_white",
+      "points": [[7.2, 3], [11, 3]],
+      "provenance": {
+        "source": "plan",
+        "confidence": "high",
+        "note": "Wall D of the notes: y = 3.00 from the printed chain on the right side."
+      }
+    }
+  ],
+  "openings": [
+    {
+      "id": "glass_door", "type": "glass_door", "wallId": "outer", "segment": 0,
+      "position": 3.6, "width": 1.6, "height": 2.05, "sillHeight": 0,
+      "provenance": { "source": "plan", "confidence": "medium", "note": "South wall, living room, x 2.80 to 4.40. Width printed, center measured. Height 2.05 from the note 'Doors 2.05 high', read as valid for the glass door too." }
+    },
+    {
+      "id": "front_door", "type": "door", "wallId": "outer", "segment": 1,
+      "position": 0.8, "width": 1.0, "height": 2.05, "sillHeight": 0,
+      "provenance": { "source": "plan", "confidence": "high", "note": "South wall, hall, x 5.90 to 6.90. Width printed, center measured, height from the plan's notes." }
+    },
+    {
+      "id": "office_window_south", "type": "window", "wallId": "outer", "segment": 2,
+      "position": 2.4, "width": 1.2, "height": 1.3, "sillHeight": 0.9,
+      "provenance": { "source": "plan", "confidence": "high", "note": "South wall, office, x 9.00 to 10.20. Width printed, center measured, height and sill from the plan's notes." }
+    },
+    {
+      "id": "office_window_east", "type": "window", "wallId": "outer", "segment": 3,
+      "position": 1.5, "width": 1.4, "height": 1.3, "sillHeight": 0.9,
+      "provenance": { "source": "plan", "confidence": "high", "note": "East wall, office, y 0.80 to 2.20. Width printed, center measured, height and sill from the plan's notes." }
+    },
+    {
+      "id": "bathroom_window", "type": "window", "wallId": "outer", "segment": 4,
+      "position": 1.1, "width": 0.8, "height": 0.9, "sillHeight": 1.3,
+      "provenance": { "source": "estimate", "confidence": "low", "note": "East wall, bathroom, y 3.70 to 4.50. Width 0.80 and sill 1.30 are printed and the center is measured (all sure). Only the height is an estimate, and a correction: the standard 1.30 on a sill of 1.30 would end at 2.60, above the ceiling of 2.50. Chosen: 0.90, so the head is at 2.20 like the windows with standard measures. The printed sill is kept." }
+    },
+    {
+      "id": "bedroom_window", "type": "window", "wallId": "outer", "segment": 6,
+      "position": 3.0, "width": 1.8, "height": 1.3, "sillHeight": 0.9,
+      "provenance": { "source": "plan", "confidence": "high", "note": "North wall, bedroom, x 7.10 to 8.90. Width printed, center measured, height and sill from the plan's notes." }
+    },
+    {
+      "id": "kitchen_window", "type": "window", "wallId": "outer", "segment": 7,
+      "position": 3.2, "width": 1.4, "height": 1.3, "sillHeight": 1.1,
+      "provenance": { "source": "plan", "confidence": "medium", "note": "North wall, living room (kitchen end), x 1.70 to 3.10. Width and sill 1.10 printed, center measured. Height 1.30 as the plan's notes say: the head is then at 2.40, 0.10 under the ceiling. Possible, so it is kept as printed." }
+    },
+    {
+      "id": "living_window_north", "type": "window", "wallId": "outer", "segment": 8,
+      "position": 2.6, "width": 1.6, "height": 1.3, "sillHeight": 0.9,
+      "provenance": { "source": "plan", "confidence": "high", "note": "West wall, living room, y 4.60 to 6.20. Width printed, center measured, height and sill from the plan's notes." }
+    },
+    {
+      "id": "living_window_south", "type": "window", "wallId": "outer", "segment": 8,
+      "position": 6.2, "width": 1.8, "height": 1.3, "sillHeight": 0.9,
+      "provenance": { "source": "plan", "confidence": "high", "note": "West wall, living room, y 0.90 to 2.70. Width printed, center measured, height and sill from the plan's notes." }
+    },
+    {
+      "id": "passage", "type": "passage", "wallId": "inner_a", "segment": 1,
+      "position": 0.76, "width": 1.4, "height": 2.05, "sillHeight": 0,
+      "provenance": { "source": "estimate", "confidence": "low", "note": "Wall A, living room to hall, y 2.00 to 3.40, drawn dashed and labelled 'open 1.40'. Width printed and center measured (both sure). Only the height is an estimate: it is not on the plan, 2.05 like the doors." }
+    },
+    {
+      "id": "bedroom_door", "type": "door", "wallId": "inner_b", "segment": 0,
+      "position": 1.0, "width": 0.85, "height": 2.05, "sillHeight": 0,
+      "provenance": { "source": "plan", "confidence": "high", "note": "Wall B, hall to bedroom, x 6.175 to 7.025. Width printed, center measured (6.60, within 0.01), height from the plan's notes." }
+    },
+    {
+      "id": "office_door", "type": "door", "wallId": "inner_c", "segment": 0,
+      "position": 1.3, "width": 0.85, "height": 2.05, "sillHeight": 0,
+      "provenance": { "source": "plan", "confidence": "high", "note": "Wall C, hall to office, y 0.875 to 1.725. Width printed, center measured (1.30, within 0.01), height from the plan's notes." }
+    },
+    {
+      "id": "bathroom_door", "type": "door", "wallId": "inner_c", "segment": 1,
+      "position": 1.0, "width": 0.8, "height": 2.05, "sillHeight": 0,
+      "provenance": { "source": "plan", "confidence": "high", "note": "Wall C, hall to bathroom, y 3.60 to 4.40. Width printed, center measured, height from the plan's notes." }
+    }
+  ],
+  "rooms": [
+    {
+      "id": "living_room",
+      "name": "Living room + kitchen",
+      "haArea": "example_living_room",
+      "polygon": [[0, 0], [5.6, 0], [5.6, 8], [0, 8]],
+      "floorMaterial": "floor_oak",
+      "wallFinish": "wall_white",
+      "wallOverrides": [{ "wallId": "inner_a", "segment": 0, "finish": "floor_oak_wall_panel" }],
+      "provenance": { "source": "plan", "confidence": "high", "note": "Name and outline from the plan: 5.60 x 8.00 between wall centers, 44.80 m2 (printed 44.8). Finishes from the style sheet: oak boards, warm white walls, vertical oak panelling behind the TV (floor_oak_wall_panel: the renderer's board pattern, which stands upright on a wall)." }
+    },
+    {
+      "id": "bedroom",
+      "name": "Bedroom",
+      "haArea": "example_bedroom",
+      "polygon": [[5.6, 5.2], [11, 5.2], [11, 8], [5.6, 8]],
+      "floorMaterial": "floor_oak",
+      "wallFinish": "wall_white",
+      "wallOverrides": [{ "wallId": "outer", "segment": 5, "finish": "wall_sage" }],
+      "provenance": { "source": "plan", "confidence": "high", "note": "Name and outline from the plan: 5.40 x 2.80 between wall centers, 15.12 m2 (printed 15.1). Finishes from the style sheet: oak boards, warm white walls, sage green behind the bed." }
+    },
+    {
+      "id": "hall",
+      "name": "Hall",
+      "haArea": "example_hall",
+      "polygon": [[5.6, 0], [7.2, 0], [7.2, 5.2], [5.6, 5.2]],
+      "floorMaterial": "floor_oak",
+      "wallFinish": "wall_white",
+      "provenance": { "source": "plan", "confidence": "high", "note": "Name and outline from the plan: 1.60 x 5.20 between wall centers, 8.32 m2 (printed 8.3). Finishes from the style sheet." }
+    },
+    {
+      "id": "bathroom",
+      "name": "Bathroom",
+      "haArea": "example_bathroom",
+      "polygon": [[7.2, 3], [11, 3], [11, 5.2], [7.2, 5.2]],
+      "floorMaterial": "floor_stone_light",
+      "wallFinish": "wall_white",
+      "provenance": { "source": "plan", "confidence": "high", "note": "Name and outline from the plan: 3.80 x 2.20 between wall centers, 8.36 m2 (printed 8.4). Finishes from the style sheet: large light stone tiles, warm white walls." }
+    },
+    {
+      "id": "office",
+      "name": "Office",
+      "haArea": "example_office",
+      "polygon": [[7.2, 0], [11, 0], [11, 3], [7.2, 3]],
+      "floorMaterial": "floor_oak",
+      "wallFinish": "wall_white",
+      "provenance": { "source": "plan", "confidence": "high", "note": "Name and outline from the plan: 3.80 x 3.00 between wall centers, 11.40 m2 (printed 11.4). Finishes from the style sheet." }
+    }
+  ],
+  "furniture": [
+    {
+      "id": "kitchen_counter", "type": "kitchen_counter", "roomId": "living_room",
+      "position": [2.35, 7.53, 0], "rotation": 0, "size": [4.2, 0.62, 0.9],
+      "material": "white_matte",
+      "options": { "cols": 7, "worktop": "wood_oak", "handle": "bar", "handleMaterial": "metal_dark", "sink": 0.05, "hob": 1.2, "wallCabinets": { "from": -2.1, "to": -0.9, "cols": 2 } },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline and size 4.20 x 0.62 printed on the plan, back to the north wall (1 cm clear of it). Matt white fronts, oak worktop and black handles from the style sheet. Estimates: height 0.90; where 'hob, sink, wall units' sit (the plan only names them): sink under the window, hob east of it, wall units west of the window." }
+    },
+    {
+      "id": "tall_unit", "type": "cabinet", "roomId": "living_room",
+      "position": [4.95, 7.53, 0], "rotation": 0, "size": [0.6, 0.62, 2.07],
+      "material": "white_matte",
+      "options": { "cols": 1, "rows": 2, "rowFractions": [1, 1.6], "handle": "long", "handleMaterial": "metal_dark" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Tall unit' measured on the plan (0.60 x 0.62), 0.20 east of the counter. White like the kitchen fronts (style sheet). Height 2.07 is an estimate: level with the top of the wall units." }
+    },
+    {
+      "id": "dining_table", "type": "dining_table", "roomId": "living_room",
+      "position": [2.7, 5.4, 0], "rotation": 0, "size": [1.8, 0.9, 0.75],
+      "material": "wood_oak",
+      "provenance": { "source": "plan", "confidence": "high", "note": "Outline and size 1.80 x 0.90 printed on the plan. Oak from the style sheet. Height 0.75 is an estimate. The plan draws no chairs." }
+    },
+    {
+      "id": "plant_west", "type": "plant", "roomId": "living_room",
+      "position": [0.7, 3.5, 0], "rotation": 0, "size": [0.6, 0.6, 1.3],
+      "material": "plant_green",
+      "options": { "style": "monstera", "pot": "terracotta" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Plant' measured on the plan (0.60 x 0.60), between the two west windows. Green and terracotta pot from the style sheet. Kind of plant and height 1.30 are estimates." }
+    },
+    {
+      "id": "plant_east", "type": "plant", "roomId": "living_room",
+      "position": [4.95, 3.85, 0], "rotation": 0, "size": [0.5, 0.5, 1.1],
+      "material": "plant_green",
+      "options": { "style": "fern", "pot": "terracotta" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Plant' measured on the plan (0.50 x 0.50), north of the passage, in front of the uplight. Green and terracotta pot from the style sheet. Kind of plant and height 1.10 are estimates." }
+    },
+    {
+      "id": "armchair", "type": "armchair", "roomId": "living_room",
+      "position": [3.6, 3.06, 0], "rotation": 0, "size": [0.8, 0.8, 0.8],
+      "material": "fabric_grey", "color": "#34495e",
+      "options": { "style": "shell", "shell": "wood_oak", "base": "wood_oak" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Armchair' measured on the plan (0.80 x 0.80), drawn square to the walls. Dark blue fabric on a wooden base from the style sheet. Estimates: it faces south, to the coffee table; height 0.80; the wooden shell. The builder's shell chair does not sit in the middle of its footprint (it reaches 0.02 past the back and ends 0.08 before the front), so the center is set 0.04 south of the outline's middle (3.10) and the chair lies inside the outline." }
+    },
+    {
+      "id": "sofa", "type": "sofa", "roomId": "living_room",
+      "position": [2.3, 1.45, 0], "rotation": 90, "size": [2.4, 0.95, 0.82],
+      "material": "fabric_beige", "color": "#cdbfa6",
+      "options": { "cushions": 3, "pillows": ["fabric_grey:#8a9aab", "fabric_grey:#8a9aab"] },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Sofa' measured on the plan (2.40 x 0.95), long side north-south, facing east to the coffee table and the TV. Sand fabric and two blue-grey cushions from the style sheet (the cushion color has no hex there: estimate). Height 0.82 is an estimate." }
+    },
+    {
+      "id": "living_rug", "type": "rug", "roomId": "living_room",
+      "position": [3.4, 1.4, 0], "rotation": 0, "size": [2.4, 2.2, 0.012],
+      "material": "fabric_beige", "color": "#d9cdb8",
+      "options": { "border": "fabric_beige:#ebe4d6" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'rug' measured on the plan (2.40 x 2.20), under the front of the sofa and the coffee table. Natural beige wool from the style sheet; the light border has no hex there (estimate)." }
+    },
+    {
+      "id": "coffee_table", "type": "coffee_table", "roomId": "living_room",
+      "position": [3.65, 1.45, 0], "rotation": 90, "size": [1.1, 0.6, 0.4],
+      "material": "wood_oak",
+      "options": { "frame": "metal_dark" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Table' measured on the plan (0.60 x 1.10, long side north-south), on the rug in front of the sofa. Oak top and black metal from the style sheet. Height 0.40 is an estimate." }
+    },
+    {
+      "id": "tv_sideboard", "type": "cabinet", "roomId": "living_room",
+      "position": [5.3, 1.1, 0], "rotation": 270, "size": [1.6, 0.45, 0.5],
+      "material": "wood_oak",
+      "options": { "cols": 3, "legs": 0.14, "legStyle": "tapered", "handle": "knob", "handleMaterial": "metal_dark" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline at wall A with the label 'TV on sideboard 1.60': length printed, depth 0.45 measured. Back to the panelled wall, front to the west. Oak from the style sheet. Height 0.50 is an estimate." }
+    },
+    {
+      "id": "tv", "type": "tv", "roomId": "living_room",
+      "position": [5.41, 1.1, 0.5], "rotation": 270, "size": [1.3, 0.05, 0.78],
+      "provenance": { "source": "estimate", "confidence": "low", "note": "The plan names the TV in the label 'TV on sideboard' and draws no outline for it. It stands on the sideboard, near the wall, in the middle of its length, screen to the west. Size 1.30 x 0.78 is an estimate." }
+    },
+    {
+      "id": "wardrobe", "type": "cabinet", "roomId": "bedroom",
+      "position": [5.98, 6.87, 0], "rotation": 90, "size": [1.9, 0.6, 1.8],
+      "material": "white_matte",
+      "options": { "cols": 4, "handle": "long", "handleMaterial": "metal_dark" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline and size 1.90 x 0.60 printed on the plan, back to wall A, doors to the east. White from the style sheet ('wardrobe and shoe cabinet white'). Height 1.80 is an estimate: a standard height, lowered from 2.00 after the visual check, because the wardrobe stands in front of the floor lamp and the radiator in the default view." }
+    },
+    {
+      "id": "bed", "type": "bed", "roomId": "bedroom",
+      "position": [9.78, 6.55, 0], "rotation": 270, "size": [1.8, 2.1, 1.0],
+      "material": "wood_oak",
+      "options": { "blanket": "fabric_beige:#b5653c" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline and size 1.80 x 2.10 printed on the plan, head against the sage east wall. Oak frame, off-white linen and the rust blanket from the style sheet. The headboard height 1.00 is an estimate." }
+    },
+    {
+      "id": "bedside_table_north", "type": "cabinet", "roomId": "bedroom",
+      "position": [10.62, 7.65, 0], "rotation": 270, "size": [0.34, 0.4, 0.5],
+      "material": "wood_oak",
+      "options": { "cols": 1, "rows": 2, "legs": 0.15, "legStyle": "tapered", "handle": "knob", "handleMaterial": "metal_dark" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Small square without a label beside the head of the bed, measured on the plan (0.36 x 0.40), read as a bedside table. Built 0.34 wide so it stays 1 cm clear of the headboard, which is 2 cm wider than the bed on each side. Oak from the style sheet. Height 0.50 is an estimate." }
+    },
+    {
+      "id": "bedside_table_south", "type": "cabinet", "roomId": "bedroom",
+      "position": [10.62, 5.45, 0], "rotation": 270, "size": [0.34, 0.4, 0.5],
+      "material": "wood_oak",
+      "options": { "cols": 1, "rows": 2, "legs": 0.15, "legStyle": "tapered", "handle": "knob", "handleMaterial": "metal_dark" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Small square without a label beside the head of the bed, measured on the plan (0.36 x 0.40), read as a bedside table. Built 0.34 wide, see the north one. Oak from the style sheet. Height 0.50 is an estimate." }
+    },
+    {
+      "id": "dresser", "type": "cabinet", "roomId": "bedroom",
+      "position": [7.9, 5.5, 0], "rotation": 180, "size": [1.2, 0.45, 0.85],
+      "material": "wood_oak",
+      "options": { "cols": 2, "rows": 3, "handle": "bar", "handleMaterial": "metal_dark" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Dresser' measured on the plan (1.20 x 0.45), back to wall B, drawers to the north. Oak and black handles from the style sheet. Height 0.85 is an estimate." }
+    },
+    {
+      "id": "bedroom_rug", "type": "rug", "roomId": "bedroom",
+      "position": [8.0, 6.6, 0], "rotation": 0, "size": [1.4, 1.6, 0.012],
+      "material": "fabric_beige", "color": "#d9cdb8",
+      "options": { "border": "fabric_beige:#ebe4d6" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'rug' measured on the plan (1.40 x 1.60), beside the bed, under the pendant. Colors as the living room rug." }
+    },
+    {
+      "id": "shoe_cabinet", "type": "cabinet", "roomId": "hall",
+      "position": [6.95, 2.65, 0], "rotation": 270, "size": [1.0, 0.35, 0.9],
+      "material": "white_matte",
+      "options": { "cols": 2, "rows": 2, "handle": "bar", "handleMaterial": "metal_dark" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Shoe cabinet' measured on the plan (1.00 x 0.35), back to wall C between the office door and the bathroom door. White from the style sheet. Height 0.90 is an estimate: lower than the wall cut at 1.0, so the white cabinet does not read as a part of the wall." }
+    },
+    {
+      "id": "hall_runner", "type": "rug", "roomId": "hall",
+      "position": [6.4, 1.6, 0], "rotation": 0, "size": [0.8, 1.8, 0.012],
+      "material": "fabric_beige", "color": "#d9cdb8",
+      "options": { "border": "fabric_beige:#ebe4d6" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'runner' measured on the plan (0.80 x 1.80), in the middle of the hall inside the front door. Colors as the living room rug." }
+    },
+    {
+      "id": "bathtub", "type": "bathtub", "roomId": "bathroom",
+      "position": [9.95, 4.725, 0], "rotation": 0, "size": [1.7, 0.75, 0.58],
+      "material": "ceramic",
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline and size 1.70 x 0.75 printed on the plan, in the north-east corner of the bathroom. White is an estimate (not on the style sheet), as is the height 0.58. No shower screen on the plan." }
+    },
+    {
+      "id": "washstand", "type": "vanity", "roomId": "bathroom",
+      "position": [8.9, 3.32, 0], "rotation": 180, "size": [0.9, 0.48, 0.85],
+      "material": "wood_oak",
+      "options": { "bowl": "ceramic", "tap": "brass", "handle": "brass" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Washstand' measured on the plan (0.90 x 0.48), back to wall D, front to the north. Oak and 'a little brass' from the style sheet. Height 0.85 and the white bowl are estimates." }
+    },
+    {
+      "id": "wc", "type": "toilet", "roomId": "bathroom",
+      "position": [10.3, 3.38, 0], "rotation": 180, "size": [0.4, 0.6, 0.78],
+      "material": "ceramic",
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'WC' measured on the plan (0.40 x 0.60), back to wall D. Estimates: a floor-standing WC with a cistern, 0.78 high, white." }
+    },
+    {
+      "id": "office_rug", "type": "rug", "roomId": "office",
+      "position": [9.0, 1.65, 0], "rotation": 0, "size": [1.6, 1.2, 0.012],
+      "material": "fabric_beige", "color": "#d9cdb8",
+      "options": { "border": "fabric_beige:#ebe4d6" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'rug' measured on the plan (1.60 x 1.20), in the middle of the office, under the pendant. Colors as the living room rug." }
+    },
+    {
+      "id": "desk", "type": "desk", "roomId": "office",
+      "position": [10.45, 1.5, 0], "rotation": 270, "size": [1.5, 0.7, 0.74],
+      "material": "wood_oak",
+      "options": { "frame": "metal_dark" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline and size 1.50 x 0.70 printed on the plan, long side along the east wall under the window, the side to sit at to the west. Oak top and black frame from the style sheet. Height 0.74 is an estimate. The plan draws no chair." }
+    },
+    {
+      "id": "office_shelf", "type": "shelf_open", "roomId": "office",
+      "position": [8.1, 0.355, 0], "rotation": 180, "size": [1.4, 0.35, 1.0],
+      "material": "metal_dark",
+      "options": { "shelves": 4 },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "Outline 'Shelf 1.40' on the plan: length printed, depth 0.35 measured, back to the south wall. Black metal from the style sheet. Height 1.00 from the legend line of the speaker on it ('about 1 m high')." }
+    }
+  ],
+  "decor": [],
+  "devices": [
+    {
+      "id": "living_floor_lamp", "entityId": "light.example_living_floor_lamp", "type": "light", "roomId": "living_room",
+      "model": "lamp_floor_glass", "position": [0.6, 0.6, 0], "rotation": 0,
+      "emitter": { "range": 3.5, "intensity": 1.5, "defaultColor": "#ffd6a5" },
+      "provenance": { "source": "plan", "confidence": "high", "note": "L1 'Floor lamp, smoked glass shade': marker in the south-west corner of the living room, behind the sofa. Light color and strength are estimates (style sheet: warm white)." }
+    },
+    {
+      "id": "dining_pendant", "entityId": "light.example_dining_pendant", "type": "light", "roomId": "living_room",
+      "model": "lamp_pendant_disc", "position": [2.7, 5.4, 2.25], "rotation": 0, "mount": "ceiling",
+      "emitter": { "range": 4.5, "intensity": 1.5, "defaultColor": "#ffd6a5" },
+      "provenance": { "source": "plan", "confidence": "high", "note": "L2 'Pendant with a glass disc, over the dining table': marker on the middle of the table. Hung 0.25 lower than the ceiling of 2.50, so the glass disc is at 1.35, 0.60 above the table (estimate: the add-device skill asks to hang pendants low for the cutaway view). Light color and strength are estimates." }
+    },
+    {
+      "id": "plant_uplight", "entityId": "light.example_plant_uplight", "type": "light", "roomId": "living_room",
+      "model": "lamp_spot_cone", "position": [5.25, 4.2, 0], "rotation": 90,
+      "emitter": { "range": 2.5, "intensity": 0.8, "defaultColor": "#ffd6a5" },
+      "provenance": { "source": "plan", "confidence": "medium", "note": "L3 'Small cone uplight on the floor, behind the plant': marker at the north-east corner of the east plant. Estimate: the cone leans to wall A, so the light goes up the wall behind the plant. Light color and strength are estimates." }
+    },
+    {
+      "id": "kitchen_spots", "entityId": "light.example_kitchen_spots", "type": "light", "roomId": "living_room",
+      "model": "lamp_spot_bar", "position": [2.35, 6.8, 2.5], "rotation": 0, "mount": "ceiling",
+      "emitter": { "range": 5.0, "intensity": 4.0, "defaultColor": "#ffdfb8" },
+      "provenance": { "source": "plan", "confidence": "high", "note": "L4 'Ceiling spot bar with five spots, over the kitchen': marker in front of the middle of the counter, on the ceiling at 2.50 (printed), rail parallel to the counter. Light color and strength are estimates." }
+    },
+    {
+      "id": "bedroom_pendant", "entityId": "light.example_bedroom_pendant", "type": "light", "roomId": "bedroom",
+      "model": "lamp_pendant_woven", "position": [8.0, 6.6, 2.05], "rotation": 0, "mount": "ceiling",
+      "emitter": { "range": 4.5, "intensity": 2.0, "defaultColor": "#ffd6a5" },
+      "provenance": { "source": "plan", "confidence": "high", "note": "L5 'Pendant, woven jute shade': marker over the middle of the bedroom rug, beside the bed. Hung lower than the ceiling of 2.50 (shade from 1.25 to 1.57), as the add-device skill asks for the cutaway view: an estimate. Light color and strength are estimates." }
+    },
+    {
+      "id": "office_pendant", "entityId": "light.example_office_pendant", "type": "light", "roomId": "office",
+      "model": "lamp_pendant_tiered", "position": [9.0, 1.65, 1.95], "rotation": 0, "mount": "ceiling",
+      "emitter": { "range": 4.5, "intensity": 2.0, "defaultColor": "#ffd6a5" },
+      "provenance": { "source": "plan", "confidence": "high", "note": "L6 'Pendant, bamboo shade in two tiers': marker over the middle of the office rug. Hung lower than the ceiling of 2.50 (shade from 1.25 to 1.68), as the add-device skill asks for the cutaway view: an estimate. Light color and strength are estimates." }
+    },
+    {
+      "id": "bedroom_floor_lamp", "entityId": "light.example_bedroom_floor_lamp", "type": "light", "roomId": "bedroom",
+      "model": "lamp_floor", "position": [7.2, 7.55, 0], "rotation": 0,
+      "emitter": { "range": 3.5, "intensity": 1.0, "defaultColor": "#ffd6a5" },
+      "provenance": { "source": "plan", "confidence": "high", "note": "L7 'Floor lamp, fabric shade': marker at the north wall of the bedroom, between the wardrobe and the radiator. Light color and strength are estimates." }
+    },
+    {
+      "id": "living_radiator", "entityId": "climate.example_living_room", "type": "climate", "roomId": "living_room",
+      "model": "radiator_column", "position": [0.15, 1.8, 0], "rotation": 90,
+      "provenance": { "source": "plan", "confidence": "high", "note": "R1 'Long ribbed radiator with a stone shelf, under the window': at the west wall face, under the middle of the south-west window. It stands on feet." }
+    },
+    {
+      "id": "bedroom_radiator", "entityId": "climate.example_bedroom", "type": "climate", "roomId": "bedroom",
+      "model": "radiator_panel", "position": [8.0, 7.85, 0], "rotation": 0, "mount": "wall",
+      "provenance": { "source": "plan", "confidence": "high", "note": "R2 'Panel radiator 1.00 m, under the window': on the north wall face, under the middle of the bedroom window." }
+    },
+    {
+      "id": "office_radiator", "entityId": "climate.example_office", "type": "climate", "roomId": "office",
+      "model": "radiator_panel_wide", "position": [9.65, 0.15, 0], "rotation": 180, "mount": "wall",
+      "provenance": { "source": "plan", "confidence": "high", "note": "R3 'Wide panel radiator 1.40 m, under the window': on the south wall face under the office window. Moved 0.05 east of the window's middle (9.60), so its thermostat head does not touch the shelf." }
+    },
+    {
+      "id": "bathroom_radiator", "entityId": "climate.example_bathroom", "type": "climate", "roomId": "bathroom",
+      "model": "radiator_panel_compact", "position": [7.75, 3.06, 0], "rotation": 180, "mount": "wall",
+      "provenance": { "source": "plan", "confidence": "high", "note": "R4 'Compact panel radiator 0.60 m': on wall D, between the door corner and the washstand." }
+    },
+    {
+      "id": "soundbar", "entityId": "media_player.example_soundbar", "type": "media_player", "roomId": "living_room",
+      "model": "speaker_soundbar", "position": [5.22, 0.7, 0.5], "rotation": 270,
+      "provenance": { "source": "plan", "confidence": "medium", "note": "S1 'Soundbar on the sideboard, in front of the TV': at the marker, on the south part of the sideboard, on its top (0.50), 3 cm nearer to the room than the marker so it stays clear of the TV's feet." }
+    },
+    {
+      "id": "office_speaker", "entityId": "media_player.example_office_speaker", "type": "media_player", "roomId": "office",
+      "model": "speaker_cylinder", "position": [7.51, 0.355, 0.929], "rotation": 180,
+      "provenance": { "source": "plan", "confidence": "high", "note": "S2 'Cylinder speaker on the open shelf, about 1 m high': marker at the west end of the shelf. It stands on the top board, whose surface is 0.929 above the floor for a shelf of 1.00." }
+    },
+    {
+      "id": "kitchen_speaker", "entityId": "media_player.example_kitchen_speaker", "type": "media_player", "roomId": "living_room",
+      "model": "speaker_compact", "position": [0.55, 7.55, 0.9], "rotation": 0,
+      "provenance": { "source": "plan", "confidence": "high", "note": "S3 'Compact speaker on the kitchen counter': marker at the west end of the counter. It stands on the worktop (0.90)." }
+    },
+    {
+      "id": "robot_vacuum", "entityId": "vacuum.example_robot", "type": "vacuum", "roomId": "hall",
+      "model": "vacuum_station", "position": [5.66, 4.4, 0], "rotation": 90,
+      "provenance": { "source": "plan", "confidence": "high", "note": "V1 'Robot vacuum on its dock, at the wall': at the hall face of wall A, 1.00 north of the passage. The robot looks east, into the hall." }
+    }
+  ]
+}

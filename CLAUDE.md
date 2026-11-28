@@ -18,7 +18,7 @@ Every design, modelling and QA decision is checked against it.
 | `tools/` | Shared Python scripts (doctor, secret check, wiki helpers) |
 | `wiki/` | LLM-maintained knowledge base (decisions, concepts, guides) |
 | `3d-house-renderer/` | Builds the 3D assets from references into `artifacts/` |
-| `TwinhausCmp/` | The Compose Multiplatform app (set up by the owner later) |
+| `TwinhausCmp/` | The Compose Multiplatform app, built through its own harness of agents (`TwinhausCmp/harness/README.md`) |
 
 ## Rule 1: Open source and privacy (highest priority)
 
@@ -58,7 +58,9 @@ and the `security-reviewer` agent. All of them call `tools/secret_check.py`.
 - Small, documented scripts. Every script prints usage with `--help`.
 - Pin dependency versions.
 - Tooling scripts are Python 3.10+ and cross-platform (Windows, macOS, Linux). No bash or
-  PowerShell scripts. Print ASCII only (Windows consoles).
+  PowerShell scripts. Print ASCII only (Windows consoles). One exception: the harness scripts
+  in `TwinhausCmp/scripts/` and `TwinhausCmp/harness/` stay bash (Git Bash on Windows), so the
+  harness stays the same as in the owner's other projects.
 - Tool paths (Blender and others) come from the git-ignored `config.local.json`, read through
   `tools/twinhaus_common.py`. Blender always runs headless: `blender -b -P script.py -- <args>`.
 
@@ -66,6 +68,8 @@ and the `security-reviewer` agent. All of them call `tools/secret_check.py`.
 
 - `model: fable` for quality-critical agents: geometry, materials, device modelling, the viewer, visual QA.
 - `model: sonnet` for routine agents: wiki upkeep, secret checks, docs, packaging, validation.
+- The app harness in `TwinhausCmp/` uses the models the owner chose (2026-11-28): orchestrator,
+  spec-writer, implementer and reviewer `opus`; designer and architect `fable`.
 
 ## Rule 4: Documentation
 

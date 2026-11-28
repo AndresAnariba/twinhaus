@@ -8,7 +8,7 @@ sources:
   - resource: /sources/app-design-brief.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T12:22:00Z'
+  at: '2026-11-28T14:30:00Z'
 ---
 
 # Roadmap (draft)
@@ -24,7 +24,10 @@ The owner's plan, in three steps:
    [assistant](/concepts/assistant.md).
 2. **A specification inside `TwinhausCmp/`** (OpenSpec), written from the wiki pages.
 3. **A design for the whole app:** tokens for colors, sizes, paddings and radii, shared
-   components, and every state of every screen. The owner builds a harness for this.
+   components, and every state of every screen.
+
+Steps 2 and 3, and the building that follows, run through the
+[app harness](/decisions/0008-app-delivery-harness.md), in place since 2026-11-28.
 
 Why this order is sound: the wiki pages settle what the app does before anyone draws a
 screen, the specification makes it checkable, and tokens and shared components come before

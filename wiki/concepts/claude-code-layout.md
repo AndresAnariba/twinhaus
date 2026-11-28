@@ -12,7 +12,7 @@ sources:
   - resource: https://code.claude.com/docs/en/hooks
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T12:22:00Z'
+  at: '2026-11-28T14:30:00Z'
 ---
 
 # Claude Code layout in the monorepo
@@ -51,6 +51,12 @@ twinhaus uses `fable` for quality-critical agents and `sonnet` for routine ones.
 
 Related: [security and privacy decision](/decisions/0006-security-and-privacy.md),
 [lessons learned](/guides/lessons-learned.md).
+
+## The app's harness
+
+`TwinhausCmp/` has its own agents, skills and settings: the
+[app harness](/decisions/0008-app-delivery-harness.md). Its `.claude/settings.json` makes the
+orchestrator the main session there and keeps the repository's git guard hook.
 
 ## Orchestrating across folders
 

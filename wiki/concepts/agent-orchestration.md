@@ -9,7 +9,7 @@ sources:
   - resource: /concepts/claude-code-layout.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T12:22:00Z'
+  at: '2026-11-28T14:30:00Z'
 ---
 
 # Orchestrating agents across the monorepo (idea)
@@ -55,6 +55,12 @@ hand or without a window from the command line.
 
 **C. Three levels of agents** as in the idea, if nested agents turn out to be supported.
 
+## Status (2026-11-28)
+
+The app's folder has its orchestrator: the [app harness](/decisions/0008-app-delivery-harness.md)
+makes the orchestrator the main session of Claude Code in `TwinhausCmp/` (way B), on Opus.
+The renderer has no folder orchestrator yet, and there is no root orchestrator.
+
 ## Suggestion
 
 Start with **B, with files as the interface**, and keep A as the fallback:
@@ -68,6 +74,7 @@ work order.
 
 ## What it would change in the rules
 
-The root `CLAUDE.md` names two models for agents: `fable` for quality-critical work and
-`sonnet` for routine work. Orchestrators on Opus would be a third rule. That is the owner's
-decision.
+The root `CLAUDE.md` named two models for agents: `fable` for quality-critical work and
+`sonnet` for routine work. The owner decided on 2026-11-28 that the app harness uses `opus`
+for its orchestrator, spec-writer, implementer and reviewer, and `fable` for its designer and
+architect; the root `CLAUDE.md` records it.

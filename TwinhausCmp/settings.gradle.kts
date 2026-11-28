@@ -29,3 +29,5 @@ dependencyResolutionManagement {
 
 include(":androidApp")
 include(":shared")
+// Architecture rules as tests (docs/architecture.md, section 12; harness/README.md)
+include(":konsist")

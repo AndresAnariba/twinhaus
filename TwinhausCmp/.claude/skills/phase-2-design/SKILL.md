@@ -1,0 +1,115 @@
+---
+name: phase-2-design
+description: Phase 2. Design comes from the project's claude-design folder - map its tokens and shared components to the design system (system mode), draw boards for a feature that has none (draw mode), or map a feature's boards to code and to reference images for the visual check (feature mode). Use when the orchestrator dispatches phase 2 work.
+---
+
+# Phase 2: Design (agent: designer)
+
+Output goes to `delivery/Phase_2_Design/`. The design source is the folder named by
+`DESIGN_DIR` in `harness/verify.conf` (default `claude-design/`), a Claude Design handoff:
+- `design/tokens.css`: colors, typography, spacing, radii, shadows (light and dark).
+- shared component boards (for example `components.jsx`, `shared-ui.jsx`, `foundations.jsx`).
+- per feature: `design/<feature>.jsx` (the boards), `design/NN-<feature>-spec.md` (visual
+  spec: layout, states, motion) and often `design/<feature>-brief.md` (product decisions).
+- `design/index.html`: the gallery that loads every board file, in a load-bearing order.
+- `README.md`: the handoff overview, newest addition first.
+
+In twinhaus the folder does not exist yet: the designer creates it in mode `foundation`
+before the first `system` run.
+
+Boards are rendered to PNG with the command in `DESIGN_RENDER` (`{board}`, `{out}`,
+`{theme}`, `{scale}` are filled in). A board ref is `<section>/<item>`; the render
+command's `--list` prints all of them. Boards may generate mock data at random, so two
+renders of one board can differ in their data.
+
+Other inputs: `delivery/Phase_1_Spec/_app_Approved.md`, the approved spec notes
+`delivery/Phase_1_Spec/<feature>_Approved.md` (Screens table with board names), and
+`_inventory.md` (existing tokens and components; run `scripts/ds-inventory.sh` first if
+it is missing or the design system code changed. The design system lives in `core:designsystem`:
+theme tokens and `App*` components. On a fresh project the inventory is empty and
+everything is "missing" or "new"; the foundation plan then creates it).
+
+## Mode `foundation` (once, when the design folder does not exist)
+Precondition: `delivery/Phase_1_Spec/_app_Approved.md`. Inputs: the app feature map, the
+approved feature specs that exist, `../wiki/concepts/app-design.md` and
+`../wiki/concepts/product-vision.md`.
+1. **Render tool first.** Write `claude-design/preview/shot.py`: renders one board to a PNG
+   (`--board <section>/<item> --out <png> --theme light|dark --scale <n>`) and lists the
+   boards (`--list`). Python 3.10+, cross-platform, ASCII output, `--help`, pinned
+   dependencies in `claude-design/preview/requirements.txt` (a headless browser such as
+   Playwright). Test it on one board before going on, and set `DESIGN_RENDER` in
+   `harness/verify.conf` only if the human asks you to (the file is theirs; otherwise
+   report the line to put there).
+2. **Tokens.** `design/tokens.css`: colors, typography, spacing, radii, elevation, motion
+   durations, light and dark. Few values, a clear scale, contrast that passes on the real
+   backgrounds (including over the 3D view, day and night).
+3. **Shared components.** One board file for the building blocks two or more features use
+   (buttons, toggles, sliders, the color picker, sheets and panels over the 3D view, list
+   rows, the device summary row, the floating microphone button, top bar, empty, loading
+   and error states), each in its states, light and dark.
+4. **Gallery and handoff.** `design/index.html` that loads every board file, and a
+   `README.md` that describes the folder, newest addition first.
+5. Render every board and look at it (as in draw mode, step 4). Report the board refs; the
+   human approves the foundation by looking at the gallery. Then the orchestrator
+   dispatches `system`, and `draw <feature>` for each feature.
+
+## Mode `system`
+1. Read `design/tokens.css` and the shared component boards. Render a few of them to see
+   them; read the source for exact values.
+2. Write `_system_Draft.md` from `design-system-template.md`: tokens (colors, typography,
+   spacing, radii, elevation, light and dark) and base components, each marked as
+   existing or missing, plus fonts to bundle and the icon set.
+3. Rule of two: a component is "base" only if two or more features use it, and only
+   generic building blocks qualify (architecture section 03). A component that knows a
+   feature's domain stays in that feature even when it looks similar elsewhere.
+
+## Mode `draw <feature>` (only when the feature has no boards yet)
+Precondition: `delivery/Phase_1_Spec/<feature>_Approved.md`. The approved spec decides
+what the screens must do; the existing boards decide how they look.
+1. Read the spec, `README.md` and `design/tokens.css`, and two existing feature boards
+   as the pattern to follow. Reuse shared components; never introduce a new color, size
+   or font outside `tokens.css` (a needed token is an open question).
+2. Write `design/<feature>.jsx` with one board per screen and state the spec's Screens
+   table lists (content, loading, empty, error, plus dialogs and sheets as their own
+   boards), in light and dark. Write `design/NN-<feature>-spec.md` (next free NN) with
+   layout, states, interactions by scenario id (R-n.m) and a Motion section, and
+   `design/<feature>-brief.md` with the product decisions taken from the spec.
+3. Register the file in `design/index.html` after the existing feature files, and in any
+   file that mirrors that list (the render command's page). Add a "Newest addition"
+   entry at the top of `README.md`.
+4. Render every board and look at it: text that overflows or truncates, cramped or
+   lopsided spacing, contrast that fails on the real background, collisions at the real
+   width, two states that look the same. Fix and render again, at most three passes per
+   board; then a human looks.
+5. Report the board refs. The human approves the boards by looking at the gallery; only
+   then does the orchestrator dispatch mode `<feature>`.
+
+## Mode `<feature>`
+Precondition: `_system_Approved.md` and `delivery/Phase_1_Spec/<feature>_Approved.md`
+exist, and the feature has boards.
+1. Work only on the boards named in the feature's Screens table (or, if the table names
+   none, `design/<feature>.jsx` and its spec file).
+2. For every screen and state, read the board source and the visual spec, and render it.
+   The source gives exact values; the render shows what they add up to.
+3. Map to code using `_system_Approved.md` and `_inventory.md`:
+   - exact match with an existing token or composable -> use its name.
+   - no match -> list under "Missing tokens" or "New components". Never invent names,
+     never silently round values. Literal values in the board stay literal, marked "raw".
+4. Write `<feature>_Draft.md` from `design-template.md`. Maximum 40 lines per screen.
+   Reference scenario ids (R-<n>.<m>) in the Interactions lines, and carry over the
+   motion the visual spec describes.
+5. Write `<feature>.visual.json` (format in `design-template.md`): one entry per screen
+   and state with its board ref, theme, scale, check mode, masks and tolerance.
+   - `check: "pixel"` only when the board's data is fixed and the screenshot fixture can
+     use the same data; then tolerance 8, max_diff_pct 0.5, status bar masked.
+   - `check: "look"` (the default) when the board generates data or renders differently
+     by nature (charts, images, text that wraps differently). The polish step then
+     compares the two images by eye instead of by pixel.
+   The human approves the checks and masks together with the design; after that the file
+   is frozen.
+6. Write no Kotlin. Never write to `ref/` (the reference images are rendered by
+   `scripts/design-export.sh`).
+
+## Report
+5 lines or fewer: mode, screens mapped or boards drawn, new components, missing tokens,
+anything that could not be rendered.

@@ -1,0 +1,44 @@
+# Harness tool configuration: Gradle task names, Android CLI and Xcode settings.
+#
+# The project-setup task (F0) copies this file to harness/verify.conf and fills in the
+# real values (`android describe` lists the app module's variants and APK paths). After
+# that, harness/verify.conf belongs to the human; agents do not change it (CLAUDE.md, rule
+# 10). Until harness/verify.conf exists, the scripts use the values below.
+# The Konsist settings (namespace, feature plugin id) live in konsist/build.gradle.kts.
+#
+# Format: KEY="value", one per line. Lines starting with # are ignored. No shell code.
+
+# --- Gradle (check with: ./gradlew tasks --all) --------------------------------------
+COMPILE_ANDROID="compileDebugKotlinAndroid"
+COMPILE_IOS="compileKotlinIosSimulatorArm64"
+# Task settings may list several Gradle tasks separated by spaces. A module on the KMP Android
+# library plugin runs its Android host tests with testAndroidHostTest, e.g. "jvmTest testAndroidHostTest".
+UNIT_TESTS="testDebugUnitTest"
+MODULE_TESTS="testDebugUnitTest"
+IOS_TESTS="iosSimulatorArm64Test"
+FORMAT="ktlintFormat"
+LINT="ktlintCheck detekt"
+COVERAGE="koverXmlReport"
+SCREENSHOT_RECORD="recordRoborazziDebug"
+SCREENSHOT_VERIFY="verifyRoborazziDebug"
+
+# --- Design (phase 2 and the visual check) ---------------------------------------------
+# The claude-design folder: design/tokens.css, design/<feature>.jsx boards, specs, gallery.
+# In twinhaus the designer creates it, with the render tool, in phase 2 mode `foundation`.
+DESIGN_DIR="claude-design"
+# Renders one board to a PNG. {board} = <section>/<item>, {out} = output path,
+# {theme} = light | dark, {scale} = render scale. Run once with --list to see the boards.
+DESIGN_RENDER="python claude-design/preview/shot.py --board {board} --out {out} --theme {theme} --scale {scale}"
+
+# --- App build for the smoke test ------------------------------------------------------
+# Use a flavor with fake data so every run starts from the same state (for example mockDebug).
+SMOKE_APK_TASK=":androidApp:assembleMockDebug"
+SMOKE_APK_PATH="androidApp/build/outputs/apk/mock/debug/androidApp-mock-debug.apk"
+SMOKE_AVD="Medium_Phone_API_36"
+SMOKE_WAIT_MS="5000"
+
+# --- iOS smoke test (macOS only) -------------------------------------------------------
+IOS_PROJECT="iosApp/iosApp.xcodeproj"
+IOS_SCHEME="iosApp"
+IOS_SIMULATOR="iPhone 16"
+IOS_BUNDLE_ID="com.example.app.iosApp"

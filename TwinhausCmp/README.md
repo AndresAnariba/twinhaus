@@ -11,9 +11,27 @@ The twinhaus app: Kotlin Multiplatform with Compose Multiplatform, for Android a
 
 ## What it will be
 
-One app that controls the whole smart home through Home Assistant, with a classic dashboard
-and an interactive 3D dollhouse of the home. The requirements are in the
-[product vision](../wiki/concepts/product-vision.md).
+One app that controls the whole smart home through Home Assistant, with an interactive 3D
+dollhouse of the home as its main screen. The requirements are in the
+[product vision](../wiki/concepts/product-vision.md); what the app should contain is in the
+[app design](../wiki/concepts/app-design.md).
+
+## How it gets built: the harness
+
+The app is built by a team of Claude Code agents in four phases (spec, design, plan, build),
+with the architecture enforced by tests. Start Claude Code **in this folder** and talk to the
+orchestrator ("where are we?", "let's start with phase 1"). How it works, the agents and their
+models, and the setup steps that are still open: [harness/README.md](harness/README.md).
+
+| Path | Content |
+|---|---|
+| `CLAUDE.md`, `PROJECT.md` | Rules for every agent; the project's facts |
+| `.claude/agents/`, `.claude/skills/` | The orchestrator and its agents; the phase procedures |
+| `docs/architecture.md` | The binding architecture (Clean Architecture, current JetBrains layout, the 3D view in section 14) |
+| `konsist/` | The architecture rules as tests: `./gradlew :konsist:test` |
+| `delivery/` | Notes, specs, designs, plans, build evidence (`scripts/status.sh` prints the state) |
+| `scripts/`, `harness/` | The harness's bash scripts (Git Bash on Windows) and its configuration |
+| `config/detekt/`, `.editorconfig` | Lint settings |
 
 ## Run it
 
@@ -82,6 +100,8 @@ The 3D view is three.js in a WebView. Why, and what the alternative was:
 
 - Android: `./gradlew :shared:testAndroidHostTest`
 - iOS: `./gradlew :shared:iosSimulatorArm64Test`
+- Architecture rules: `./gradlew :konsist:test` (46 rules; all pass on today's app, which
+  has no feature or core modules yet)
 
 ## Rules
 

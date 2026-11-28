@@ -17,3 +17,17 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# --- Harness (harness/README.md) ----------------------------------------------
+# Secrets: never commit tokens
+.env
+.env.*
+# Personal Claude Code settings (may hold local permissions or tokens)
+.claude/settings.local.json
+# Generated, can be re-created
+delivery/Phase_2_Design/_inventory.md
+# Captures from a phone or emulator: they show a house, so they stay on this computer
+delivery/**/smoke/
+# Python caches of the design render tool
+__pycache__/
+

@@ -93,3 +93,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] ingest | App design: limits and more ideas
 - Added the section Limits and risks and five more suggestions to /concepts/app-design.md
+
+## [2026-11-28] decision | The app is built through a harness of agents
+- New /decisions/0008-app-delivery-harness.md (accepted). Moved 0005 to accepted in the index. Updated /concepts/app-design.md (scenes and automations agreed), /concepts/agent-orchestration.md, /concepts/roadmap.md, /concepts/claude-code-layout.md

@@ -1,0 +1,136 @@
+# detekt for a Compose Multiplatform project, layered on detekt's default config
+# (buildUponDefaultConfig = true): only what differs from the defaults is listed here.
+#
+# Owned by the harness. Each change below exists because the default fights a convention
+# the architecture asks for, not to hide a finding: composables are long, take many
+# parameters and carry dp values; tests are named in sentences and use literal data.
+# Everything else stays at the default and is a build failure (no baseline).
+#
+# Wire it in every convention plugin that applies detekt, followed by the optional
+# project file, which belongs to the project and wins where both set a value:
+#   configure<DetektExtension> {
+#       buildUponDefaultConfig = true
+#       config.setFrom(
+#           listOf("config/detekt/detekt.yml", "config/detekt/detekt-project.yml")
+#               .map { rootProject.file(it) }.filter { it.exists() },
+#       )
+#       source.setFrom(fileTree("src") { include("**/*.kt") })
+#   }
+# Project-specific exemptions (a seed-data flavor, an evaluation module) go in
+# detekt-project.yml with a comment saying why; this file stays general.
+
+# KMP keeps tests in src/<target>Test/kotlin, which the default "**/test/**" patterns miss.
+config:
+  validation: true
+
+complexity:
+  LongMethod:
+    # A screen's layout is one composable; splitting it to satisfy a line count scatters
+    # one layout over several functions without making any of them testable. A feature's
+    # addXGraph(...) lists one entry per screen (architecture section 07).
+    ignoreAnnotated: ['Composable']
+    excludes:
+      - '**/navigation/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/iosTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/androidTest/**'
+      - '**/test/**'
+  LongParameterList:
+    # Stateless composables take their state and callbacks as parameters by design, and a
+    # feature's addXGraph(...) takes one lambda per outcome (architecture section 07). A DAO
+    # or query source in persistence/ takes one parameter per column it writes, and a test
+    # helper names every field of the row it builds.
+    ignoreAnnotated: ['Composable']
+    excludes:
+      - '**/navigation/**'
+      - '**/persistence/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/iosTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/androidTest/**'
+      - '**/test/**'
+    ignoreDefaultParameters: true
+    ignoreDataClasses: true
+    # Constructor injection: a class's dependencies are its constructor.
+    constructorThreshold: 10
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+    ignoreSimpleWhenEntries: true
+    excludes: &tests
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/iosTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/androidTest/**'
+      - '**/test/**'
+  TooManyFunctions:
+    # A repository interface lists one function per operation; an
+    # Impl class implements all of them. Files hold a type plus its private helpers.
+    thresholdInFiles: 25
+    thresholdInClasses: 25
+    thresholdInInterfaces: 25
+    thresholdInObjects: 25
+    ignoreOverridden: true
+    ignorePrivate: true
+    excludes: *tests
+  LargeClass:
+    excludes: *tests
+  NestedBlockDepth:
+    excludes: *tests
+
+naming:
+  FunctionNaming:
+    # Composables are PascalCase (as ktlint's .editorconfig allows); tests are sentences.
+    # MainViewController() is the one Kotlin function the iOS host calls, by that name.
+    ignoreAnnotated: ['Composable']
+    excludes:
+      - '**/MainViewController.kt'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/iosTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/androidTest/**'
+      - '**/test/**'
+  MatchingDeclarationName:
+    # A composable's file is named after the composable, and often also declares the small
+    # model it draws (FaLineChart.kt with LineChartPoint); detekt sees only the class and
+    # asks for the file to be renamed after it. ktlint's filename rule covers class files.
+    active: false
+
+style:
+  MaxLineLength:
+    # The same limit ktlint enforces from .editorconfig.
+    maxLineLength: 140
+    excludeCommentStatements: true
+  MagicNumber:
+    # Layout values (dp, sp, alpha, weights) are the design; naming each one as a
+    # constant adds a lookup without adding meaning. Tests use literal data on purpose.
+    ignoreAnnotated: ['Composable', 'Preview']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreNamedArgument: true
+    ignoreEnums: true
+    ignoreRanges: true
+    ignoreExtensionFunctions: true
+    excludes: *tests
+  ReturnCount:
+    # Guard clauses ("?: return") are how Result handling reads in Kotlin.
+    max: 3
+    excludeGuardClauses: true
+    excludeReturnFromLambda: true
+  UnusedPrivateMember:
+    # Previews are private and called by tooling, not by code.
+    ignoreAnnotated: ['Preview']
+  ForbiddenComment:
+    excludes: *tests

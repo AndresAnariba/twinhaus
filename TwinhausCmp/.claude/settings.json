@@ -1,4 +1,5 @@
 {
+  "agent": "orchestrator",
   "hooks": {
     "PreToolUse": [
       {
@@ -11,6 +12,49 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PROJECT_DIR}/scripts/status.sh\"" }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(scripts/status.sh)",
+      "Bash(scripts/doctor.sh)",
+      "Bash(scripts/approve.sh *)",
+      "Bash(scripts/progress.sh *)",
+      "Bash(scripts/verify.sh *)",
+      "Bash(scripts/smoke.sh *)",
+      "Bash(scripts/new-screen.sh *)",
+      "Bash(scripts/ac-coverage.sh *)",
+      "Bash(scripts/ds-inventory.sh *)",
+      "Bash(scripts/design-export.sh *)",
+      "Bash(python3 scripts/visual-diff.py *)",
+      "Bash(python scripts/visual-diff.py *)",
+      "Bash(python ../tools/secret_check.py *)",
+      "Bash(openspec *)",
+      "Bash(android describe *)",
+      "Bash(android docs *)",
+      "Bash(android layout *)",
+      "Bash(android screen *)",
+      "Bash(android input *)",
+      "Bash(android run *)",
+      "Bash(android emulator list)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git diff *)",
+      "Bash(git status *)",
+      "Bash(git log *)"
+    ],
+    "deny": [
+      "Bash(git push*)",
+      "Bash(git * --no-verify*)",
+      "Bash(git commit --no-verify *)",
+      "Bash(git commit -n *)"
     ]
   }
 }

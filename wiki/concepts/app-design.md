@@ -12,7 +12,7 @@ sources:
   - resource: https://developers.home-assistant.io/docs/api/rest
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T12:34:00Z'
+  at: '2026-11-28T14:30:00Z'
 ---
 
 # App design (draft)
@@ -20,7 +20,7 @@ generated:
 This page collects what the app should have, before any screen is specified in detail. It is
 the first step of the plan in the [roadmap](/concepts/roadmap.md): wiki first, then a
 specification inside `TwinhausCmp/`, then a design with tokens, shared components and every
-state of every screen.
+state of every screen, through the [app harness](/decisions/0008-app-delivery-harness.md).
 
 The requirements are the owner's, from the [design brief](/sources/app-design-brief.md).
 Lines marked **Suggestion** are Claude's and are not decided. The app's architecture is the
@@ -106,6 +106,8 @@ buttons for the weather), and Home Assistant driving the same controls later.
 - **Suggestion:** the preview can be shown in the model only, without switching the real
   lamps, because the viewer takes device states from the app. A second button tries it on the
   real lamps.
+- **Agreed (2026-11-28):** scenes are stored in the app. Applying one sends the lamp colors,
+  brightness and temperatures to Home Assistant at that moment.
 
 ### Automations
 
@@ -113,6 +115,10 @@ buttons for the weather), and Home Assistant driving the same controls later.
 - Presence simulation with the lights while nobody is home.
 - An automation is written once and used for several devices, for example one heating
   schedule for several radiators.
+- **Agreed (2026-11-28):** the app owns the definition of each automation and keeps it;
+  Home Assistant runs it. The app publishes it to Home Assistant as an automation. A phone is
+  not a reliable place to run them: background work on Android is not punctual, iOS gives no
+  guaranteed time, and the phone may be off or away when the automation is due.
 
 ### Devices and rooms
 

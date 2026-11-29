@@ -171,7 +171,7 @@ once and closes the editor.
 |---|---|---|
 | `sc-editor-rest-night` | "Evening" opened: head, two lamps, the model | R-9.1, R-9.2, R-18.1 |
 | `sc-editor-pulled-night` | everything: five lamps (one off), brightness, the radiator left as it is, try, rename, delete | R-3, R-4.2, R-10.1, R-19, R-20, R-23.1 |
-| `sc-editor-new` | "Read" from the gallery by day, not saved | R-5.1, R-7.2, R-9.1 |
+| `sc-editor-unsaved` | "Read" from the gallery by day, not saved | R-5.1, R-7.2, R-9.1 |
 | `sc-editor-lamp-night` | Floor lamp: colour, the pin of Uplight | R-3.1, R-3.2, R-9.1 |
 | `sc-editor-white-night` | Dining pendant: warmth only | R-21.1 |
 | `sc-editor-dim-night` | Kitchen spots: brightness only | R-21.2 |

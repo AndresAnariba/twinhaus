@@ -1,6 +1,6 @@
-Verdict: fix
+Verdict: pass
 
-The first line is the verdict of the newest round: round 3 (owner change), at the end of this file. Round 2, kept below as the record, was `pass`.
+The first line is the verdict of the newest round: round 4 (second round of the owner change), at the end of this file. Round 2 was `pass`, round 3 was `fix`; both are kept below as the record.
 
 Unit: device-control, round 2 (2026-11-29), replaces round 1. All 41 `dc-*` boards rendered again in light and dark (82 renders, scale 1, none failed, to `claude-design/preview/out/dc-review2/`); `check.py` passes ("design folder: ok"). Looked at again: 22 renders, which cover every board a round-1 finding named or its representative (`dc-room-on`, `dc-room-pulled-night`, `dc-room-rest-night-tablet`, `dc-lamp-rest`, `-rest-night`, `-unplaced-night`, `dc-radiator-off`, `-rest-night`, `dc-speaker-rest-night`, all nine `dc-vacuum-*`, one of them in the light theme). The other boards were judged in round 1 and were not looked at again; of the lamp boards with the old cut, `-unreachable`, `-failed` and `-offline-night` share the panel of the three seen. `harness/verify.conf` does not exist (only `verify.conf.example`); the render command of the dispatch was used. This file is a record, not an approval: the owner approves by looking at the gallery.
 
@@ -58,3 +58,25 @@ For the owner, with the gallery:
 Seen, no finding: a room with one lamp leaves half the row empty (`dc-room-hall-night`, twice); equal tiles keep one size. The switch in a tile keeps `size-touch` and leaves more than 100dp of the tile to open the lamp. The sheet at rest ends on one row of tiles, a whole block. `dc-room-empty` has one height and no handle. No capital labels, emoji, pills, badges, blends or glows came in with the change. The lamp tile's name in `type-label` beside row titles in `type-body` is house-view round 3, finding 4, a shared decision.
 
 Template check: passes. A room's lamps as tiles in their own light is the strongest thing these boards have; the head needs the two fixes above before it is as good.
+
+## Round 4 (owner change, second round)
+
+Verdict: pass
+
+Unit: device-control after the designer's fixes of round 3 (record: `05-device-control-spec.md`, status line and sections 1, 2, 6 and 9; foundation section 8, `LightBands`, `LightDot stale`, `PanelHead band="top"`). Rendered again in light and dark: the 10 `dc-*` boards the round-3 findings named or that are new (`dc-room-rest-night`, `-pulled-night`, `-colour-night`, `-colour-night-b`, `-on`, `-hall-night`, `-offline-night`, `-rest-night-tablet`, `dc-lamp-plain-night-tablet`, `dc-vacuum-pick-night`), `cp-light-states`, `cp-device-states` and, as a spot-check, `rm-room-content`, `rm-room-offline`, to `claude-design/preview/out/r4/`, none failed; `check.py` says "design folder: ok"; the unit has 43 boards with the variant. Looked at: 9 `dc-*` renders, `cp-light-states` and `rm-room-content`, at least one per finding. The other boards have no finding from round 3 and were not looked at again. This is a record, not an approval.
+
+Round 3 had 7 findings; 6 are fixed and 1 is drawn as the variant it asked for. Nothing blocks.
+
+1. Band edges through the name and the summary: fixed. The first band is as wide as the words, the others share the rest (`dc-room-rest-night`, `-colour-night`, the tablet; `rm-room-content` too).
+2. A white head without an end in the light theme: fixed. A `hairline` ends the head (`dc-room-hall-night` in the light theme now reads as a tinted head).
+3. The head repeats the tiles: the variant is drawn. `dc-room-colour-night-b` has the lights as equal bands in the handle's zone only, the name and the summary on `surface` in their own ink. It reads in both themes, the handle is clear on the bands, and the panel under it is as quiet as an untinted one. The choice is the owner's; one of the two boards and its code go after it (section 1 says so).
+4. The last light that could not be seen: fixed. `LightDot stale` keeps its edge in `hairline-strong`; on `dc-room-offline-night` in the light theme both whites are marks now.
+5. "Kitchen spots" in two lights: fixed, warm white in the thumb of `dc-lamp-plain-night-tablet`.
+6. Three sentences about the "Pick rooms" sheet, "hollow" in the table: fixed. Section 6 says one whole row, the sentences "cut by the edge" and "never cuts a row" are gone, the table says "the flat off dot". Checked in the text, not by a render.
+7. The amber band without a source at rest: taken from the designer's record (worked in, section 1); `dc-room-rest-night` still shows the band, last and narrow, in the order of the tiles. A reason was enough.
+
+Seen new, for the owner's choice between the two heads: in the present look (`dc-room-colour-night`) the first lamp's light now fills the head as far as the words run, about two thirds of it, and the other lights are narrow bands at the end. The head is calmer than the four equal stripes of round 3 and says less about the room: it is mostly the first lamp. In `-b` every light has the same share and no word stands on light. My recommendation is `-b`: it keeps R-24, it is the quieter chrome beside the house, and it needs neither the rule for the first band nor `on-light` ink in the head. It would apply to `hv-room-*`, `hv-zone-*` and the head of `rm-room-*` as well; the lamp tiles and the entries of the home panel are not touched by the choice.
+
+For the owner, unchanged: the round-2 points 1 and 2 ("Cancel" against R-11.5, the disabled "Stop" and "Dock", the room list in the mode), and the plain head of a lamp's own panel (round 3).
+
+Template check: passes.

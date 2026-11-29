@@ -29,7 +29,7 @@
  *   sc-add-offline             not connected: the current lights can't be saved (R-24.3)
  *   sc-editor-rest-night       the editor: the model previews the scene, its lamps as tiles in their light (R-9.1, R-9.2, R-18.1)
  *   sc-editor-pulled-night     every lamp, scene brightness, heating, try, rename, delete (R-3, R-4.2, R-10.1, R-19, R-20, R-23.1)
- *   sc-editor-new              a gallery scene spread over the room's lamps, not saved yet (R-5.1, R-7.2, R-9.1)
+ *   sc-editor-unsaved              a gallery scene spread over the room's lamps, not saved yet (R-5.1, R-7.2, R-9.1)
  *   sc-editor-lamp-night       one lamp: brightness, colour, a pin for every other lamp in colour (R-3.1, R-3.2, R-9.1)
  *   sc-editor-white-night      a lamp with white only: warmth, no colour (R-21.1)
  *   sc-editor-dim-night        a lamp with brightness only (R-21.2)
@@ -468,7 +468,7 @@
   const lamp = (id, isTablet) => level(VIEW[id] ? id : 'living', <LampLevel scene={EDIT.evening} id={id} />, isTablet);
   TH.board('scenes', 'sc-editor-rest-night', phone('Editor: the model previews the scene', 'R-9.1, R-9.2, R-18.1', 'night', editor('night', 'evening')));
   TH.board('scenes', 'sc-editor-pulled-night', phone('Editor: everything a scene holds', 'R-3, R-4.2, R-10.1, R-19, R-20, R-23.1', 'night', editor('night', 'evening', { part: 'pulled' })));
-  TH.board('scenes', 'sc-editor-new', phone('Editor: a gallery scene, not saved yet', 'R-5.1, R-7.2, R-9.1', 'day', editor('day', 'read')));
+  TH.board('scenes', 'sc-editor-unsaved', phone('Editor: a gallery scene, not saved yet', 'R-5.1, R-7.2, R-9.1', 'day', editor('day', 'read')));
   TH.board('scenes', 'sc-editor-lamp-night', phone('Editor: one lamp, colour', 'R-3.1, R-3.2, R-9.1', 'night', lamp('floor')));
   TH.board('scenes', 'sc-editor-white-night', phone('Editor: a lamp with white only', 'R-21.1', 'night', lamp('pendant')));
   TH.board('scenes', 'sc-editor-dim-night', phone('Editor: a lamp with brightness only', 'R-21.2', 'night', lamp('spots')));

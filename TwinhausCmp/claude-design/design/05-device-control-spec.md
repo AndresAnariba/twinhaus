@@ -1,17 +1,16 @@
 # 05 device-control: the room panel and the controls of a lamp, a radiator, a speaker and the robot vacuum
 
-Boards: `dc-*` (42, `device-control.jsx`): room panel 11, lamp 11, radiator 6, speaker 5, robot vacuum 9.
+Boards: `dc-*` (43, `device-control.jsx`): room panel 12 (one a variant), lamp 11, radiator 6, speaker 5, robot vacuum 9.
 Requirement ids: R-1 to R-25 of `device-control` (R-15 to R-18 are what the 3D model shows and
 have nothing native to draw; R-8, R-13, R-14 and R-19 are behaviour and stand in the
 Interactions lines), plus the states of `ha-connection` R-11 and R-13 on these panels.
 Spec update 2026-11-29 (R-23 to R-25): section 1 redrawn, `dc-room-colour-night` added, no id changed.
 New tokens: `on-light`, `on-light-fill` (shared; `00-foundation-spec.md`, section 8, "Light as a surface").
-New components: none in the shared files. Asked of the shared files (section 9): icons
-`previous` and `next`, a second summary line in `DeviceRow`, `ColorPicker` for a lamp with one
-mode, a shared frame of the house screen, a `LightDot` whose off state cannot be taken for
-white, a `LabeledSlider` label in `text-secondary`.
-Status: drawn 2026-11-29 on the foundation that passed design review; design review round 1
-worked in (section 11, points 10 to 12); waits for the owner.
+New components: shared `LampTile`, `LightBands`, `PanelHead light` (the same section). Everything
+this feature asked of the shared files earlier is in them (section 9). Local: `RoomPanel`,
+`PickPanel`, `Picked`.
+Status: design review round 3 (owner change) worked in, all 7 findings (sections 1, 2, 6
+and 9); `dc-room-colour-night-b` is a variant that waits for the owner's choice; 43 boards.
 
 Sections: 1 Room panel, 2 What every device panel shares, 3 Lamp, 4 Radiator, 5 Speaker,
 6 Robot vacuum, 7 Unreachable, failed, not connected, 8 Motion, 9 Local compositions and
@@ -39,21 +38,34 @@ parts are shared: `00-foundation-spec.md`, section 8, "Light as a surface".
 - Each tile ends in its own `Switch`, which acts at once and shows the new state before Home
   Assistant confirms it (R-25.1, R-25.2, section 2); a tap anywhere else on the tile opens the
   lamp at device level (R-25.3). The switch's touch target is `size-touch`.
-- The head (R-24): with lamps on, `PanelHead light`: a flat band from the panel's top edge to
-  under the summary, one band per different light in the order of the lamps (lamps that are
-  not in the model yet count), the words and the close button in `on-light`. With no lamp on,
-  and while not connected, the head keeps its normal look (R-24.2).
+- The head (R-24): with lamps on, `PanelHead light`: flat bands from the panel's top edge to
+  under the summary, one per different light, the words and the close button in `on-light`.
+  Words stand on one light: the first band is as wide as the name and the summary plus
+  `space-4`, the other lights share the rest; a `hairline` ends the band below, so a white
+  light on `surface` has an end. The order of the bands is the order of the tiles under
+  them, and lamps that are not in the model yet count and come last (R-24 names the room's
+  lamps): at rest a band may show a light whose tile is under the edge ("Shelf light",
+  amber); pulled up the eye finds it in the same order. With no lamp on, and while not
+  connected, the head keeps its normal look (R-24.2).
+- Variant for the owner's choice (design review round 3, finding 3): `dc-room-colour-night-b`
+  (`PanelHead band="top"`): the lights only in the panel's top zone (the handle's zone), as
+  equal bands; the name and the summary on `surface` in their own ink, `space-4` under the
+  zone. Quieter where all tiles are in view; it still follows R-24. After the choice the
+  other board and its code go.
+- A lamp's own panel shows the light its tile shows: "Kitchen spots" is warm white in both
+  (`dc-lamp-plain-night-tablet`).
 - "Unreachable" (R-20.1) on a tile: grey, the summary says "Unreachable", the switch is
-  disabled. Not connected: grey tiles, the last known level with the last light as a
-  stepped-back dot before it.
+  disabled. Not connected: grey tiles, the last known level with the last light as a dot
+  before it (`LightDot stale`: its edge in `hairline-strong` at full strength, its fill at
+  `opacity-disabled`, so a white is still a mark).
 - The sheet at rest: the head and the first row of tiles (two lamps), a whole block.
 
 | Kind | Summary (caption, after the light dot) | Dot | Trailing |
 |---|---|---|---|
 | lamp (a tile, see above; this row is its look where a list still shows lamps as rows) | "On, 60%" or "Off" (R-2.1, R-2.2); on the tile "60%" or "Off" | the lamp's own light; the flat off dot when off | `Switch` |
-| radiator | "Heating, now 19.5°" or "Idle, now 21.0°": the measured temperature (R-3.1) | `heat` while Home Assistant reports heating, else hollow | the target temperature in `body`, `text` (R-3.3): a value in a row is never heavier than the names around it |
-| speaker | "Playing, 30%, with Kitchen speaker" or "Paused, 30%": state, volume, group (R-4.2 to R-4.4); a second line while playing: "Paper Lanterns, The Low Tide", title then artist (R-4.1) | `sound` while playing, else hollow | `IconButton` pause or play, `fill` |
-| robot vacuum | "Cleaning, 62% battery"; the states are Cleaning, Docked, Returning, Error (R-5.1, R-5.2) | `clean` while cleaning or returning, `danger` on error, else hollow | none |
+| radiator | "Heating, now 19.5°" or "Idle, now 21.0°": the measured temperature (R-3.1) | `heat` while Home Assistant reports heating, else the flat off dot | the target temperature in `body`, `text` (R-3.3): a value in a row is never heavier than the names around it |
+| speaker | "Playing, 30%, with Kitchen speaker" or "Paused, 30%": state, volume, group (R-4.2 to R-4.4); a second line while playing: "Paper Lanterns, The Low Tide", title then artist (R-4.1) | `sound` while playing, else the flat off dot | `IconButton` pause or play, `fill` |
+| robot vacuum | "Cleaning, 62% battery"; the states are Cleaning, Docked, Returning, Error (R-5.1, R-5.2) | `clean` while cleaning or returning, `danger` on error, else the flat off dot | none |
 
 - Order (OQ-18): lamps, radiators, speakers, the robot; inside a kind the order of the home's
   device list. Devices that are "not in the model yet" come last under the caption "Not in
@@ -75,7 +87,7 @@ parts are shared: `00-foundation-spec.md`, section 8, "Light as a surface".
   because each row has to stand alone.
 - `dc-room-on` shows lamps that are on in the light theme beside a lamp that is off: a white
   light is a pale tile with a `hairline` edge and an ink switch, off is a grey tile with the
-  switch off ("hollow" in the table above reads "the flat off dot").
+  switch off.
 - "Unreachable" (R-20.1) on a row (other kinds): the row in `stale` (name and summary at full
   contrast, the icon and the dot step back), the summary says "Unreachable", the control is disabled.
 
@@ -85,6 +97,7 @@ parts are shared: `00-foundation-spec.md`, section 8, "Light as a surface".
 | `dc-room-rest-night` | sheet at rest, lamps on: the head tinted, two tiles in their white | R-1.1, R-2.1, R-23.4, R-24.1, R-25 |
 | `dc-room-pulled-night` | every device: lamps on (two whites, one without a temperature) and unreachable, radiator, two grouped speakers, one lamp not in the model yet | R-1.1, R-1.2, R-2 to R-4, R-20.1, R-23.3 to R-23.5, R-25 |
 | `dc-room-colour-night` (new) | the same room after lamps got a colour: tiles in amber and sky, the head in four bands | R-23.1, R-23.2, R-24.1 |
+| `dc-room-colour-night-b` (variant) | the same with the lights in the top zone only | R-23.1, R-24.1 |
 | `dc-room-on` | the same list in the light theme over the day house, lamps on | R-2.1, R-2.2, R-23.4, R-24.1 |
 | `dc-room-rest-tablet`, `-night-tablet` | the panel beside the model, the whole height | R-1 to R-4 |
 | `dc-room-fahrenheit-night` | the same room with °F chosen | R-3.2 |
@@ -103,10 +116,11 @@ Interactions:
 
 - `PanelHead`: the device's name, the room's name under it, the close button. The switch is
   not in the head (house-view open point 4): the head stays the same at every level.
-- Phone, the sheet at rest. One rule with house-view (its section 3): **the edge may cut a
-  row of a list, never a label, a sentence or a control.** A list (the room's devices, the
-  rooms of "Pick rooms") runs to the edge and its next row is cut, which says the list goes
-  on. A device's controls are not a list: at rest the sheet ends on a whole block, the first
+- Phone, the sheet at rest. One rule, the foundation's (section 9) and house-view's (its
+  section 3): **the sheet at rest ends on a whole block and cuts nothing.** A list gives it
+  only the rows that fit whole (the room: the head and one row of lamp tiles; "Pick rooms":
+  the head, the buttons and one room row, which keeps its hairline because the list goes
+  on); the handle says there is more. A device's controls end on the first block, the first
   one (lamp: switch and brightness; speaker: what plays and volume; robot: state and
   buttons; radiator: everything), with empty card under it; the handle alone says there is
   more. Pulled up, the sheet is as tall as its content. Tablet: `SidePanel fit`, as tall as
@@ -169,7 +183,7 @@ At rest the phone sheet holds all of it. Boards: `dc-radiator-rest` (idle), `-re
 
 ## 5 Speaker (`dc-speaker-*`)
 
-1. `Row`: the title, under it the dot (`sound` while playing, hollow when paused) and the
+1. `Row`: the title, under it the dot (`sound` while playing, the flat off dot when paused) and the
    artist; trailing previous, play or pause (`fill`), next, `space-1` apart (R-10.1 to
    R-10.3, R-10.5, R-10.6). A speaker that does not offer previous and next shows the one
    button (R-10.7, `dc-speaker-alone-night`). Nothing to play: "Nothing playing", no second
@@ -207,8 +221,8 @@ Boards: `dc-speaker-rest` (paused), `-rest-night` (playing), `-pulled-night` (th
   view, and it is the way a screen reader has. The model marks the picked rooms in `clean`.
 - Pinch, pan, rotate and tilt stay on in the mode, as at home level, so a small room can be
   brought closer; a tap picks, and nothing else in the model reacts to a tap.
-- Phone: the sheet at rest shows the head, the buttons and the first row, the second cut by
-  the edge (a list); pulled up, all rooms (`dc-vacuum-list-night`). Tablet: the whole list.
+- Phone: the sheet at rest shows the head, the buttons and one whole room row with its
+  hairline (section 2); pulled up, all rooms (`dc-vacuum-list-night`). Tablet: the whole list.
 - "Clean 2 rooms" (primary; "Clean rooms", disabled, while none is picked) asks Home
   Assistant, ends the mode and returns to the robot (R-11.3). "Cancel" ends the mode without
   cleaning; back does the same (R-11.5; the approved spec calls this button "Done", open
@@ -258,7 +272,7 @@ as the record of what was asked.
 The robot's "Pick rooms", "Stop" and "Dock" share one line and each grows from its own width:
 three equal columns of the 364 a phone gives would be 116 each, less than "Pick rooms" needs
 with the button's padding. At rest the "Pick rooms" sheet shows the head, the buttons and one
-whole room row (`PickPanel rest`); the sheet at rest never cuts a row (foundation, section 9).
+whole room row (`PickPanel rest`): the sheet at rest ends on a whole block (section 2).
 
 | Name | Made of | Asked of the shared files |
 |---|---|---|

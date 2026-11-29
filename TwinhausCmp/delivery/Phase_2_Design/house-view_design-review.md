@@ -1,6 +1,6 @@
-Verdict: fix
+Verdict: pass
 
-The first line is the verdict of the newest round: round 3 (owner change), at the end of this file. Round 2, kept below as the record, was `pass`.
+The first line is the verdict of the newest round: round 4 (second round of the owner change), at the end of this file. Round 2 was `pass`, round 3 was `fix`; both are kept below as the record.
 
 Unit: house-view, round 2 (2026-11-29), replaces round 1. All 24 `hv-*` boards rendered again in light and dark (48 renders, scale 1); `check.py` passes. Looked at again: every board a round-1 finding named (room, device, `hv-loading-reveal`, `hv-error-shown-tablet`), 14 renders; the home, loading-plan, error-phone and menu boards have no change in their source and were judged in round 1. `harness/verify.conf` does not exist (only `verify.conf.example`); the render command of the dispatch was used. This file is a record, not an approval: the owner approves by looking at the gallery.
 
@@ -59,3 +59,25 @@ Seen, no finding: a room or zone with one lamp leaves half the row empty (`hv-zo
 Spot-check of rooms (not this unit): finding 1 shows on `rm-room-content` (the edge runs through "Living room", the page's headline) and the head there is a band of three colours across the whole screen top; finding 2 shows on `rm-room-content-tablet` less, because the page is `page`, not `surface`. `rm-room-offline` in the light theme: the stepped-back dot of the last light can hardly be seen on `fill` (device-control round 3, finding 4).
 
 Template check: passes. The change added colour, and all of it is data of this home.
+
+## Round 4 (owner change, second round)
+
+Verdict: pass
+
+Unit: house-view after the designer's fixes of round 3 (record: `02-house-view-spec.md`, 11.14; foundation section 8, `LightBands`). Rendered again in light and dark: the 12 `hv-*` boards the round-3 findings named or that are new (`hv-home-pulled`, `-night`, `hv-home-offline-night`, `hv-home-rest-tablet`, `-night-tablet`, `hv-zone-rest-night`, `-pulled-night`, `-rest-night-tablet`, `hv-room-rest-night`, `-pulled`, `-rest-night-tablet`, `-landscape`) and `cp-light-states`, `cp-device-states`, to `claude-design/preview/out/r4/`, none failed; `check.py` says "design folder: ok"; the unit has 33 boards now. Looked at: 10 of these renders, at least one per finding. The other boards have no finding from round 3 and were not looked at again. This is a record, not an approval.
+
+Round 3 had 7 findings; all 7 are fixed. Nothing blocks.
+
+1. Band edges through words: fixed. The first band is as wide as the words, the others share the rest (`hv-room-rest-night`, `hv-zone-pulled-night`, "Day rooms" and "Living room" on `hv-home-pulled-night` and the tablet). No word stands on two lights on any board seen.
+2. A white band without an end in the light theme: fixed. A `hairline` ends the tinted head (`hv-room-rest-night` and `hv-zone-pulled-night` in the light theme, `cp-light-states`).
+3. Zone tile like an action tile: fixed. The zone's tile ends in the chevron, in `text-tertiary` on grey and `on-light` on light (`hv-home-pulled`, `-night`).
+4. Two type roles for tile names: fixed by one rule. `Place` is a tile and its name is `label`; the reason for `LampTile` beside rows is written (tiles and rows are two forms). The reason holds.
+5. No board for the home panel while not connected: fixed. `hv-home-offline-night` shows the banner, "Last known states", flat disabled actions, grey entries, switches disabled in their last position, no light shown as light; it reads in both themes.
+6. "Evening" ring against the lamps: fixed. The swatch of "Evening" is the warm white and the neutral white the zone's lamps show.
+7. "Playing, volume 30%": fixed, "Playing, 30%".
+
+Seen new, no finding: because the first band follows the words, the band edges of the entries in the home list stand at different x ("Day rooms", "Living room"). It reads as what it is, a name on its light, and a fixed width would bring finding 1 back with a long name. On `hv-home-offline-night` a room's switch keeps its last position in the disabled look, the same rule as the lamp tiles.
+
+For the owner, unchanged from round 3: how loud the tint may be beside the night house (`hv-home-rest-night-tablet`; 11.13); the switch of a room without a lamp (11.12); the order of the pulled-up home sheet across features (11.11). With device-control: the choice between `dc-room-colour-night` and `dc-room-colour-night-b` decides the head of `hv-room-*` and `hv-zone-*` too. The round-2 points (reset button, 11.5) stay open.
+
+Template check: passes.

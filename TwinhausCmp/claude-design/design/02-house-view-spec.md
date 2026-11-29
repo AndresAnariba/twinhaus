@@ -1,6 +1,6 @@
 # 02 house-view: home, room and device level, loading, 3D error
 
-Boards: `hv-*` (32, `house-view.jsx`): home 9, zone 4, room 7, device 3, loading 5, error 3, menu 1.
+Boards: `hv-*` (33, `house-view.jsx`): home 10, zone 4, room 7, device 3, loading 5, error 3, menu 1.
 Requirement ids: R-1 to R-20 of `house-view` (R-2.3 to R-2.6, R-3.4, R-3.5, R-4.3 to R-4.5,
 R-6.2, R-6.3, R-6.5 to R-6.10 are gestures and camera moves with nothing still to draw; they
 are in the Interactions lines).
@@ -8,8 +8,8 @@ New tokens: `on-light`, `on-light-fill` (shared, `00-foundation-spec.md`, sectio
 New components: shared `LampTile`, `TH.light`, `PanelHead light` (same section). Local: `Place`
 (a room or a zone in the home panel), `ZonePanel`, `Highlight` (section 9).
 Status: drawn 2026-11-29; design review round 1 worked in. Spec update 2026-11-29 (home
-panel, R-15 to R-20, R-11.4): sections 2, 2a and 3 redrawn, 8 boards added, no id changed;
-waits for a design review and the owner.
+panel, R-15 to R-20, R-11.4): sections 2, 2a and 3 redrawn, 9 boards added, no id changed;
+design review round 3 worked in, all 7 findings (point 14); waits for the owner.
 
 Sections: 1 Frame at every level, 2 Home level, 2a A zone open in the home panel, 3 Room
 level, 4 Device level, 5 Phone and tablet, both ways, 6 Loading animation (with its motion),
@@ -47,6 +47,7 @@ The frame is the foundation's (`00-foundation-spec.md`, section 9). What this fe
 | `hv-home-pulled` | the sheet pulled up: under the actions the zones, then the rooms; no lamp is on, every entry is grey | R-11.4, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20 |
 | `hv-home-pulled-night` | the same with lamps on: an entry lies on the light of its lamps, a room's switch is on | R-15.1, R-15.2, R-16.1, R-19.2, R-19.3, R-20 |
 | `hv-home-nozones-night` | no zone made: no "Zones" group, the rooms only | R-15.3, R-16.1, R-20.3 |
+| `hv-home-offline-night` | not connected, pulled up: grey entries, disabled switches and actions, the banner | R-15.1, R-16.1, ha-connection R-11 |
 | `hv-home-rest-tablet`, `-night-tablet` | the panel beside the model: actions, zones, rooms, all in view | R-11.3, R-15.1, R-16.1, R-19, R-20 |
 | `hv-home-zoomed` | pinched in: the model runs under the buttons and the sheet, the reset button is there; the weather has left, because text never stands on the model (it is back with the default framing, cross-fade in `dur-state`). The button looks and stands the same at room and device level | R-6.1, R-6.4, R-7.1, R-7.2, R-7.3 |
 | `hv-home-micoff` | assistant off | R-12.4 |
@@ -60,17 +61,22 @@ pulled up, and always on a tablet, the places follow:
   them (R-15.3). No zone made: the title and the grid are not there (`hv-home-nozones-night`).
 - "Rooms" (`SectionTitle`), then every room of the model, A to Z (R-16.1, R-20.3), as `Place`
   tiles one under the other, gap `space-2`; `space-4` under the last one.
-- `Place`: `size-tile` high, `radius-sm`, padding `space-4` left and `space-3` right, the name
-  in `body` on one line. With lamps on it lies on their light (`TH.light`: one band per
-  different light, in the order of the lamps), an inset edge of `border` in `hairline`, the name
-  in `on-light` (R-19.2); with none on it is `fill` with the name in `text`. A zone takes the
-  lights of all its rooms. A room ends in one `Switch` for all its lamps (R-19.3), on while
-  any of them is on (on light: `Switch over="light"`); a zone has none. No icon, no
-  brightness, no second line (R-19.4): the tablet's rows with a summary line are gone.
+- `Place` is a tile: `size-tile` high, `radius-sm`, padding `space-4` left and `space-3`
+  right, the name in `label` on one line, as on every tile (`ActionTile`, `SceneTile`,
+  `LampTile`; a row's title is `body`). With lamps on it lies on their light (`LightBands`:
+  the name stands on the first light, which is as wide as the name plus `space-4`; the other
+  lights share the rest, in the order of the lamps), an inset edge of `border` in `hairline`,
+  the name in `on-light` (R-19.2); with none on it is `fill` with the name in `text`. A zone
+  takes the lights of all its rooms. A room ends in one `Switch` for all its lamps (R-19.3),
+  on while any of them is on (on light: `Switch over="light"`). A zone ends in the `chevron`
+  (`text-tertiary`, `on-light` on light), in the place a room's switch has: it opens, where
+  the action tiles above it act. The chevron is the sign of a row that opens, not a picture
+  of the place: R-19.4's "no icon" is kept (no room or zone icon, no brightness, no second line).
+- Pressed: `fill-pressed` (on light the fill stays, the tile scales to `press-scale`). Not
+  connected (`hv-home-offline-night`): every entry is grey, the switches show the last known
+  state and are disabled, the actions are disabled, the head says "Last known states".
 - Pulled up, the sheet reaches the weather on the ground; the weather leaves in `dur-state`
   when the sheet's edge meets it and is back when the sheet is at rest.
-- Not connected: every entry is grey, the switches are disabled (no last known light is
-  shown as light); not drawn here, the frame is `ly-home-offline-night`.
 
 Interactions:
 - A tap on a room's tile outside its switch opens the room at room level, as a tap on the
@@ -344,3 +350,10 @@ the app takes both from the manifest), `FRAME` (how far the drawing is on a stil
     entries "tinted with the colours" of the lamps, the foundation for one rich element (the
     house) and quiet controls. The tint is drawn at the lamp's full light, flat, as bands;
     by day with every lamp off the panel is as quiet as before.
+14. Design review round 3 (owner change, 2026-11-29), all fixed: 1 words stand on one light
+    (`LightBands`, foundation section 8); 2 a hairline ends the tinted head; 3 a zone's tile
+    ends in the chevron; 4 `Place` is a tile and its name is `label`, `LampTile` stays `label`
+    for the same reason (tiles and rows are two forms; foundation section 8); 5 board
+    `hv-home-offline-night` and the pressed look (section 2); 6 the zone's scene "Evening"
+    sets the lights its lamps show; 7 speaker summaries read "Playing, 30%" as in device-control.
+    The room head's variant with the lights in the top zone only is `dc-room-colour-night-b`.

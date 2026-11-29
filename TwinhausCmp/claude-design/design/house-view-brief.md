@@ -1,0 +1,43 @@
+# house-view: brief
+
+Product decisions taken from the approved spec
+(`delivery/Phase_1_Spec/openspec/specs/house-view/spec.md`). Visual spec:
+`02-house-view-spec.md`.
+
+## What the feature is for
+
+The screen the user starts on: the 3D house with its three levels (home, room, device), the
+gestures on it, and what is shown while the house loads or when it can't be shown.
+
+## Decisions from the spec
+
+- The app opens at home level in the default isometric view, never the last view (R-1).
+- Taps follow the viewer: a tap opens a room; in a room a tap on a device opens it, on
+  another room moves there, on the open room goes home (R-2, R-3, R-14).
+- Back goes one level at a time, also by tapping the ground around the house (R-4, R-5).
+- The same gestures at every level; rotation is always on, with no setting (R-6).
+- Reset camera always leads to home level and the default view (R-7).
+- While the house loads, an animation that is "original and creative" (R-8).
+- When the house can't be shown: one sentence and "Try again"; the rest of the app works (R-9).
+- Phones and tablets turn freely and keep the level and the view (R-10).
+- Phone: the panel is a sheet that can be pulled up. Tablet in landscape: beside the model (R-11).
+- The mic is there at every level once the assistant is on, hidden while it is off (R-12).
+- The menu is reachable at every level (R-13).
+
+## Design decisions added here
+
+- Loading: the plan of the user's own home is drawn in ink where the model will stand, and
+  the model then takes its place. No spinner, no logo, no words.
+- While loading, menu, weather, panel and mic already work; there is no skeleton.
+- The error keeps the plan on the ground and says its sentence in one snackbar with "Try again".
+- Leaving a room or a device is a close button in the panel's head; the menu button stays put.
+- The reset button is hidden at home level while the view is the default one.
+- Tablet in portrait uses the sheet; a phone in landscape uses the panel beside the model.
+
+## Not drawn
+
+- Rotated and tilted views: the boards have one render of the example home. `hv-home-zoomed`
+  stands for "the view differs from the default".
+- The camera's moves between levels and the gestures: motion, described in the spec.
+- The real content of the panels: `device-control`, `quick-actions`, `weather`.
+- What the mic does: `assistant`. The menu's screens: their own features.

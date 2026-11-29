@@ -38,6 +38,8 @@ Full rules: `design/00-foundation-spec.md`.
 | foundations | fd | `design/foundations.jsx` | `design/00-foundation-spec.md` | none | shared |
 | components | cp | `design/components.jsx` | `design/00-foundation-spec.md` | none | shared |
 | layouts | ly | `design/layouts.jsx` | `design/00-foundation-spec.md` | none | shared |
+| ha-connection | hc | `design/ha-connection.jsx` | `design/01-ha-connection-spec.md` | `design/ha-connection-brief.md` | R-1 to R-19 of ha-connection |
+| house-view | hv | `design/house-view.jsx` | `design/02-house-view-spec.md` | `design/house-view-brief.md` | R-1 to R-14 of house-view |
 
 Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is
 `<section>/<board id>`. Approved ids are never renamed.
@@ -66,6 +68,8 @@ The house on a board is the committed render of the invented example home
 
 ## Changelog
 
+- 2026-11-29 house-view: home, room and device level, loading animation (the plan is drawn, the model takes its place), 3D error, tablet menu, 24 boards (`design/02-house-view-spec.md`)
+- 2026-11-29 ha-connection: setup, token, Settings > Connection, change address, switch home, banners, 34 boards (`design/01-ha-connection-spec.md`)
 - 2026-11-29 preview: Babel is downloaded by `preview/fetch_vendor.py` instead of committed (the repository's address check misreads its version strings)
 - 2026-11-29 layouts: variants `ly-home-mixed-night-a` and `-b` for the owner's choice; design review round 1 worked in (`design/00-foundation-spec.md`, 11.6)
 - 2026-11-29 foundations, components, layouts: first version of tokens, shared components and the frame of a screen (`design/00-foundation-spec.md`)

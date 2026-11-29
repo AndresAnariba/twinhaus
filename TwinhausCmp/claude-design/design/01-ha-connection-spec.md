@@ -1,0 +1,191 @@
+# 01 ha-connection: setup, connection entry, banners
+
+Boards: `hc-*` (34, `ha-connection.jsx`): setup 15, token 2, connection 5, change address 4,
+switch home 2, banners 4, certificate changed 1, failed command 1.
+Requirement ids: R-1 to R-19 of `ha-connection` (R-6, R-8, R-9 have nothing to draw).
+New tokens: none.
+New components: none in the shared files. Local compositions that should move there when a
+second feature needs them: `Note`, `Fingerprint`, a choice row (section 8).
+Status: drawn 2026-11-29 on the foundation that passed design review; the foundation and
+these boards wait for the owner.
+
+Sections: 1 Setup, 2 Token, 3 Settings > Connection, 4 Change address, 5 Switch home,
+6 Connection down, 7 Motion, 8 Local compositions and gaps, 9 Raw values, 10 Decisions and
+open points.
+
+## 1 Setup (`hc-setup-*`)
+
+The first screen of the app is the home's model, greyed (`opacity-stale`: Home Assistant is
+not connected), with the setup as the sheet under it. No menu, no mic, no other way on
+(R-1.1, R-1.2). Phone: `Sheet` as tall as its content; the model takes the area above it
+(the app measures the sheet and calls `setPadding`). Tablet: the form stands in the
+`SidePanel`, the model beside it. With the keyboard open the sheet stands on the keyboard
+and the model gets what is left.
+
+Sheet content, top to bottom, gutter `space-6`, gaps `space-4`:
+- `PanelHead`: "Home Assistant", summary "Enter its address. Use one that works at home and
+  away." (R-3.1).
+- `Field` "Address", placeholder `https://home.example.com`.
+- what the check said: the field's error help, or a `Note`.
+- `Button` primary, full width: "Log in with Home Assistant"; `Button` quiet, full width:
+  "Use a token instead", `space-2` under it (R-7.1). Both are disabled while the field is empty.
+
+| Board | State | What is shown | Scenario |
+|---|---|---|---|
+| `hc-setup-empty`, `-night`, `-tablet` | empty | buttons disabled | R-1.1, R-1.2 |
+| `hc-setup-checking` | checking | spinner in the field, primary `loading`, token option disabled | R-2 |
+| `hc-setup-unreachable` | error | field `error`: "Can't reach this address. Check the spelling and your network connection." | R-2.1 |
+| `hc-setup-notha` | error | "This address answers, but it isn't a Home Assistant." | R-2.2 |
+| `hc-setup-certificate` | error | "The certificate of this address isn't valid, so the app won't connect to it." | R-2.4 |
+| `hc-setup-tooold` | error | "This Home Assistant runs version X. The app needs Y or newer." | R-2.6 |
+| `hc-setup-selfsigned`, `-night`, `-night-tablet` | warning | `Note` caution "This certificate is self-signed", the SHA-256 fingerprint in 4 lines of 8 bytes, primary "Trust this certificate", quiet "Don't trust" | R-2.5 |
+| `hc-setup-http` | content | `Note` caution "This connection is not encrypted"; buttons stay enabled | R-4.1 |
+| `hc-setup-cancelled` | error | plain `Note` "Login cancelled", primary reads "Try again", token option stays | R-5.3 |
+| `hc-setup-failed` | error | `Note` danger "Login failed", primary "Try again", token option stays | R-5.4 |
+| `hc-setup-switching` | empty | reached from Switch home: a floating back button, other summary | R-16.4, R-16.5 |
+
+Interactions:
+- Tap "Log in with Home Assistant": the address is checked (`hc-setup-checking`); on success
+  Home Assistant's own login page opens in the system browser (R-2.3, R-5.1). That page is
+  Home Assistant's and is not drawn. After the login the app is connected and opens at home
+  level (R-5.2, R-1.3).
+- Every error leaves the address in the field, editable; no login opens (R-2.1 to R-2.6).
+  Editing the field clears the error.
+- "Trust this certificate" continues to the step the user had chosen, login or token
+  (R-2.7); the trust is remembered for the address (R-2.8). "Don't trust" removes the note
+  and leaves the address editable (R-2.9).
+- An address that starts with `http://` shows the caution note as soon as it is typed and
+  until the setup ends; an `https://` address never shows it (R-4.1, R-4.2).
+- `hc-setup-switching`: the back button returns to Settings > Connection and nothing changes (R-16.5).
+
+## 2 Token (`hc-token-*`)
+
+"Use a token instead" checks the address like the login does, then changes the sheet's
+content: head "Use a token" with the address as summary, `Field` "Long-lived access token"
+with help on where to make one, primary "Connect", quiet "Log in with Home Assistant
+instead". A floating back button returns to the address.
+
+| Board | State | Scenario |
+|---|---|---|
+| `hc-token-empty` | field in focus, "Connect" disabled until something is pasted | R-7.1, R-7.2 |
+| `hc-token-rejected` | field `error`, help "Home Assistant didn't accept this token", the field stays filled | R-7.3 |
+
+The token is shown masked except its last four characters. "Connect" shows `loading` while
+Home Assistant is asked (not drawn: the same look as `hc-setup-checking`).
+
+## 3 Settings > Connection (`hc-connection-*`)
+
+A page: `AppBar` "Connection", content directly on `page`; on a tablet one column of
+`content-max`.
+- Status block, gutter `space-6`: the status as `title` ("Connected", "Not connected"), under
+  it the address as `body` in `text-secondary`; it wraps, it is never cut.
+- With an `http://` address: the same caution `Note` as in the setup, `space-3` under the address (R-4.3).
+- Rows: "Home Assistant" with the version, "User" with the name (R-14.1). Not connected: these
+  rows are not shown (R-14.2).
+- Not an administrator: a `caption` line under the rows says why renaming is off (R-10.2);
+  an administrator sees nothing extra (R-10.3).
+- `space-6` lower, two rows with a chevron: "Change address", "Switch home". There is no log
+  out (R-17.1).
+
+| Board | Scenario |
+|---|---|
+| `hc-connection-connected`, `-tablet` | R-14.1, R-17.1, R-10.3 |
+| `hc-connection-http` | R-4.3 |
+| `hc-connection-limited` | R-10.1, R-10.2 |
+| `hc-connection-offline` | R-14.2; the banner stands in the `AppBar`, at the end of the row of the back button (R-18.2) |
+
+## 4 Change address (`hc-address-*`)
+
+A page "Change address": the `Field` with the current address, primary "Change address".
+The check and its messages are the ones of the setup (section 1), including the
+self-signed and http notes; they are not drawn again.
+
+| Board | State | Scenario |
+|---|---|---|
+| `hc-address-edit` | field in focus | R-15.1 |
+| `hc-address-checking` | spinner, primary `loading`; the same Home Assistant: back to Connection, still logged in | R-15.2, R-15.3 |
+| `hc-address-unreachable` | field `error`, address stays editable | R-15.2 |
+| `hc-address-different` | `Note` caution "This is a different Home Assistant"; primary becomes "Log in with Home Assistant" | R-15.4 |
+
+## 5 Switch home (`hc-switch-*`)
+
+A page, not a dialog: the question needs two answers and a way back. Text: "The app logs out
+of this Home Assistant. What should happen to its links, scenes and automations?" Two
+choice rows, "Keep them" and "Delete them", each with one line on what follows; the chosen
+one carries the check. Nothing is chosen at first and the button is disabled (R-16.1).
+- Keep chosen: primary "Switch home". Delete chosen: `danger` "Delete and switch home" (R-16.3).
+- The button opens the setup for the other home (`hc-setup-switching`). The first home stays
+  connected until the other one is; back at any point changes nothing (R-16.4, R-16.5).
+
+## 6 Connection down (`hc-banner-*`, `hc-certificate-changed`, `hc-command-failed`)
+
+The frame is the foundation's (`00-foundation-spec.md`, section 9): model at `opacity-stale`,
+the panel says "Last known states", controls and the mic disabled, the banner on its own
+line under the floating buttons. The home level behind it is sample content.
+
+| Board | Banner | Scenario |
+|---|---|---|
+| `hc-banner-reconnecting` | quiet "Reconnecting..." with the spinner, from the first second | R-11.1, R-11.3, R-12.1, R-12.2 |
+| `hc-banner-offline-night` | quiet "Not connected" after about 30 s; the app still retries | R-11.2 |
+| `hc-banner-retry` | ink "Not connected. Tap to retry" after 5 minutes; a tap starts again with "Reconnecting..." | R-18.1, R-18.2 |
+| `hc-banner-login-night` | ink "Please log in again"; a tap opens Home Assistant's login page | R-19.1, R-19.2 |
+
+On a page that is not the house the banner stands in the `AppBar` (`hc-connection-offline`).
+On a tablet it stands in the same place as on a phone, so no tablet board.
+
+`hc-certificate-changed` (R-2.10): `Dialog` over `Scrim`, "The certificate has changed", the
+new fingerprint, "Don't trust" and "Trust it". The app does not connect while it is open.
+
+`hc-command-failed` (R-13.1, R-13.2): the model is already back in the state before the
+command; a `Snackbar` names what failed ("Couldn't switch on Floor lamp"). It stands above
+the sheet, `space-4` from the left edge, and ends `space-2` before the mic.
+
+## 7 Motion
+
+- Connected (the one moment of the setup): the sheet leaves downwards in `dur-panel`, the
+  model goes from `opacity-stale` to full in `dur-camera`, then the home level's panel comes
+  up in `dur-panel`.
+- Error help, notes and the banner come and go with a cross-fade in `dur-state`; the sheet
+  changes height in `dur-panel` and the model follows it.
+- Address to token and back: the sheet's content cross-fades in `dur-state`.
+- Connection lost and back: model opacity and disabled controls change in `dur-state`.
+- Spinner: one turn a second, linear. Reduced motion: no slide, cross-fades only.
+
+## 8 Local compositions and gaps
+
+Made in `ha-connection.jsx` from shared parts; nothing was copied.
+
+| Name | Made of | Move to the shared file when |
+|---|---|---|
+| `Note` (caution, danger, plain) | `Icon` alert `icon-sm`, `Text` label and caption | a second feature needs a notice inside a form or a page |
+| `Fingerprint` | `Text` caption and body | never; it belongs to this feature |
+| choice row | `Row` with `trailing="check"` | scenes or settings need one; a mark for "not chosen" is then worth drawing |
+
+Gaps in the shared components, worked around here:
+- `Sheet` and `House` are placed absolutely, so a sheet as tall as its content needs the
+  board to measure it (`SetupPhone`). A `Sheet` that reports its height would remove that.
+- `Field` has no caution help; the caution text is a `Note` under the field.
+- `Dialog` has two actions. Switch home was drawn as a page for that reason and because it
+  reads better.
+
+## 9 Raw values
+
+None. The sheet's measured height in `SetupPhone` is computed at render time and is not a
+design value.
+
+## 10 Decisions and open points
+
+1. The setup shows the model. The model is part of the app, so it is there before Home
+   Assistant is; greyed says "not connected" with the token that already means it.
+2. One step, two actions: the address field and both ways to log in share a sheet, so the
+   token option is visible before and after a cancelled login (R-5.3, R-7.1).
+3. Open: `HA.minVersion` on `hc-setup-tooold` is a sample; the plan sets the real one (OQ-12).
+4. Open (spec gap): what the app shows after "Don't trust" on `hc-certificate-changed`.
+   Drawn assumption: it stays not connected with "Not connected. Tap to retry", and a tap
+   asks again.
+5. Open (spec gap): on `hc-address-different` only the browser login is offered; whether
+   "Use a token instead" belongs there too is not in the spec.
+6. Open: "Delete them" says "removed from the app for good". Whether automations are also
+   removed from Home Assistant is decided by the automations feature; the line follows it.
+7. The mixed combinations (light theme at night, dark theme by day) follow the foundation's
+   open choice (`00-foundation-spec.md`, 11.6).

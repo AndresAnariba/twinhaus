@@ -2,7 +2,7 @@
 
 Product decisions taken from the approved spec
 (`delivery/Phase_1_Spec/openspec/specs/quick-actions/spec.md`). Visual spec:
-`09-quick-actions-spec.md`.
+`10-quick-actions-spec.md`.
 
 ## What the feature is for
 
@@ -32,12 +32,17 @@ room, down with one tap, and back to how they were with the next.
 ## Design decisions added here
 
 - Phone, home level: the four actions are what the sheet shows at rest.
-- Room panel: the actions stand between the head and the devices.
-- One tile, two looks: card for "can act", ink with the undo arrow for "has acted".
-- The words on a tile never change and are never shortened; long ones take a second line.
+- Room panel: the actions stand between the head and the devices; at rest the phone sheet
+  shows one row of tiles and one device, the rest on pull.
+- One tile, two looks: flat for "can act"; pressed in, with an edge and the undo arrow, for
+  "has acted". Never ink: ink beside it is a switch that is on.
+- The words on a tile never change; the default ones fit one line, the long radiator
+  wordings take two balanced lines.
+- "Pause speakers" at home level too (the spec's example "Pause all speakers" wraps in the
+  tablet's panel); "robot" is the one noun in tile, line and message.
 - No colour on a tile; the model, the line under the name and the rows show the result.
 - The failure message has no button: the switched tile is the way back.
-- "Vacuum to dock" as the fourth wording.
+- "Robot to dock" as the fourth wording.
 
 ## Not drawn
 

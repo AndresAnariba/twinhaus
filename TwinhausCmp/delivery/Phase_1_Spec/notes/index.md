@@ -19,3 +19,5 @@
 | scenes.md | scenes | owner delegated; handed over from _app.md and the wiki | 2026-11-29 |
 | automations.md | automations | owner delegated; handed over from _app.md and the wiki | 2026-11-29 |
 | assistant.md | assistant | owner delegated; handed over from _app.md and the wiki | 2026-11-29 |
+| home-panel-update.md | house-view, rooms, zones, scenes, device-control | zones and scenes in home panel, room/zone scenes, lamp colours shown like the lamp app | 2026-11-29 |
+| shared-storage-update.md | device-linking, zones, scenes, ha-connection, settings | shared data kept in Home Assistant (labels, scenes) instead of per phone | 2026-11-29 |

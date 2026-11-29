@@ -12,3 +12,5 @@ updated: 2026-11-29
 - From the other feature notes in this folder where they touch vacuum (ha-connection, house-view, settings, device-linking).
 
 ## Answers
+- Decided by the orchestrator (owner delegated, 2026-11-29): the spec-writer's proposed answers to every open question of vacuum_Draft.md are accepted as written there.
+- Decided by the orchestrator (owner delegated, 2026-11-29): the spec-writer's three additions are accepted: no switcher with only one vacuum (R-15.3); an edited schedule is published to Home Assistant again (R-20.2); a deleted schedule is removed from Home Assistant too (R-20.4).

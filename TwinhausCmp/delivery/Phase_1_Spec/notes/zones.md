@@ -12,3 +12,4 @@ updated: 2026-11-29
 - From the other feature notes in this folder where they touch zones (ha-connection, house-view, settings, device-linking).
 
 ## Answers
+- Decided by the orchestrator (owner delegated, 2026-11-29): the spec-writer's proposed answers to every open question of zones_Draft.md are accepted as written there.

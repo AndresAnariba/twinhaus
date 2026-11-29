@@ -1,0 +1,278 @@
+# house-view Specification
+
+## Purpose
+The 3D house is "where the user starts, where the 3d model with control panels are": the
+home, room and device levels, the gestures and camera on the model, and what the user sees
+while the house loads or when it cannot be shown.
+
+## Requirements
+
+### Requirement: R-1 Start at home level in the default view
+When a Home Assistant is connected, the app SHALL open at home level with the camera in the default view ("Default. The Tree.js already has this"), on the isometric angle, not the last view.
+
+#### Scenario: R-1.1 App opens at home level
+- **WHEN** the app starts and a Home Assistant is connected
+- **THEN** the 3D house is shown at home level
+
+#### Scenario: R-1.2 Default view at start
+- **WHEN** the app starts after the user had rotated, tilted or zoomed the house in an earlier session
+- **THEN** the camera shows the default isometric view, not the last view
+
+### Requirement: R-2 Open and leave a room by tapping
+The app SHALL follow the viewer's tap rules for rooms. At home level a tap selects the room under the finger and opens it; devices are not tappable there. At room level a tap on another room moves there, and a tap on the open room returns to the home view, zoomed all the way back out. A double tap inside an open room, not zoomed in, SHALL go "Back to home". Opening a room moves the camera the way the existing viewer already does ("The Tree.js already does this").
+
+#### Scenario: R-2.1 Tap a room at home level
+- **WHEN** the user taps a room in the 3D house at home level
+- **THEN** that room opens at room level
+
+#### Scenario: R-2.2 Camera moves to the room (manual)
+- **WHEN** a room opens
+- **THEN** the camera moves to the room as the existing viewer does
+
+#### Scenario: R-2.3 Tap on a device at home level opens its room
+- **WHEN** the user taps a device in the 3D house at home level
+- **THEN** the room under the finger opens at room level and no device opens
+
+#### Scenario: R-2.4 Tap another room at room level
+- **WHEN** a room is open and the user taps another room in the 3D house
+- **THEN** that other room opens at room level
+
+#### Scenario: R-2.5 Tap the open room
+- **WHEN** a room is open and the user taps the open room outside its devices
+- **THEN** the app returns to home level, zoomed all the way back out
+
+#### Scenario: R-2.6 Double tap inside the open room
+- **WHEN** a room is open, the camera is not zoomed in, and the user double taps inside the room
+- **THEN** the app returns to home level
+
+### Requirement: R-3 Open a device
+The app SHALL open a device at device level when the user taps a device of the open room in the 3D house or taps it in the room's panel. A tap up to 34 px beside a device still means the device. The camera SHALL come "Close-up, limited": closer to the device, limited so it does not look coarse; the closest view is set by the viewer work and checked on the phone.
+
+#### Scenario: R-3.1 Tap a device in the model
+- **WHEN** the user taps a device of the open room in the 3D house at room level
+- **THEN** that device opens at device level
+
+#### Scenario: R-3.2 Tap a device in the room panel
+- **WHEN** the user taps a device in the room's panel
+- **THEN** that device opens at device level
+
+#### Scenario: R-3.3 Camera comes close to the device
+- **WHEN** a device opens at device level
+- **THEN** the camera zooms closer to that device
+
+#### Scenario: R-3.4 Close-up is limited (manual)
+- **WHEN** the camera is at its closest point at device level on the phone
+- **THEN** the model still looks good and not coarse
+
+#### Scenario: R-3.5 Tap beside a device
+- **WHEN** at room level the user taps up to 34 px beside a device of the open room
+- **THEN** that device opens at device level
+
+### Requirement: R-4 Back one level at a time
+The app SHALL go back one level at a time: device to room, room to home. Back zooms out. At home level the back button or gesture SHALL "Close menu first": if the menu or a sheet is open it closes; otherwise the app is left.
+
+#### Scenario: R-4.1 Back from device level
+- **WHEN** the user goes back at device level
+- **THEN** the app shows the device's room at room level
+
+#### Scenario: R-4.2 Back from room level
+- **WHEN** the user goes back at room level
+- **THEN** the app shows the house at home level
+
+#### Scenario: R-4.3 Back zooms out (manual)
+- **WHEN** the app goes back one level
+- **THEN** the camera zooms out to the previous level
+
+#### Scenario: R-4.4 Back at home level with the menu or a sheet open
+- **WHEN** the menu or a sheet is open at home level and the user presses back
+- **THEN** the menu or sheet closes and the app stays open at home level
+
+#### Scenario: R-4.5 Back at home level with nothing open
+- **WHEN** nothing is open over the house at home level and the user presses back
+- **THEN** the app is left
+
+### Requirement: R-5 Tap the empty space to go back
+Tapping the empty space around the house SHALL go "Back one level": from device to room, from room to home. Home has no level above it.
+
+#### Scenario: R-5.1 Empty space at device level
+- **WHEN** the user taps the empty space around the house at device level
+- **THEN** the app shows the device's room at room level
+
+#### Scenario: R-5.2 Empty space at room level
+- **WHEN** the user taps the empty space around the house at room level
+- **THEN** the app shows the house at home level
+
+#### Scenario: R-5.3 Empty space at home level
+- **WHEN** the user taps the empty space around the house at home level
+- **THEN** the app stays at home level
+
+### Requirement: R-6 Gestures on the 3D house
+The 3D house SHALL support the viewer's gestures at "Every level" (home, room, device), within the viewer's limits: one finger rotates, two fingers tilt, pinch zooms and moves the zoomed view, a double tap while zoomed in returns to the framing. Drag to rotate is "Always on", with no setting. The exact rules are in the scenarios.
+
+#### Scenario: R-6.1 Pinch to zoom
+- **WHEN** the user pinches on the 3D house
+- **THEN** the camera zooms towards the point between the fingers
+
+#### Scenario: R-6.2 Drag to rotate
+- **WHEN** the user drags one finger sideways across the 3D house
+- **THEN** the house rotates and keeps its size
+
+#### Scenario: R-6.3 Two fingers tilt
+- **WHEN** the user drags two fingers up or down on the 3D house
+- **THEN** the camera tilts and the angle stays where the fingers stop
+
+#### Scenario: R-6.4 Zoomed view follows the fingers
+- **WHEN** the user moves the fingers during a pinch while zoomed in
+- **THEN** the zoomed view moves with them
+
+#### Scenario: R-6.5 Zoom-out limit
+- **WHEN** the user pinches out past the framing of the house or the open room
+- **THEN** the camera stops at that framing
+
+#### Scenario: R-6.6 Zoom-in limit
+- **WHEN** the user pinches in until about 3 m fill the shorter side of the screen
+- **THEN** the camera zooms no further in
+
+#### Scenario: R-6.7 Double tap while zoomed in
+- **WHEN** the camera is zoomed in and the user double taps the 3D house
+- **THEN** the camera returns to the framing and the level does not change
+
+#### Scenario: R-6.8 Single tap while zoomed in
+- **WHEN** the camera is zoomed in and the user taps once
+- **THEN** the tap acts after 0.3 s
+
+#### Scenario: R-6.9 Gestures at room and device level
+- **WHEN** the app is at room or device level and the user pinches, drags or tilts
+- **THEN** the camera responds as at home level
+
+#### Scenario: R-6.10 Rotation always on
+- **WHEN** the user looks for a way to switch drag to rotate off
+- **THEN** there is no such setting and drag to rotate always works
+
+### Requirement: R-7 Reset camera
+The app SHALL offer a reset-camera button. It SHALL go "Back to home": it returns to home level and its default view and undoes zoom, rotation and tilt.
+
+#### Scenario: R-7.1 Reset at home level
+- **WHEN** the user has zoomed, rotated or tilted the house at home level and taps the reset-camera button
+- **THEN** the camera returns to the default isometric view
+
+#### Scenario: R-7.2 Reset at room level
+- **WHEN** the user taps the reset-camera button at room level
+- **THEN** the app returns to home level in its default view
+
+#### Scenario: R-7.3 Reset at device level
+- **WHEN** the user taps the reset-camera button at device level
+- **THEN** the app returns to home level in its default view
+
+### Requirement: R-8 Loading animation
+While the 3D house loads, the app SHALL display an animation that is "original and creative". What the rest of the screen shows meanwhile is for the designer to decide ("Maybe a skeleton? Or i don't know, let designer decide").
+
+#### Scenario: R-8.1 Animation while loading
+- **WHEN** the app starts and the 3D house is still loading
+- **THEN** the loading animation is displayed
+
+#### Scenario: R-8.2 House replaces the animation
+- **WHEN** the 3D house has finished loading
+- **THEN** the animation ends and the 3D house is shown
+
+#### Scenario: R-8.3 Animation on retry
+- **WHEN** the user taps "try again" on the error screen and the 3D house loads again
+- **THEN** the loading animation is displayed
+
+### Requirement: R-9 3D house cannot be shown
+When the 3D house can't be shown on a phone (graphics problem), the app SHALL show an error screen that is "Short + usable": one plain sentence ("The 3D house couldn't be shown on this device") and "try again". The menu and panels still work.
+
+#### Scenario: R-9.1 Error screen
+- **WHEN** the 3D house can't be shown because of a graphics problem
+- **THEN** the sentence "The 3D house couldn't be shown on this device" and "try again" are shown
+
+#### Scenario: R-9.2 Try again
+- **WHEN** the user taps "try again" on the error screen
+- **THEN** the app tries to show the 3D house again
+
+#### Scenario: R-9.3 Menu and panels still work
+- **WHEN** the error screen is shown
+- **THEN** the menu and the panels can still be used
+
+#### Scenario: R-9.4 Failing again
+- **WHEN** the 3D house still can't be shown after "try again"
+- **THEN** the same error screen is shown again
+
+### Requirement: R-10 Orientation
+Phones and tablets SHALL rotate freely ("Both ways"). On rotation the app SHALL "Keep both": the same room or device, the same view, re-framed for the new shape.
+
+#### Scenario: R-10.1 Phone rotates
+- **WHEN** the user turns a phone between portrait and landscape
+- **THEN** the app follows the new orientation
+
+#### Scenario: R-10.2 Tablet rotates
+- **WHEN** the user turns a tablet between portrait and landscape
+- **THEN** the app follows the new orientation
+
+#### Scenario: R-10.3 Level and view are kept
+- **WHEN** a room or device is open and the screen rotates
+- **THEN** the same room or device stays open with the same view, re-framed for the new shape
+
+### Requirement: R-11 Panel placement
+On a phone the room panel SHALL be a bottom sheet that can be pulled up. On a tablet the panel SHALL be beside the model at all levels; for a tablet in portrait the designer decides, using the adaptive layout rules.
+
+#### Scenario: R-11.1 Phone room panel is a bottom sheet
+- **WHEN** a room is open on a phone
+- **THEN** the room panel is shown as a bottom sheet
+
+#### Scenario: R-11.2 Phone bottom sheet pulled up
+- **WHEN** the user pulls the bottom sheet up on a phone
+- **THEN** the sheet grows to show more of the panel
+
+#### Scenario: R-11.3 Tablet panel beside the model
+- **WHEN** the app shows any level (home, room or device) on a tablet in landscape
+- **THEN** the panel is shown beside the model
+
+### Requirement: R-12 Microphone button at every level
+Once the assistant is switched on, the microphone button SHALL be shown "At any level" (home, room and device). While the assistant is off it is "Hidden".
+
+#### Scenario: R-12.1 Home level
+- **WHEN** the assistant is switched on and the app is at home level
+- **THEN** the microphone button is shown
+
+#### Scenario: R-12.2 Room level
+- **WHEN** the assistant is switched on and the app is at room level
+- **THEN** the microphone button is shown
+
+#### Scenario: R-12.3 Device level
+- **WHEN** the assistant is switched on and the app is at device level
+- **THEN** the microphone button is shown
+
+#### Scenario: R-12.4 Hidden while the assistant is off
+- **WHEN** the assistant is switched off
+- **THEN** the microphone button is not shown at any level
+
+### Requirement: R-13 Menu at every level
+The menu SHALL be reachable at every level.
+
+#### Scenario: R-13.1 Home level
+- **WHEN** the app is at home level
+- **THEN** the menu can be opened
+
+#### Scenario: R-13.2 Room level
+- **WHEN** the app is at room level
+- **THEN** the menu can be opened
+
+#### Scenario: R-13.3 Device level
+- **WHEN** the app is at device level
+- **THEN** the menu can be opened
+
+### Requirement: R-14 Taps at device level
+At device level a tap in the 3D house SHALL work "Like room level": another device of the open room opens that device; another room moves there; the open room goes home.
+
+#### Scenario: R-14.1 Tap another device of the open room
+- **WHEN** a device is open at device level and the user taps another device of the open room in the 3D house
+- **THEN** that other device opens at device level
+
+#### Scenario: R-14.2 Tap another room
+- **WHEN** a device is open at device level and the user taps another room in the 3D house
+- **THEN** that other room opens at room level
+
+#### Scenario: R-14.3 Tap the open room
+- **WHEN** a device is open at device level and the user taps its room outside its devices
+- **THEN** the app returns to home level

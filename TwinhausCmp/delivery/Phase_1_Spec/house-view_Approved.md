@@ -61,4 +61,4 @@ Requirements: 14   Scenarios: 57   openspec validate: PASS
 - OQ-16 [resolved]: The loading animation shows again on retry (R-8.3).
 - OQ-17 [resolved]: Microphone button hidden while the assistant is off (R-12.4).
 - OQ-18 [resolved]: Tablet in portrait: designer decides with the adaptive layout rules (R-11).
-- OQ-19 [resolved]: Taps at device level work like room level: another device of the open room opens it, another room moves there, the open room goes home (R-14).
+- OQ-19 [resolved]: Taps at device level work like room level: another device of the open room opens it, another room moves there, the open room goes home (R-14). "Another device" means another device of the open room, as at room level (decided by the orchestrator, owner delegated, 2026-11-29; R-14.1).

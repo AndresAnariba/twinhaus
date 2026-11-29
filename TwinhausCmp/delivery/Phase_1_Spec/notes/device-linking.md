@@ -42,3 +42,4 @@ updated: 2026-11-29
   - OQ-20: tapping a placed marker opens the device like a device in the model.
   - OQ-6: what counts as a good name match is set in the plan; when there is no candidate of that kind: "Nothing of this kind in Home Assistant", and the device is skipped.
   - OQ-25: skipping the setup opens home level; tapping a not-linked model device offers "Link this device".
+- Decided by the orchestrator (owner delegated, 2026-11-29): a room linked to no area cannot be renamed and shows the model's name; the name of a multi-bulb group is stored in the app and renaming it also needs an administrator; "Restart" keeps links confirmed earlier and only offers them again.

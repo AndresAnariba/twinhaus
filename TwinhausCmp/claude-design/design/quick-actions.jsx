@@ -1,0 +1,214 @@
+/*
+ * twinhaus feature boards: quick-actions. Section "quick-actions", prefix qa.
+ * Spec: 09-quick-actions-spec.md. Brief: quick-actions-brief.md.
+ * Uses the shared components of window.TH: the frame of a house screen (HouseScreen), the head of a
+ * panel (PanelHead), the one-tap tile (ActionTile), the device rows (DeviceList), Row, SectionTitle,
+ * Snackbar. Local compositions (spec section 8): Actions, HomePanel, RoomPanel.
+ * These boards replace the sample actions on hv-home-* and add the actions to the room panel of dc-room-*.
+ *
+ * Boards (requirement ids)
+ *   qa-home-rest                  home level: the four whole-house actions (R-1.1, R-3.1, R-8.1, R-23.1)
+ *   qa-home-rest-night            the same over the night house
+ *   qa-home-switched              "All lights off" is switched (R-9.1, R-12.1, R-19.1, R-21.2)
+ *   qa-home-switched-night        radiators and speakers switched, the lamps untouched (R-1.2, R-9.1, R-9.2)
+ *   qa-home-lowest                no radiator has an off mode: the label takes two lines (R-8.2, R-23.2)
+ *   qa-home-mixed-night           some radiators have an off mode; a home without a robot vacuum (R-18, R-23.3)
+ *   qa-home-failed-night          some commands failed: still switched, one message with the count (R-13.2, R-24.1, R-24.2)
+ *   qa-home-offline-night         not connected: the actions are disabled (R-14.1)
+ *   qa-home-rest-tablet           the panel beside the model (R-15.1)
+ *   qa-home-switched-night-tablet the same with two actions switched (R-15.1, R-9.1)
+ *   qa-room-rest                  room panel at rest: the room's actions (R-2.1, R-17.3, R-23.4)
+ *   qa-room-rest-night            the same over the night house
+ *   qa-room-switched              "Lights off" is switched (R-9.1, R-19.1)
+ *   qa-room-pulled-night          the sheet pulled up: actions, then the devices; speakers paused (R-2.2, R-6.1, R-9.1, R-12.1)
+ *   qa-room-hall-night            a room with the robot vacuum and without radiator or speaker (R-17.1, R-17.2, R-18.1)
+ *   qa-room-lowest                a room whose radiator has no off mode (R-5.2, R-8.2, R-18.1, R-23.2)
+ *   qa-room-failed-night          one speaker could not be paused (R-13.1, R-13.2, R-24.1, R-24.2)
+ *   qa-room-offline-night         not connected (R-14.1)
+ *   qa-room-rest-tablet           the room panel beside the model (R-2.1)
+ *   qa-room-switched-night-tablet the same with "Pause speakers" switched (R-2.2, R-9.1)
+ */
+(function () {
+  const v = TH.v;
+  const { IconButton, Row, SectionTitle, ActionTile, Snackbar, PanelHead, HouseScreen, DeviceList } = TH;
+
+  /* ---- The words (R-8, R-23). scope: house | room. A room action drops "All". ------------------ */
+  const WORDS = {
+    house: {
+      lights: 'All lights off', off: 'All radiators off', lowest: 'All radiators to lowest', mixed: 'Turn radiators down',
+      speakers: 'Pause all speakers', vacuum: 'Vacuum to dock'
+    },
+    room: {
+      lights: 'Lights off', off: 'Radiators off', lowest: 'Radiators to lowest', mixed: 'Turn radiators down',
+      speakers: 'Pause speakers', vacuum: 'Vacuum to dock'
+    }
+  };
+  /* The icon is the device; off, lowest and mixed are the three wordings of the radiators action. */
+  const ICON = { lights: 'lamp', off: 'radiator', lowest: 'radiator', mixed: 'radiator', speakers: 'speaker', vacuum: 'vacuum' };
+  const COPY = {
+    stale: 'Last known states', rooms: 'Rooms', unplaced: 'Not in the model yet',
+    failedRadiators: 'Couldn\'t turn down 2 radiators', failedSpeaker: 'Couldn\'t pause 1 speaker'
+  };
+
+  /* ---- Sample data (fixtures use the same values; the example home, all invented) ---------- */
+  const LIGHT = { warm: '#FFD9A8', neutral: '#FFF4E8', amber: '#FF9A6B' };
+  const TRACK = 'Paper Lanterns, The Low Tide';
+  const OFF = { summary: 'Off', dot: { off: true }, control: 'switch-off' };
+  const PAUSED = { soundbar: { summary: 'Paused, 30%', dot: { off: true }, control: 'play' }, kitchen: { summary: 'Paused, 20%', dot: { off: true }, control: 'play' } };
+  /* The home in the states the boards show. actions: the kinds the home has devices for, in their order.
+     quiet: at night after "All radiators off" and "Pause all speakers". */
+  const HOME = {
+    title: 'Home',
+    actions: ['lights', 'off', 'speakers', 'vacuum'],
+    day: 'Lights off, heating in 4 rooms', night: '3 lights on, heating in 4 rooms, 3 speakers playing',
+    quiet: '3 lights on, heating off, speakers paused', partly: '3 lights on, heating in 2 rooms, 3 speakers playing'
+  };
+  /* The rooms under the actions on a tablet (the list is house-view's; the lines follow the actions). */
+  const ROOM_LIST = [
+    { name: 'Living room', day: 'Lights off, 21.0°', night: '2 lights on, 19.5°, 2 speakers playing', quiet: '2 lights on, 19.5°' },
+    { name: 'Bedroom', day: 'Lights off, 19.0°', night: '1 light on, 18.0°', quiet: '1 light on, 18.0°' },
+    { name: 'Bathroom', day: 'Lights off, 22.0°', night: 'Lights off, 21.0°', quiet: 'Lights off, 21.0°' },
+    { name: 'Office', day: 'Lights off, 20.0°', night: 'Lights off, 19.0°, speaker playing', quiet: 'Lights off, 19.0°' },
+    { name: 'Hall', day: 'Lights off', night: 'Lights off', quiet: 'Lights off' }
+  ];
+  /* A room: actions (only the kinds it has devices for, R-18; the vacuum only where it is placed or cleaning,
+     R-17), its line and its devices per state. paused: at night after "Pause speakers"; partly: one speaker
+     could not be paused. rest: the device rows the phone sheet holds whole at rest under the actions. */
+  const ROOMS = {
+    living: {
+      name: 'Living room', actions: ['lights', 'off', 'speakers'], rest: 0,
+      day: 'Lights off, 21.0°', night: '4 lights on, 19.5°, 2 speakers playing', paused: '4 lights on, 19.5°', partly: '4 lights on, 19.5°, 1 speaker playing',
+      devices: [
+        { kind: 'lamp', name: 'Floor lamp', day: OFF, night: { summary: 'On, 60%, warm white', dot: { color: LIGHT.warm }, control: 'switch-on' } },
+        { kind: 'lamp', name: 'Dining pendant', day: OFF, night: { summary: 'On, 80%, neutral white', dot: { color: LIGHT.neutral }, control: 'switch-on' } },
+        { kind: 'lamp', name: 'Kitchen spots', day: OFF, night: { summary: 'On, 70%', dot: { color: LIGHT.neutral }, control: 'switch-on' } },
+        { kind: 'lamp', name: 'Uplight', day: OFF, night: { summary: 'On, 40%, amber', dot: { color: LIGHT.amber }, control: 'switch-on' } },
+        {
+          kind: 'radiator', name: 'Radiator',
+          day: { summary: 'Idle, now 21.0°', dot: { off: true }, target: '21.0°' },
+          night: { summary: 'Heating, now 19.5°', dot: { tone: 'heat' }, target: '21.0°' }
+        },
+        {
+          kind: 'speaker', name: 'Soundbar', day: PAUSED.soundbar, paused: PAUSED.soundbar, partly: PAUSED.soundbar,
+          night: { summary: 'Playing, 30%, with Kitchen speaker', detail: TRACK, dot: { tone: 'sound' }, control: 'pause' }
+        },
+        {
+          kind: 'speaker', name: 'Kitchen speaker', day: PAUSED.kitchen, paused: PAUSED.kitchen,
+          night: { summary: 'Playing, 20%, with Soundbar', detail: TRACK, dot: { tone: 'sound' }, control: 'pause' }
+        }
+      ]
+    },
+    hall: {
+      name: 'Hall', actions: ['lights', 'vacuum'], rest: 1,
+      day: 'Lights off', night: '1 light on, robot cleaning',
+      devices: [
+        { kind: 'lamp', name: 'Ceiling light', day: OFF, night: { summary: 'On, 50%, neutral white', dot: { color: LIGHT.neutral }, control: 'switch-on' } },
+        { kind: 'vacuum', name: 'Robot vacuum', day: { summary: 'Docked, 100% battery', dot: { off: true } }, night: { summary: 'Cleaning, 62% battery', dot: { tone: 'clean' } } }
+      ]
+    },
+    bedroom: {
+      name: 'Bedroom', actions: ['lights', 'lowest'], rest: 1,
+      day: 'Lights off, 19.0°', night: '1 light on, 18.0°',
+      devices: [
+        { kind: 'lamp', name: 'Bedside lamp', day: OFF, night: { summary: 'On, 30%, warm white', dot: { color: LIGHT.warm }, control: 'switch-on' } },
+        {
+          kind: 'radiator', name: 'Window radiator',
+          day: { summary: 'Idle, now 19.0°', dot: { off: true }, target: '19.0°' },
+          night: { summary: 'Heating, now 18.0°', dot: { tone: 'heat' }, target: '19.0°' }
+        }
+      ]
+    }
+  };
+
+  /* The camera of a board: which point of the example home's render stands in the middle of the free
+     area and how much closer than the home framing. Stand-ins for the viewer's cameras (spec section 9). */
+  const VIEW = {
+    living: { x: 0.33, y: 0.68, zoom: 1.9 }, hall: { x: 0.606, y: 0.608, zoom: 2.2 }, bedroom: { x: 0.52, y: 0.36, zoom: 2.2 }
+  };
+
+  /* ---- The actions: a grid of two columns of the shared ActionTile ---------------------------------- */
+  /* kinds: keys of WORDS[scope], in the fixed order lights, radiators, speakers, vacuum. switched: the kinds
+     that have acted. stale: not connected. A label that is wider than its tile takes a second line. */
+  function Actions({ scope, kinds, switched = [], stale }) {
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
+        {kinds.map((kind) => (
+          <ActionTile
+            key={kind} icon={ICON[kind]} label={<span style={{ whiteSpace: 'normal' }}>{WORDS[scope][kind]}</span>}
+            state={stale ? 'disabled' : switched.indexOf(kind) < 0 ? 'default' : 'active'}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  /* Home level. state: which line and which room lines of the sample data. rooms: the list under the
+     actions (tablet; house-view's content). */
+  function HomePanel({ state, actions = HOME.actions, switched, stale, rooms }) {
+    return (
+      <div>
+        <PanelHead title={HOME.title} summary={stale ? COPY.stale : HOME[state]} />
+        <Actions scope="house" kinds={actions} switched={switched} stale={stale} />
+        {rooms ? <SectionTitle>{COPY.rooms}</SectionTitle> : null}
+        {rooms ? ROOM_LIST.map((room, i) => (
+          <Row key={room.name} title={room.name} subtitle={room[state] || room.night} trailing="chevron" divider={i < ROOM_LIST.length - 1} />
+        )) : null}
+      </div>
+    );
+  }
+
+  /* Room level: the head, the room's actions, then its devices. time: day | night; state: the line of the
+     head and the devices' state where it differs from time. rest: the phone sheet at rest. */
+  function RoomPanel({ room, time, state = time, switched, stale, rest }) {
+    const all = room.devices.map((device) => ({ kind: device.kind, name: device.name, ...(device[state] || device[time]) }));
+    const shown = rest ? all.slice(0, room.rest) : all;
+    return (
+      <div>
+        <PanelHead title={room.name} summary={stale ? COPY.stale : room[state]} trailing={<IconButton icon="close" kind="fill" />} />
+        <Actions scope="room" kinds={room.actions} switched={switched} stale={stale} />
+        <div style={{ paddingTop: v('space-2') }}>
+          <DeviceList devices={shown} stale={stale} more={shown.length < all.length} />
+        </div>
+      </div>
+    );
+  }
+
+  /* ---- Boards ---------------------------------------------------------------------------------------- */
+  const board = (title, covers, time, size, render) => ({ title: title, covers: covers, size: size, bg: 'canvas', house: time, render: render });
+  const phone = (title, covers, time, render) => board(title, covers, time, TH.SIZE.phone, render);
+  const tablet = (title, covers, time, render) => board(title, covers, time, TH.SIZE.tablet, render);
+  const offline = { stale: true, banner: 'offline', mic: 'disabled' };
+  const notice = (text) => <Snackbar text={text} over="canvas" />;
+
+  /* Home level */
+  const homePhone = (time, panel, frame) => () => <HouseScreen time={time} {...frame}><HomePanel state={time} {...panel} /></HouseScreen>;
+  const homeTablet = (time, panel) => () => <HouseScreen tablet time={time}><HomePanel state={time} rooms {...panel} /></HouseScreen>;
+  TH.board('quick-actions', 'qa-home-rest', phone('Home level: whole-house actions', 'R-1.1, R-3.1, R-8.1, R-23.1', 'day', homePhone('day')));
+  TH.board('quick-actions', 'qa-home-rest-night', phone('Home level, night', 'R-1.1, R-8.1, R-23.1', 'night', homePhone('night')));
+  TH.board('quick-actions', 'qa-home-switched', phone('Home level: "All lights off" switched', 'R-9.1, R-12.1, R-19.1, R-21.2', 'day', homePhone('day', { switched: ['lights'] })));
+  TH.board('quick-actions', 'qa-home-switched-night', phone('Home level: radiators and speakers switched', 'R-1.2, R-9.1, R-9.2', 'night', homePhone('night', { state: 'quiet', switched: ['off', 'speakers'] })));
+  TH.board('quick-actions', 'qa-home-lowest', phone('Home level: no radiator has an off mode', 'R-8.2, R-23.2', 'day', homePhone('day', { actions: ['lights', 'lowest', 'speakers', 'vacuum'] })));
+  TH.board('quick-actions', 'qa-home-mixed-night', phone('Home level: mixed radiators, no robot vacuum', 'R-18, R-23.3', 'night', homePhone('night', { actions: ['lights', 'mixed', 'speakers'] })));
+  TH.board('quick-actions', 'qa-home-failed-night', phone('Home level: two radiators could not be changed', 'R-13.2, R-24.1, R-24.2', 'night', homePhone('night', { state: 'partly', switched: ['off'] }, { notice: notice(COPY.failedRadiators) })));
+  TH.board('quick-actions', 'qa-home-offline-night', phone('Home level, not connected', 'R-14.1', 'night', homePhone('night', { stale: true }, offline)));
+  TH.board('quick-actions', 'qa-home-rest-tablet', tablet('Home level, tablet', 'R-15.1', 'day', homeTablet('day')));
+  TH.board('quick-actions', 'qa-home-switched-night-tablet', tablet('Home level, tablet: two actions switched', 'R-15.1, R-9.1', 'night', homeTablet('night', { state: 'quiet', switched: ['off', 'speakers'] })));
+
+  /* Room level */
+  const roomPhone = (key, time, panel, frame) => () => (
+    <HouseScreen time={time} view={VIEW[key]} {...frame}>
+      <RoomPanel room={ROOMS[key]} time={time} rest={!(frame && frame.peek === false)} {...panel} />
+    </HouseScreen>
+  );
+  const roomTablet = (time, panel) => () => <HouseScreen tablet time={time} view={VIEW.living}><RoomPanel room={ROOMS.living} time={time} {...panel} /></HouseScreen>;
+  TH.board('quick-actions', 'qa-room-rest', phone('Room panel: room actions', 'R-2.1, R-17.3, R-23.4', 'day', roomPhone('living', 'day')));
+  TH.board('quick-actions', 'qa-room-rest-night', phone('Room panel, night', 'R-2.1, R-23.4', 'night', roomPhone('living', 'night')));
+  TH.board('quick-actions', 'qa-room-switched', phone('Room panel: "Lights off" switched', 'R-9.1, R-19.1', 'day', roomPhone('living', 'day', { switched: ['lights'] })));
+  TH.board('quick-actions', 'qa-room-pulled-night', phone('Room panel pulled up: speakers paused', 'R-2.2, R-6.1, R-9.1, R-12.1', 'night', roomPhone('living', 'night', { state: 'paused', switched: ['speakers'] }, { peek: false })));
+  TH.board('quick-actions', 'qa-room-hall-night', phone('Room panel: the robot vacuum\'s room', 'R-17.1, R-17.2, R-18.1', 'night', roomPhone('hall', 'night')));
+  TH.board('quick-actions', 'qa-room-lowest', phone('Room panel: a radiator without an off mode', 'R-5.2, R-8.2, R-18.1, R-23.2', 'day', roomPhone('bedroom', 'day')));
+  TH.board('quick-actions', 'qa-room-failed-night', phone('Room panel: one speaker could not be paused', 'R-13.1, R-13.2, R-24.1, R-24.2', 'night', roomPhone('living', 'night', { state: 'partly', switched: ['speakers'] }, { notice: notice(COPY.failedSpeaker) })));
+  TH.board('quick-actions', 'qa-room-offline-night', phone('Room panel, not connected', 'R-14.1', 'night', roomPhone('living', 'night', { stale: true }, offline)));
+  TH.board('quick-actions', 'qa-room-rest-tablet', tablet('Room panel, tablet', 'R-2.1', 'day', roomTablet('day')));
+  TH.board('quick-actions', 'qa-room-switched-night-tablet', tablet('Room panel, tablet: "Pause speakers" switched', 'R-2.2, R-9.1', 'night', roomTablet('night', { state: 'paused', switched: ['speakers'] })));
+})();

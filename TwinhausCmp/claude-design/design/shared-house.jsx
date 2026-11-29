@@ -129,7 +129,11 @@
         <div style={{ height: v('space-6'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {handle ? <div style={{ width: v('size-handle-w'), height: v('size-handle-h'), borderRadius: v('radius-full'), background: v('track') }} /> : null}
         </div>
-        {children}
+        {/* at rest nothing is drawn under the navigation handle: the content ends space-1 above its zone. A panel
+            gives the sheet at rest whole blocks only (head and two rows fit); this cut is the guard. */}
+        {peek ? (
+          <div style={{ height: 'calc(' + v('sheet-peek') + ' - ' + v('space-6') + ' - ' + v('board-nav') + ' - ' + v('space-1') + ')', overflow: 'hidden' }}>{children}</div>
+        ) : children}
         {nav ? <NavHandle /> : null}
         {mic || notice ? (
           <div style={{
@@ -342,6 +346,9 @@
     pick: 'Pick rooms', stop: 'Stop', dock: 'Dock', noPick: 'This robot can\'t clean single rooms'
   };
   const gutter = { padding: '0 ' + v('space-6') };
+  /* Under the last thing a device panel draws there is space-6, like the gutter. A panel that ends in a row
+     or a slider adds less, because those carry their own space below the drawn part. */
+  const foot = (space) => ({ paddingBottom: v(space) });
   /* The close button leaves the level: the device panel closes to its room. */
   const leave = <IconButton icon="close" kind="fill" />;
 
@@ -380,7 +387,7 @@
     const word = blocked === 'unreachable' ? WORDS.unreachable : on ? WORDS.on : WORDS.off;
     const modes = lamp.modes || [];
     return (
-      <div>
+      <div style={foot('space-6')}>
         <PanelHead title={lamp.name} summary={blocked === 'stale' ? WORDS.stale : lamp.room} trailing={leave} />
         <Row title={word} trailing={<Switch on={on && blocked !== 'unreachable'} state={blocked ? 'disabled' : 'default'} />} divider={false} />
         <div style={gutter}>
@@ -389,7 +396,7 @@
             dot={live ? lamp.color : null} state={live ? 'default' : 'disabled'}
           />
           {more && modes.length ? (
-            <div style={{ marginTop: v('space-4'), paddingBottom: v('space-4'), opacity: live ? 1 : v('opacity-disabled') }}>
+            <div style={{ marginTop: v('space-4'), opacity: live ? 1 : v('opacity-disabled') }}>
               <ColorPicker
                 modes={modes} mode={lamp.mode} color={lamp.color} x={lamp.x} y={lamp.y} kelvin={lamp.kelvin} kelvinText={lamp.kelvinText}
                 swatches={modes.indexOf('Colour') < 0 ? [] : swatches} selected={lamp.color}
@@ -406,7 +413,7 @@
   function RadiatorPanel({ radiator }) {
     const step = radiator.on ? 'default' : 'disabled';
     return (
-      <div>
+      <div style={foot(radiator.off ? 'space-1' : 'space-6')}>
         <PanelHead title={radiator.name} summary={radiator.room} trailing={leave} />
         <div style={{ ...gutter, display: 'flex', alignItems: 'center', gap: v('space-2') }}>
           <Text role="display" tone={radiator.on ? 'text' : 'text-secondary'} style={{ flex: 1 }}>{radiator.target}</Text>
@@ -433,7 +440,7 @@
       </div>
     );
     return (
-      <div>
+      <div style={foot(more && speaker.group ? 'space-3' : 'space-4')}>
         <PanelHead title={speaker.name} summary={speaker.room} trailing={leave} />
         <Row
           title={speaker.track.title} subtitle={speaker.track.artist} mark={<LightDot {...(speaker.playing ? { tone: 'sound' } : { off: true })} />}

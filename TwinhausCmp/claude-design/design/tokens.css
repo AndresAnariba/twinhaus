@@ -46,10 +46,10 @@
   --font: "Jost", system-ui, sans-serif;
   --type-display: 300 64px/64px var(--font);    /* one large value on a screen: a temperature */
   --type-headline: 400 30px/36px var(--font);   /* the name of a place: a room, a page, a menu entry */
-  --type-title: 500 22px/28px var(--font);      /* dialog and state titles, a value in a row */
-  --type-body: 400 17px/24px var(--font);       /* running text, field input, the title of a row */
-  --type-label: 500 15px/20px var(--font);      /* buttons, tiles, banner, slider labels */
-  --type-caption: 400 13px/18px var(--font);    /* summaries, help, group names */
+  --type-title: 500 22px/28px var(--font);      /* dialog and state titles, the name of a scrolled page */
+  --type-body: 400 17px/24px var(--font);       /* running text, field input, the title of a row, a value in a row */
+  --type-label: 500 15px/20px var(--font);      /* buttons, tiles, banner, the value of a slider */
+  --type-caption: 400 13px/18px var(--font);    /* summaries, help, group names, the name of a control */
   --tracking-display: -1px;
   --tracking-text: 0px;
   --tracking-caption: 0.15px;

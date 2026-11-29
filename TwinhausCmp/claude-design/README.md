@@ -44,9 +44,10 @@ Full rules: `design/00-foundation-spec.md`.
 | device-linking | dl | `design/device-linking.jsx` | `design/04-device-linking-spec.md` | `design/device-linking-brief.md` | R-1 to R-22 of device-linking |
 | device-control | dc | `design/device-control.jsx` | `design/05-device-control-spec.md` | `design/device-control-brief.md` | R-1 to R-22 of device-control |
 | rooms | rm | `design/rooms.jsx` | `design/06-rooms-spec.md` | `design/rooms-brief.md` | R-1 to R-25 of rooms |
+| heating | ht | `design/heating.jsx` | `design/07-heating-spec.md` | `design/heating-brief.md` | R-1 to R-17 of heating |
+| speakers | sp | `design/speakers.jsx` | `design/08-speakers-spec.md` | `design/speakers-brief.md` | R-1 to R-17 of speakers |
 
-Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is
-`<section>/<board id>`. Approved ids are never renamed.
+Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is `<section>/<board id>`. Approved ids are never renamed.
 
 ## Commands (from `TwinhausCmp/`)
 
@@ -59,8 +60,7 @@ python claude-design/preview/shot.py --serve      # the gallery in a browser
 python claude-design/preview/check.py             # before every report
 ```
 
-The house on a board is the committed render of the invented example home
-(`/docs/images/test-house-home.png`, `test-house-night.png`), by path. No image is stored here.
+The house on a board is the committed render of the invented example home (`/docs/images/test-house-home.png`, `test-house-night.png`), by path. No image is stored here.
 
 ## Adding a feature
 
@@ -72,6 +72,8 @@ The house on a board is the committed render of the invented example home
 
 ## Changelog
 
+- 2026-11-29 speakers: Menu > Speakers with one card per speaker and one for a group, the sheet "All speakers" with a check and a volume each, the now-playing view with shuffle and repeat in words, 15 boards (`design/08-speakers-spec.md`)
+- 2026-11-29 heating: Menu > Heating with every radiator grouped by room, a room's dial with Boost in its centre, the mode above and the measured temperature below, the list beside the dial on a tablet, 16 boards (`design/07-heating-spec.md`)
 - 2026-11-29 shared pass (components, all six features): `HouseScreen`, `House view`, `Sheet` with mic, `DeviceList`, the four device panels, `SceneTile`, `Reason` moved to the shared files; flat off dot, flat disabled primary button, choice disc, `canvas-veil` behind the status bar; boards `cp-panels-states`, `cp-frame-zoomed`, `-night-tablet` (`design/00-foundation-spec.md`, 8 "Shared pass", 11.7 to 11.9)
 - 2026-11-29 device-linking, shared: design review round 1 worked in (a ring for "this device", quiet banner, ink marker, compact name pages); three ids now end in `-night`; new optional `Banner text action` (`design/04-device-linking-spec.md`, 13.9)
 - 2026-11-29 rooms: Menu > Rooms with a key plan per room, a room's scenes and devices, "Show in the house", renaming, the list beside the room on a tablet, 23 boards; design review round 1 worked in (`design/06-rooms-spec.md`)

@@ -131,6 +131,9 @@
               <SceneTile name={SCENE.name} lights={SCENE.lights} state={state} />
             </Specimen>
           ))}
+          <Specimen label="Scene with two lamps: the name at the same x">
+            <SceneTile name="Dinner" lights={SCENE.lights.slice(1)} />
+          </Specimen>
         </Columns>
       </div>
     )
@@ -404,7 +407,7 @@
           <div style={{ ...card, paddingTop: v('space-6') }}><VacuumPanel robot={ROBOT} /></div>
         </Specimen>
         <Specimen label="more={false}: the phone sheet at rest ends on the first block; a lamp that is off">
-          <div style={{ ...card, paddingTop: v('space-6'), paddingBottom: v('space-4') }}><LampPanel lamp={LAMP} more={false} /></div>
+          <div style={{ ...card, paddingTop: v('space-6') }}><LampPanel lamp={LAMP} more={false} /></div>
         </Specimen>
       </Columns>
     )

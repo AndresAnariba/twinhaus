@@ -183,8 +183,8 @@ files built locally (rule of two). Every part has a specimen on the `cp-*` board
 | Part | Board | Rule |
 |---|---|---|
 | `LightDot off` | `cp-device-states` | a flat dot in `track` without an edge: darker than the ground, so it is never taken for a lit white, which is a pale disc with a `hairline-strong` edge. The hollow ring is gone |
-| `ControlLabel`, `LabeledSlider` | `cp-sliders-states`, `cp-panels-states` | the name of a control is `caption` in `text-secondary` (`text-tertiary` when disabled); the value stays `label`. The same for the choices of `VacuumPanel` |
-| `SceneTile name lights state` | `cp-buttons-states` | `size-tile`, `fill`, the lights of the scene as dots, then the name on one line. `active` (applied last): an inset ring of `border-focus` in `text`, so the dots read the same on every tile. A ring means "the one of several that is on"; the inverse fill of `ActionTile` means "applied, tap to undo". `disabled`: name `text-tertiary`, dots `opacity-disabled` |
+| `ControlLabel`, `LabeledSlider` | `cp-sliders-states`, `cp-panels-states` | the name of a control is `caption` in `text-secondary` (`text-tertiary` when disabled); the value stays `label` and goes `text-tertiary` with it, so a disabled slider has no live ink. The same for the choices of `VacuumPanel` |
+| `SceneTile name lights state` | `cp-buttons-states` | `size-tile`, `fill`, the lights of the scene as dots in a box three dots wide, so the name starts at one x on every tile, then the name on one line. `active` (applied last): an inset ring of `border-focus` in `text`, so the dots read the same on every tile. A ring means "the one of several that is on"; the inverse fill of `ActionTile` means "applied, tap to undo". `disabled`: name `text-tertiary`, dots `opacity-disabled` |
 | `Row title` | `cp-rows-states` | always one line, cut with an ellipsis |
 | `Row state="selected"` | `cp-rows-states` | the one that is open beside the list: a band of `fill`, `radius-sm`, `space-3` inside the edge; no hairline; `trailing="chevron"` leaves its place empty |
 | `Row leading` | `cp-rows-states` | an icon name, or a node that leads the row (a dot, a drawing) |
@@ -201,7 +201,7 @@ files built locally (rule of two). Every part has a specimen on the `cp-*` board
 | `Sheet mic notice narrow` | `cp-frame-zoomed`, `hv-room-portrait-tablet` | the mic and a snackbar ride on the sheet's edge, `space-4` above it, the notice centred on the mic; `narrow`: `content-max` plus two gutters, centred |
 | `HouseScreen` | `cp-frame-zoomed`, `-night-tablet` | the whole frame of a house screen, phone and tablet (section 9); every feature draws its house screens with it |
 | `DeviceControl`, `DeviceList` | `cp-device-states` | the control at the end of a device row by kind (switch; play or pause as `IconButton` `fill`; a radiator's target in `body`; a robot vacuum has none) and the rows of a room from data; `stale`, `blocked`, `more` |
-| `LampPanel`, `RadiatorPanel`, `SpeakerPanel`, `VacuumPanel` | `cp-panels-states` | the panel of one device, drawn by device-control (`05-device-control-spec.md`, sections 3 to 6, has the rules); data comes in as props, the words of the controls are the panel's. `more={false}`: the phone sheet at rest |
+| `LampPanel`, `RadiatorPanel`, `SpeakerPanel`, `VacuumPanel` | `cp-panels-states` | the panel of one device, drawn by device-control (`05-device-control-spec.md`, sections 3 to 6, has the rules); data comes in as props, the words of the controls are the panel's. `more={false}`: the phone sheet at rest. Under the last thing a panel draws there is `space-6`, like the gutter (a row or a slider that ends the panel brings part of it) |
 
 Signature detail: the light dot. A lamp's row, its slider thumb and its swatches show the
 lamp's actual light; radiators, speakers and the vacuum use `heat`, `sound`, `clean`. Off is
@@ -226,6 +226,11 @@ House screens (`ly-home-rest`, `-night`, `-tablet`, `-night-tablet`, `ly-home-of
   The mic floats above it, right. Tablet (width 840 and more): the panel is a `SidePanel`
   of `panel-width`, a card with `space-4` around it; the mic stands at the bottom right of
   the model's area. Between 600 and 839 the phone layout is used.
+- The sheet at rest ends on a whole block. Nothing is drawn under the navigation handle: the
+  content ends `space-1` above the handle's zone (`Sheet` cuts there), and the panel gives
+  the sheet at rest only what fits whole: the head and two rows of a list (the second keeps
+  its hairline when the list goes on), or the first block of a device. The rest shows when
+  the sheet is pulled up.
 - Not connected: the model at `opacity-stale`, controls disabled, banner. Text is never dimmed:
   the panel says "Last known states" and the rows follow `stale` (section 8).
 - The status bar. At home level the model is framed below the bar (the viewer's top padding)
@@ -298,3 +303,9 @@ tablet 1280 x 800, column 412, wide 840, in dp) and the gallery's own styles in 
    is still not drawn. Not used by a board yet, specimen only: `Page trailing`, `Row leading`
    as a node, `SkeletonRows icon={false}`, `Dialog loading` and `cancel={null}`,
    `ColorPicker` with colour only.
+10. Design review round 3 (2026-11-29): findings 1 to 4 fixed (one wording for the type roles
+    in `fd-type-scale` and `tokens.css`; the sheet at rest, section 9; the dot box of
+    `SceneTile`; `space-6` under every device panel). Notes: the disabled slider's value and
+    specimens of `outline` and `canvas-veil` on `fd-color-roles` are in; the three buttons of
+    `VacuumPanel` keep their own widths (`05-device-control-spec.md`, section 9). Stays: a
+    stale lit dot loses its edge with its fill (the words carry the state); `layouts.jsx` (9).

@@ -33,10 +33,10 @@
   const TYPE_ROLES = [
     { role: 'display', spec: 'display: 64 / 64, light. One large value on a screen: a temperature', line: '21.5°' },
     { role: 'headline', spec: 'headline: 30 / 36, regular. The name of a place: a room, a page, a menu entry', line: 'Living room' },
-    { role: 'title', spec: 'title: 22 / 28, medium. Dialog and state titles, a value in a row', line: 'Delete all conversations?' },
-    { role: 'body', spec: 'body: 17 / 24, regular. Running text, field input, the title of a row', line: 'The assistant will use the built-in provider.' },
-    { role: 'label', spec: 'label: 15 / 20, medium. Buttons, tiles, banner, slider labels', line: 'All lights off' },
-    { role: 'caption', spec: 'caption: 13 / 18, regular. Summaries, help, group names', line: 'On, 64%, warm white' }
+    { role: 'title', spec: 'title: 22 / 28, medium. Dialog and state titles, the name of a scrolled page', line: 'Delete all conversations?' },
+    { role: 'body', spec: 'body: 17 / 24, regular. Running text, field input, the title of a row, a value in a row', line: 'The assistant will use the built-in provider.' },
+    { role: 'label', spec: 'label: 15 / 20, medium. Buttons, tiles, banner, the value of a slider', line: 'All lights off' },
+    { role: 'caption', spec: 'caption: 13 / 18, regular. Summaries, help, group names, the name of a control', line: 'On, 64%, warm white' }
   ];
   const FIGURES = ['18:40', '7°', '21.5°', '64%', '2700 K', '111.1', '000.0'];
   const SPACES = ['space-1', 'space-2', 'space-3', 'space-4', 'space-6', 'space-8', 'space-12'];
@@ -66,6 +66,12 @@
               <div data-house={ground.house} style={{ ...swatch, height: 'auto', background: v('canvas'), padding: v('space-4') }}>
                 <Text role="label" tone="on-canvas">{ground.line}</Text>
                 <Text role="caption" tone="on-canvas-secondary">{ground.sub}</Text>
+                {/* canvas-veil, shown over a stand-in for the zoomed model: the ground across the status bar, fading out below it */}
+                <div style={{ marginTop: v('space-3'), height: 'calc(2 * ' + v('board-status') + ')', borderRadius: v('radius-xs'), background: v('on-canvas-secondary'), overflow: 'hidden' }}>
+                  <div style={{ height: '100%', background: v('canvas-veil'), padding: v('space-2') + ' ' + v('space-3') }}>
+                    <Text role="caption" tone="on-canvas">canvas-veil behind the status bar</Text>
+                  </div>
+                </div>
               </div>
             </Specimen>
           ))}
@@ -105,6 +111,10 @@
               <Text role="caption" tone="text-secondary">hairline</Text>
               <div style={{ flex: 1, height: v('border'), background: v('hairline-strong') }} />
               <Text role="caption" tone="text-secondary">hairline-strong</Text>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: v('space-4') }}>
+              <div style={{ flex: 1, height: v('size-control-sm'), borderRadius: v('radius-sm'), border: v('border') + ' solid ' + v('outline') }} />
+              <Text role="caption" tone="text-secondary">outline: the edge of a control without fill</Text>
             </div>
           </Specimen>
         </Columns>

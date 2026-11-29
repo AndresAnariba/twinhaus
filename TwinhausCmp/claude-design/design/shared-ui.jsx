@@ -187,7 +187,7 @@
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <ControlLabel disabled={slider.state === 'disabled'}>{label}</ControlLabel>
-          <Text role="label" tone="text-secondary">{valueText}</Text>
+          <Text role="label" tone={slider.state === 'disabled' ? 'text-tertiary' : 'text-secondary'}>{valueText}</Text>
         </div>
         <Slider {...slider} />
       </div>
@@ -387,7 +387,11 @@
         padding: '0 ' + v('space-3'), background: state === 'pressed' ? v('fill-pressed') : v('fill'), color: off ? v('text-tertiary') : v('text'),
         boxShadow: state === 'active' ? 'inset 0 0 0 ' + v('border-focus') + ' ' + v('text') : 'none'
       }}>
-        <span style={{ display: 'flex', gap: v('space-1'), flex: 'none', opacity: off ? v('opacity-disabled') : 1 }}>
+        {/* the box of three dots, so the name starts at one x on every tile of a grid */}
+        <span style={{
+          display: 'flex', gap: v('space-1'), flex: 'none', opacity: off ? v('opacity-disabled') : 1,
+          minWidth: 'calc(3 * ' + v('size-dot') + ' + 2 * ' + v('space-1') + ')'
+        }}>
           {lights.map((light, i) => <LightDot key={i} color={light} />)}
         </span>
         <span style={clip}>{name}</span>

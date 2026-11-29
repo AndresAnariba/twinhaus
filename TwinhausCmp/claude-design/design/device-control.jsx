@@ -199,9 +199,10 @@
   /* The mode is on. picked: keys of PLAN. "Clean n rooms" starts the cleaning, "Cancel" leaves the mode
      without it. Under the buttons every room as a choice row: the sure way to pick, and the one a screen
      reader has. On the phone sheet at rest the list runs to the edge like any list. */
-  function PickPanel({ picked }) {
+  function PickPanel({ picked, rest }) {
     const names = picked.map((key) => PLAN[key].name);
-    const keys = Object.keys(PLAN);
+    /* rest: the phone sheet at rest holds the head, the buttons and one whole row; the others wait under the edge */
+    const keys = Object.keys(PLAN).slice(0, rest ? 1 : undefined);
     return (
       <div>
         <PanelHead title={COPY.pick} summary={names.length ? names.join(', ') : COPY.pickHelp} />
@@ -212,7 +213,7 @@
           <Button kind="secondary">{COPY.cancel}</Button>
         </div>
         {keys.map((key, i) => (
-          <Row key={key} title={PLAN[key].name} trailing={picked.indexOf(key) < 0 ? 'choice' : 'check'} divider={i < keys.length - 1} />
+          <Row key={key} title={PLAN[key].name} trailing={picked.indexOf(key) < 0 ? 'choice' : 'check'} divider={Boolean(rest) || i < keys.length - 1} />
         ))}
       </div>
     );
@@ -315,7 +316,7 @@
   /* "Pick rooms": the whole house in view, the picked rooms marked on it. */
   const marks = (picked) => (box) => <Picked box={box} picked={picked} />;
   const pickPhone = (time, picked, pulled) => () => (
-    <HouseScreen time={time} marks={marks(picked)} peek={!pulled}><PickPanel picked={picked} /></HouseScreen>
+    <HouseScreen time={time} marks={marks(picked)} peek={!pulled}><PickPanel picked={picked} rest={!pulled} /></HouseScreen>
   );
   TH.board('device-control', 'dc-vacuum-rest', phone('Robot vacuum, docked', 'R-11.4, R-21.2', 'day', vacuumPhone('day', 'docked')));
   TH.board('device-control', 'dc-vacuum-rest-night', phone('Robot vacuum, cleaning', 'R-21.1', 'night', vacuumPhone('night', 'cleaning')));

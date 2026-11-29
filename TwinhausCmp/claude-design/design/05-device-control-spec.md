@@ -228,6 +228,11 @@ detail=`; the room's device rows are `DeviceList`; `LampPanel`, `RadiatorPanel`,
 and house-view show them too. Local now: `RoomPanel`, `PickPanel`, `Picked`. The table is kept
 as the record of what was asked.
 
+The robot's "Pick rooms", "Stop" and "Dock" share one line and each grows from its own width:
+three equal columns of the 364 a phone gives would be 116 each, less than "Pick rooms" needs
+with the button's padding. At rest the "Pick rooms" sheet shows the head, the buttons and one
+whole room row (`PickPanel rest`); the sheet at rest never cuts a row (foundation, section 9).
+
 | Name | Made of | Asked of the shared files |
 |---|---|---|
 | `Model`, `Phone`, `Tablet` | `House`, `Sheet`, `SidePanel`, `TopControls`, `Mic`, as in `house-view.jsx` | a shared frame of the house screen and `House view=`; this is the third file that builds it |

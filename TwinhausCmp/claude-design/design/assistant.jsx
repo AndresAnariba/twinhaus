@@ -77,40 +77,41 @@
   /* A conversation, oldest first. you: the user's words (spoken: by voice; pending: still being said);
      it: the assistant's; did: its actions; ask: the action it waits for OK on (confirm: the button);
      wait: the answer is on its way; lost: the provider was not reached; note: a line about the conversation. */
+  const SUNSET = 'It uses the four lamps there, from amber by the window to violet at the back.';
   const FIRST = [
-    { you: 'Turn all lights off' }, { it: 'All lights are off.' }, { did: [DID.lightsOff] },
-    { you: 'Make a scene for the living room that looks like a sunset' }, { it: 'Sunset is saved for Living room.' }, { did: [DID.sunset] },
-    { you: 'Heat the bedroom to 21° at 7 on weekdays' }, { it: 'The automation is on. It runs Monday to Friday at 7:00.' }, { did: [DID.automation] }
+    { you: 'Turn all lights off' }, { did: [DID.lightsOff] },
+    { you: 'Make a scene for the living room that looks like a sunset' }, { it: SUNSET }, { did: [DID.sunset] },
+    { you: 'Heat the bedroom to 21° at 7 on weekdays' }, { it: 'It is on, and runs Monday to Friday. The radiator goes back to its schedule at 9:00.' }, { did: [DID.automation] }
   ];
-  const DIM = [{ you: 'Dim the floor lamp to 30%', spoken: true }, { it: 'Floor lamp is at 30%.' }, { did: [DID.dimmed] }];
+  const DIM = [{ you: 'Dim the floor lamp to 30%', spoken: true }, { did: [DID.dimmed] }];
   const TALK = {
     content: FIRST,
-    undone: [FIRST[0], FIRST[1], { did: [DID.lightsBack] }].concat(FIRST.slice(3)),
+    undone: [FIRST[0], { did: [DID.lightsBack] }].concat(FIRST.slice(2)),
     scrolled: FIRST.concat([
-      { you: 'Living room lights off, and pause the music' }, { it: 'The lights are off and the speakers are paused.' }, { did: [DID.livingOff, DID.paused] }
+      { you: 'Living room lights off, and pause the music' }, { did: [DID.livingOff, DID.paused] }
     ]),
     waiting: [FIRST[0], { wait: true }],
     asks: [
       { you: 'Make a scene that looks like a sunset' }, { it: 'Which room or zone is it for?' }, { you: 'The living room' },
-      { it: 'Sunset is saved for Living room.' }, { did: [DID.sunset] },
+      { it: SUNSET }, { did: [DID.sunset] },
       { you: 'What should I cook tonight?' }, { it: 'I can only help with the home and the app.' }
     ],
     confirm: [{ you: 'Delete the evening scene' }, { it: 'Evening is a scene of Living room. Delete it?' }, { ask: DID.remove, confirm: 'Delete' }],
     confirmed: [
-      { you: 'Rename the uplight to Corner lamp' }, { it: 'Rename Uplight to Corner lamp?' }, { did: [DID.kept] },
+      { you: 'Rename the uplight to Corner lamp' }, { it: 'Uplight is a lamp of Living room. Rename it?' }, { did: [DID.kept] },
       { you: 'Delete the evening scene' }, { it: 'Evening is a scene of Living room. Delete it?' }, { did: [DID.removed] }
     ],
     recorded: [{ you: 'Is the bedroom radiator on?', spoken: true }, { it: 'Yes. It heats to 21.0°, and the room is at 19.5° now.' }],
     live: DIM.concat([{ you: 'And the pendant', spoken: true, pending: true }]),
-    spoken: [{ note: 'By voice, at Living room' }].concat(DIM),
+    spoken: [{ note: 'By voice, in Living room' }].concat(DIM),
     lost: [{ you: 'Turn all lights off' }, { lost: true }],
     offline: [{ you: 'Turn on the floor lamp' }, { it: 'I can\'t change devices until Home Assistant reconnects.' }],
-    failed: [{ you: 'Turn on the desk lamp' }, { it: 'Desk lamp didn\'t answer.' }, { did: [DID.deskFailed] }]
+    failed: [{ you: 'Turn on the desk lamp' }, { did: [DID.deskFailed] }]
   };
   /* Conversations, newest first: the first words, then when, where it was spoken, and its actions. */
   const LIST = [
     { title: 'Turn all lights off', line: 'Today, 3 actions' },
-    { title: 'Dim the floor lamp to 30%', line: 'Today, by voice at Living room, 1 action' },
+    { title: 'Dim the floor lamp to 30%', line: 'Today, by voice in Living room, 1 action' },
     { title: 'Is the bedroom radiator on?', line: 'Yesterday' },
     { title: 'Make a scene that looks like a sunset', line: '24 Nov, 1 action' },
     { title: 'Delete the evening scene', line: '22 Nov, 1 action' }
@@ -145,36 +146,38 @@
     home: { status: 'Listening', line: 'Looking at the whole house' },
     room: { status: 'Listening', line: 'Looking at Living room' },
     heard: { heard: 'Dim the floor lamp to 30%' },
-    answer: { heard: 'Dim the floor lamp to 30%', said: 'Floor lamp is at 30%.', did: [DID.dimmed] },
-    several: { heard: 'Turn all lights off', said: 'All lights are off.', did: [DID.lightsOff] },
-    scene: { heard: 'Make a scene that looks like a sunset', said: 'Sunset is saved for Living room.', did: [DID.sunset] },
-    confirm: { heard: 'Delete the evening scene', said: 'Delete the scene Evening?', ask: 'Delete' },
+    answer: { said: 'Done, down from 60%.', did: [DID.dimmed] },
+    several: { said: 'Three lamps were on.', did: [DID.lightsOff] },
+    scene: { said: 'It uses the four lamps here.', did: [DID.sunset] },
+    confirm: { about: DID.remove, said: 'Delete the scene Evening?', ask: 'Delete' },
     unheard: { status: 'Didn\'t catch that', line: 'Still listening' },
-    lost: { status: 'Couldn\'t reach the assistant', line: 'Tap the microphone to try again' },
+    lost: { alert: true, status: 'Couldn\'t reach the assistant', line: 'Tap the microphone to try again' },
+    denied: { status: 'Voice needs the microphone', line: 'twinhaus is not allowed to use it', action: 'Phone settings' },
     offline: { heard: 'Turn on the uplight', said: 'I can\'t change devices until Home Assistant reconnects.' },
-    failed: { heard: 'Dim the floor lamp to 30%', said: 'Floor lamp didn\'t answer.', did: [DID.dimFailed] }
+    failed: { did: [DID.dimFailed] }
   };
 
   const COPY = {
     chat: 'Chat', conversations: 'Conversations', newOne: 'New conversation', message: 'Message', send: 'Send', undo: 'Undo', cancel: 'Cancel',
-    emptyTitle: 'Ask for anything the app can do',
-    emptyBody: 'Turn all lights off. Make a scene that looks like a sunset. Create an automation.',
+    emptyTitle: 'Ask for lights, scenes, heating or an automation',
+    examples: ['Turn all lights off', 'Make a scene that looks like a sunset', 'Heat the bedroom to 21° at 7 on weekdays'],
     sent: 'Your words, and the rooms and devices they need, go to ',
     record: 'Record a message', recordLine: 'Speak, see your words, get a written answer',
     live: 'Talk live', liveLine: 'A spoken conversation, answered aloud',
     recording: 'Recording', listening: 'Listening', end: 'End', thinking: 'Thinking',
     lost: 'Couldn\'t reach the assistant', notSent: 'This message was not sent', again: 'Send again', unheard: 'Didn\'t catch that',
     micTitle: 'twinhaus can\'t use the microphone', micBody: 'Recording and talking live need it. Typing works without.',
-    micAction: 'Phone settings', micShort: 'Voice needs the microphone',
+    micAction: 'Phone settings',
     offTitle: 'The assistant is off', offBody: 'While it is off, nothing is sent to a provider.',
     setupTitle: 'Set up a provider in Settings',
     setupBody: 'The assistant runs on Firebase or on your own Claude API key. This build has no Firebase, and no key is stored.',
-    settings: 'Assistant settings', kept: 'Conversations are kept on this phone. Settings > Privacy deletes them.'
+    settings: 'Assistant settings', kept: 'Conversations are kept on this device. Settings > Privacy deletes them.'
   };
 
   const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
   const column = { maxWidth: v('content-max'), margin: '0 auto', width: '100%' };
-  const card = { background: v('surface'), border: v('border') + ' solid ' + v('hairline'), borderRadius: v('radius-md') };
+  /* A local card: radius-sm while it is one row or one state high, radius-md when it holds more. */
+  const card = (tall) => ({ background: v('surface'), border: v('border') + ' solid ' + v('hairline'), borderRadius: v(tall ? 'radius-md' : 'radius-sm') });
   const undo = <Button kind="secondary" size="control-sm">{COPY.undo}</Button>;
 
   /* ---- Local compositions ---------------------------------------------------------------------- */
@@ -200,7 +203,7 @@
   /* The user's words: a block of fill at the right. spoken: said, not typed. pending: still being said. */
   function Said({ children, spoken, pending }) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 ' + v('space-2') }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 ' + v('space-4') }}>
         <div style={{ maxWidth: '80%', display: 'flex', gap: v('space-2'), background: v('fill'), borderRadius: v('radius-sm'), padding: v('space-3') + ' ' + v('space-4') }}>
           {spoken ? <span style={{ display: 'flex', alignItems: 'center', height: v('space-6') }}><Icon name="mic" size="icon-sm" tone="text-secondary" /></span> : null}
           <Text role="body" tone={pending ? 'text-secondary' : 'text'}>{children}</Text>
@@ -213,16 +216,16 @@
      action instead, with the way out and the button that does it. */
   function Deeds({ actions, ask }) {
     return (
-      <div style={{ ...card, margin: '0 ' + v('space-2'), overflow: 'hidden' }}>
+      <div style={{ ...card(ask || actions.length > 1), margin: '0 ' + v('space-4'), overflow: 'hidden' }}>
         {actions.map((action, i) => (
           <Row
-            key={action.title} pad="space-4" leading={lead(action)} title={action.title} subtitle={action.line}
+            key={action.title} pad="space-2" leading={lead(action)} title={action.title} subtitle={action.line}
             mark={action.dot ? <LightDot color={action.dot} /> : null} tone={action.state ? 'text-secondary' : 'text'}
             trailing={ask || action.state || action.fail ? null : undo} divider={i < actions.length - 1}
           />
         ))}
         {ask ? (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: v('space-2'), padding: '0 ' + v('space-4') + ' ' + v('space-4') }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: v('space-2'), padding: v('space-2') }}>
             <Button kind="quiet">{COPY.cancel}</Button>
             <Button kind="danger">{ask}</Button>
           </div>
@@ -234,7 +237,7 @@
   /* A conversation. Space says who follows whom: space-6 before the user's words, space-4 before an answer,
      space-3 before what belongs to the answer. */
   function Talk({ items }) {
-    const gap = (item, i) => (i === 0 ? 0 : v(item.you || item.note ? 'space-6' : item.did || item.ask || item.lost ? 'space-3' : 'space-4'));
+    const gap = (item, i) => (i === 0 ? 0 : v(item.you || item.note ? 'space-6' : items[i - 1].you ? 'space-4' : 'space-3'));
     const part = (item) => {
       if (item.note) { return <Text role="caption" tone="text-secondary" style={{ padding: '0 ' + v('space-6'), marginBottom: 'calc(-1 * ' + v('space-2') + ')' }}>{item.note}</Text>; }
       if (item.you) { return <Said spoken={item.spoken} pending={item.pending}>{item.you}</Said>; }

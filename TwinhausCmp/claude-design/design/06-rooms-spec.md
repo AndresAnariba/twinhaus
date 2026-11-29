@@ -1,9 +1,12 @@
 # 06 rooms: the rooms, a room with its scenes and devices, renaming
 
 Boards: `rm-*` (23, `rooms.jsx`): list 3, a room 10, rename 7, tablet 3.
-Requirement ids: R-1 to R-25 of `rooms` (R-2.3, R-3.2, R-3.3, R-12.4 and R-17 have no board
+Requirement ids: R-1 to R-26 of `rooms` (R-2.3, R-3.2, R-3.3, R-12.4 and R-17 have no board
 of their own: they are behaviour, section 6).
-New tokens: none.
+Spec update 2026-11-29 (R-15.2, R-26): section 2 redrawn in place (tinted head, lamp tiles,
+scene swatches), no board added, no id changed. On a tablet the tint fills the head of the
+room's pane only (`rm-room-content-tablet`).
+New tokens: `on-light`, `on-light-fill` (shared; `00-foundation-spec.md`, section 8, "Light as a surface").
 New components: none shared. Local: `KeyPlan`, `SceneTile` (a stand-in until scenes draws its
 own), `Reason`, `Panes`. Shared changes asked for: section 8.
 Status: drawn 2026-11-29; design review round 1 worked in (all 12 findings; the shared parts
@@ -49,21 +52,31 @@ Top to bottom:
 1. `AppBar`: back, the room's name as `headline`; once scrolled, compact: the name in `title`
    on one line. Beside the connection banner the name gives way and is cut with an ellipsis;
    the banner keeps its size (`rm-room-long`).
+   Since 2026-11-29 (R-26): with lamps on, the head is tinted with their light (`Page light`,
+   `AppBar light`; `00-foundation-spec.md`, section 8, "Light as a surface"): a flat band from
+   the top of the screen to under the name, one band per different light in the order of the
+   lamps, the name, the back arrow and the status bar in `on-light`, `space-2` before the first
+   row; scrolled, the compact bar keeps the tint. With no lamp on, in a room without lamps and
+   while not connected the head is as it was (R-26.2; `rm-room-empty`, `rm-room-offline`).
+   There is still no switch and no brightness for the room in the head (OQ-12).
 2. Row "Show in the house" with the key plan and the chevron (R-24.1).
 3. `SectionTitle` "Scenes"; at its end, on the same line, a quiet `control-sm` button
    "Edit" (only when the room has scenes). Under it a grid of two columns, gap `space-2`:
    one `SceneTile` per scene of this room in the order they were made (R-6.1, R-6.2), then
    the `ActionTile` "Add scene" with the plus (R-7.1). A scene tile shows the lights of the
-   scene as dots and its name; the scene applied last keeps its `fill` and gets a ring of
-   `border-focus` in `text` (the look of a focused `Field`), so the ground under its dots
-   does not change (scenes R-26).
+   scene as one round swatch (flat bands, one per different light; since 2026-11-29, it was
+   three dots) and its name; the scene applied last keeps its `fill` and gets a ring of
+   `border-focus` in `text` (the look of a focused `Field`), so the ground under its swatch
+   does not change (scenes R-26). A tap applies the scene (R-18.1).
    Without scenes: "Add scene" alone and beside it "No scenes yet" in `caption` (R-20.2).
-4. `SectionTitle` "Devices", then one `DeviceRow` per device: the same row, summary and
-   control as in the room panel (`dc-room-*`; R-2.1, R-2.2, R-11.2, R-15.1). A device Home
-   Assistant reports as unavailable says "Unreachable" and its control is disabled
-   (`state="stale"`, R-23.1, R-23.2; "Uplight").
+4. `SectionTitle` "Devices", then the devices as in the room panel (`dc-room-*`; R-2.1, R-2.2,
+   R-11.2, R-15.1): the lamps first as `LampTile` in two columns, each in its current light,
+   off lamps grey, each with its switch (R-15.2; `DeviceList lamps="tiles"`), then one
+   `DeviceRow` per other device with the same summary and control. A device Home Assistant
+   reports as unavailable says "Unreachable" and its control is disabled (R-23.1, R-23.2;
+   "Uplight", a grey tile).
 5. `SectionTitle` "Not in the model yet" and the devices added later in Home Assistant, the
-   same rows, controllable (R-5.1, R-5.2).
+   same tiles and rows, controllable (R-5.1, R-5.2).
 6. `space-6` lower: Row "Rename", line "Changes the name in Home Assistant", chevron (R-8).
    When renaming is not possible the row is a `Reason`: "Rename" in `text-tertiary` and the
    reason under it in `caption` `text-secondary`, no chevron.
@@ -81,11 +94,11 @@ so both empty sentences are quiet (the panel's `StateBlock` of `dc-room-empty` i
 
 | Board | State | Scenario |
 |---|---|---|
-| `rm-room-content` | content, "Evening" applied, one lamp unreachable | R-2, R-3, R-6.1, R-7.1, R-11.2, R-15.1, R-18.1, R-19, R-23, R-24.1 |
-| `rm-room-scrolled` | the end of the page | R-5.1, R-5.2, R-8.1 |
-| `rm-room-empty` | no devices, no scenes | R-20.1, R-20.2 |
+| `rm-room-content` | content, "Evening" applied, one lamp unreachable; the head tinted, lamps as tiles in their light, scenes as swatches | R-2, R-3, R-6.1, R-7.1, R-11.2, R-15.1, R-15.2, R-18.1, R-19, R-23, R-24.1, R-26.1 |
+| `rm-room-scrolled` | the end of the page; the compact head keeps the tint | R-5.1, R-5.2, R-8.1 |
+| `rm-room-empty` | no devices, no scenes; the head as it was | R-20.1, R-20.2, R-26.2 |
 | `rm-room-noarea` | no area, no scenes | R-13.2, R-20.2 |
-| `rm-room-offline` | not connected: the banner, every row `stale` with its control disabled, scene tiles disabled (label `text-tertiary`, dots at `opacity-disabled`); "Add scene", "Edit" and "Show in the house" stay (scenes R-24) | R-12.1, R-12.2, R-25.1 |
+| `rm-room-offline` | not connected: the banner, a plain head, grey lamp tiles with the last light as a stepped-back dot, every row `stale` with its control disabled, scene tiles disabled (label `text-tertiary`, swatch at `opacity-disabled`); "Add scene", "Edit" and "Show in the house" stay (scenes R-24) | R-12.1, R-12.2, R-25.1 |
 | `rm-room-offlineend` | the end of that page | R-12.3 |
 | `rm-room-long` | a long name, scrolled, not connected: the name is cut beside the banner | R-11.1, R-25.1 |
 | `rm-room-limited` | not an administrator, the end of the page | R-9.1, R-9.2 |

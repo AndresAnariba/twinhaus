@@ -30,9 +30,13 @@ It also holds the doors to the connection and to "Devices and model".
 - About: version, build, licences, the repository and "Report a problem", both in the
   phone's browser (R-15).
 - Privacy says what goes to Home Assistant, what goes to the provider, and that nothing
-  else leaves the phone; with the assistant off, that nothing goes to a provider (R-16).
+  else leaves the phone; with the assistant off, that nothing goes to a provider (R-16). It
+  also says that scenes, zones, device links and placed markers are kept in Home Assistant
+  (R-16.5, 2026-11-29).
 - "Delete all conversations?" with Delete / Cancel (R-17).
-- Delete all app data deletes everything and returns to the setup. If automations from the
+- Delete all app data deletes everything on this phone, its copy of the shared data
+  included, and returns to the setup; the shared scenes, zones, links and markers stay in
+  Home Assistant for the other phones, without a question (R-18.5, R-18.6). If automations from the
   app are in Home Assistant, it asks whether to remove them there too; when that fails the
   user is told once and nothing is retried (R-18, R-19).
 - All of Settings works while Home Assistant is not connected (R-20).

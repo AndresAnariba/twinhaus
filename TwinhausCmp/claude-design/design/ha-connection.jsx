@@ -22,7 +22,7 @@
  *   hc-setup-http                  plain http accepted, not encrypted (R-4.1, R-5.1, R-7.1)
  *   hc-setup-cancelled             browser login cancelled (R-5.3)
  *   hc-setup-failed                browser login failed (R-5.4)
- *   hc-setup-switching             setup for another home, can be cancelled (R-16.4, R-16.5)
+ *   hc-setup-switching             setup for another home, can be cancelled (R-20.5, R-20.6)
  *   hc-token-empty                 use a token instead (R-7.1, R-7.2)
  *   hc-token-rejected              token not accepted, field stays filled (R-7.3)
  *   hc-connection-connected        Settings > Connection (R-14.1, R-17.1, R-10.3)
@@ -34,8 +34,7 @@
  *   hc-address-checking            the new address is being checked (R-15.2, R-15.3)
  *   hc-address-unreachable         the new address fails the check (R-15.2)
  *   hc-address-different           another Home Assistant: log in (R-15.4)
- *   hc-switch-ask                  switch home: keep or delete, nothing chosen (R-16.1, R-16.5)
- *   hc-switch-delete               delete chosen (R-16.3)
+ *   hc-switch-ask                  switch home: where the data stays, one button, no keep-or-delete question (R-20.1 to R-20.4)
  *   hc-banner-reconnecting         retrying, states greyed, controls off (R-11.1, R-11.3, R-12.1, R-12.2)
  *   hc-banner-offline-night        after about 30 s (R-11.2)
  *   hc-banner-retry                retries stopped, tap to retry (R-18.1, R-18.2)
@@ -135,7 +134,7 @@
     offline: { status: 'Not connected', address: ADDRESS.https, rows: [], banner: 'retry' }
   };
   const CONNECTION_ACTIONS = [
-    { title: 'Change address', subtitle: 'Links, scenes and automations stay' },
+    { title: 'Change address', subtitle: 'Links, scenes, zones and automations stay' },
     { title: 'Switch home', subtitle: 'Log out and connect a different Home Assistant' }
   ];
   const CHANGE = {
@@ -147,13 +146,14 @@
       note: { tone: 'caution', title: 'This is a different Home Assistant', body: 'Log in to use it. Links, scenes and automations stay.' }
     }
   };
+  /* Switch home asks nothing about the data (R-20.1): it says where the data is, and has one button. */
   const SWITCH = {
-    body: 'The app logs out of this Home Assistant. What should happen to its links, scenes and automations?',
-    choices: [
-      { id: 'keep', title: 'Keep them', subtitle: 'They come back when you connect this home again' },
-      { id: 'delete', title: 'Delete them', subtitle: 'They are removed from the app for good' }
-    ],
-    label: { keep: 'Switch home', delete: 'Delete and switch home' }
+    body: 'The app logs out of this Home Assistant and connects to another one.',
+    stays: {
+      title: 'Nothing is lost',
+      body: 'Scenes, zones, device links, markers and automations are kept in this Home Assistant. They are here again when you switch back.'
+    },
+    label: 'Switch home'
   };
   /* The home level behind the banner: sample content, drawn by house-view. */
   const HOME = { title: 'Home', summary: '5 lights on, heating in 2 rooms', stale: 'Last known states' };
@@ -276,21 +276,14 @@
     );
   }
 
-  function SwitchPage({ chosen }) {
+  function SwitchPage() {
     return (
       <Page title="Switch home">
-        <Text role="body" tone="text-secondary" style={{ padding: '0 ' + v('space-6') + ' ' + v('space-4') }}>{SWITCH.body}</Text>
-        {SWITCH.choices.map((choice, i) => (
-          <Row
-            key={choice.id} title={choice.title} subtitle={choice.subtitle} divider={i < SWITCH.choices.length - 1}
-            trailing={choice.id === chosen ? 'check' : 'choice'}
-          />
-        ))}
-        <div style={{ padding: v('space-6') }}>
-          <Button full kind={chosen === 'delete' ? 'danger' : 'primary'} state={chosen ? 'default' : 'disabled'}>
-            {SWITCH.label[chosen || 'keep']}
-          </Button>
+        <div style={{ ...stack('space-4'), padding: '0 ' + v('space-6') }}>
+          <Text role="body" tone="text-secondary">{SWITCH.body}</Text>
+          <Note title={SWITCH.stays.title} body={SWITCH.stays.body} />
         </div>
+        <div style={{ padding: v('space-6') }}><Button full>{SWITCH.label}</Button></div>
       </Page>
     );
   }
@@ -329,7 +322,7 @@
   TH.board('ha-connection', 'hc-setup-http', setup('http', 'Setup: plain http', 'R-4.1, R-5.1, R-7.1'));
   TH.board('ha-connection', 'hc-setup-cancelled', setup('cancelled', 'Setup: login cancelled', 'R-5.3'));
   TH.board('ha-connection', 'hc-setup-failed', setup('failed', 'Setup: login failed', 'R-5.4'));
-  TH.board('ha-connection', 'hc-setup-switching', setup('switching', 'Setup for another home', 'R-16.4, R-16.5'));
+  TH.board('ha-connection', 'hc-setup-switching', setup('switching', 'Setup for another home', 'R-20.5, R-20.6'));
   TH.board('ha-connection', 'hc-token-empty', setup('token', 'Setup: use a token', 'R-7.1, R-7.2'));
   TH.board('ha-connection', 'hc-token-rejected', setup('rejected', 'Setup: token not accepted', 'R-7.3'));
 
@@ -343,8 +336,7 @@
   TH.board('ha-connection', 'hc-address-checking', page('Change address: checking', 'R-15.2, R-15.3', () => <AddressPage state="checking" />));
   TH.board('ha-connection', 'hc-address-unreachable', page('Change address: can\'t reach', 'R-15.2', () => <AddressPage state="unreachable" />));
   TH.board('ha-connection', 'hc-address-different', page('Change address: a different Home Assistant', 'R-15.4', () => <AddressPage state="different" />));
-  TH.board('ha-connection', 'hc-switch-ask', page('Switch home: keep or delete', 'R-16.1, R-16.5', () => <SwitchPage />));
-  TH.board('ha-connection', 'hc-switch-delete', page('Switch home: delete chosen', 'R-16.3', () => <SwitchPage chosen="delete" />));
+  TH.board('ha-connection', 'hc-switch-ask', page('Switch home', 'R-20.1 to R-20.4', () => <SwitchPage />));
 
   /* ---- Boards: the connection is down ---------------------------------------------------------- */
   TH.board('ha-connection', 'hc-banner-reconnecting', home('Reconnecting', 'R-11.1, R-11.3, R-12.1, R-12.2', 'day', () => <Home time="day" stale banner="reconnecting" />));

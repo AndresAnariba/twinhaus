@@ -1,9 +1,11 @@
 # 04 device-linking: the linking setup, Devices and model, banner, marker
 
-Boards: `dl-*` (34, `device-linking.jsx`): rooms 5, area 1, device 7, pick 2, done 2,
-Devices and model 3, one device 5, one room 2, one entity 1, banner 2, marker 3, not linked 1.
-Requirement ids: R-1 to R-22 of `device-linking` (R-3, R-14 and R-11.3 to R-11.5 have nothing of
-their own to draw; R-13.1 and R-13.3 are a row in panels other features draw, section 10).
+Boards: `dl-*` (37, `device-linking.jsx`): rooms 5, area 1, device 7, pick 2, done 2,
+Devices and model 4, one device 6, one room 2, one entity 2, banner 2, marker 3, not linked 1.
+Requirement ids: R-1 to R-28 of `device-linking` (R-3, R-14, R-11.3 to R-11.5, R-23, R-24 and R-27
+have nothing of their own to draw; R-13.1 and R-13.3 are a row in panels other features draw, section 10).
+Spec update 2026-11-29 (links kept in Home Assistant, R-23 to R-28): sections 1 and 7 changed,
+section 7a and three boards added, no id changed.
 New tokens: none.
 New components: none. Shared, additive: `Banner text action` (section 8). Local compositions:
 `Model`, `Phone`, `Tablet`, `Mark`, `Actions` (section 11).
@@ -34,7 +36,15 @@ model that thing in your home". It uses the frame of the Home Assistant setup (`
 
 The setup starts straight after the Home Assistant setup (R-1.1) and from Settings (R-1.3,
 R-18.1). Left halfway, it starts over at the rooms (R-1.4); a link confirmed earlier is
-offered again with "Linked before" as the candidate's group name (R-1.8, not drawn). Skipping opens home level (R-1.5). An administrator is not needed (R-1.6).
+offered again with "Linked before" as the candidate's group name (R-1.8, not drawn). Skipping opens home level (R-1.5).
+
+Since the spec update of 2026-11-29 the links and the placed markers are kept in Home
+Assistant and every phone of the home has them (R-23, R-24; nothing of its own to draw: a
+second phone opens with the devices linked). So the setup starts after the login only when
+that Home Assistant has no links yet; with links there the app opens at home level and
+Settings > Devices and model still offers the setup (R-25.1, R-25.8, R-25.9). A user who is
+not an administrator uses the shared links and gets no setup (R-26.1, R-26.5); the earlier
+"an administrator is not needed" (R-1.6) is gone. What such a user sees: section 7a.
 
 ## 2 Rooms (`dl-rooms-*`, `dl-area-pick`)
 
@@ -174,8 +184,8 @@ be renamed, the shared `Reason` stands in that row's place.
 | Board | What is shown | Scenario |
 |---|---|---|
 | `dl-linked-content` | `Field` "Name in Home Assistant"; "Link": the model device with its room, the entity; rows "Change the link" (opens section 4 as a page), "Add a bulb" (lamps), "Remove the link" in `danger` | R-18.3, R-19.1, R-11.1 |
-| `dl-linked-multi` (the bedroom's floor lamp) | `Field` "Name in the app" with the help "The name of the group is kept on this phone."; "Bulbs": one row per bulb with its entity and a chevron (opens that bulb: its name in Home Assistant, remove it from the lamp); "Add a bulb"; "Remove all links" | R-19.4, R-19.5, R-19.8 |
-| `dl-linked-limited` | no field; the name as `headline`, under it in `caption` / `text-secondary` "Sam is not an administrator in Home Assistant, so names can't be changed from the app."; the link actions stay | R-19.3, R-19.9, R-1.6 |
+| `dl-linked-multi` (the bedroom's floor lamp) | `Field` "Name in the app" with the help "The app's own name for the group. Every phone of this home shows it." (it was "kept on this phone"; R-19.11); "Bulbs": one row per bulb with its entity and a chevron (opens that bulb: its name in Home Assistant, remove it from the lamp); "Add a bulb"; "Remove all links" | R-19.4, R-19.5, R-19.8, R-19.11 |
+| `dl-linked-limited` | section 7a | R-19.3, R-19.9, R-26.3 |
 | `dl-linked-failed` | the field shows the old name again; under it a `Note` in `danger`: "Couldn't rename it in Home Assistant" / "The name stays as it was." The field is not marked: the name in it is not wrong | R-19.6, R-19.7 |
 | `dl-linked-unlink` | `Dialog` "Remove the link?" / "Floor lamp stays in the model and shows as not linked. Living room floor lamp stays in Home Assistant."; "Cancel" / `danger` "Remove" | R-18.4 |
 | `dl-room-content` | the name as `headline`; rows "Area" (value, chevron: the list of `dl-area-pick` as a page) and "Name in the model"; then the row "Rename" (opens `rm-rename-content`, which renames the area) | R-19.2, R-6.4 |
@@ -186,6 +196,30 @@ be renamed, the shared `Reason` stands in that row's place.
   stands at the end of the field (`Field trailing`). Not drawn.
 - Once a marker stands, "Place in the house" is replaced by "Move the marker" and "Remove
   the marker" (R-17.2, R-17.3). Not drawn.
+
+## 7a Not an administrator, not connected (2026-11-29; R-26, R-28)
+
+The links are shared, so only an administrator changes them, and only while Home Assistant
+is connected. One pattern for both, from parts that exist:
+
+- A row that would start something stands as a `Reason` (its title in `text-tertiary`, the
+  reason under it, nothing to tap).
+- On a device's page the reason stands once, under the name (no field, the name as
+  `headline`, as before), and the rows under the facts are not available: `Row
+  state="disabled"` (the whole row at `opacity-disabled`, the chevron with it). The facts
+  (the model device, the entity) stay readable.
+
+| Board | What is shown | Scenario |
+|---|---|---|
+| `dl-model-limited` (new) | Devices and model: in the place of the row "Linking setup" the `Reason` "Linking setup" / "Sam is not an administrator in Home Assistant, so devices can't be linked from the app"; the lists stay and open | R-26.1, R-26.2, R-25.9 |
+| `dl-linked-limited` | "Sam is not an administrator in Home Assistant, so names and links can't be changed from the app."; "Change the link", "Add a bulb" and "Remove the link" are not available (before 2026-11-29 the link actions stayed) | R-19.3, R-19.9, R-26.3 |
+| `dl-linked-offline` (new) | the quiet banner "Not connected" in the head; "Home Assistant isn't connected, so the name and the link can't be changed."; the same three rows are not available | R-28.1 |
+| `dl-entity-limited` (new) | a device that is not in the model yet: "Sam is not an administrator in Home Assistant, so this device can't be placed or linked from the app."; "Place in the house" and "Link to a device in the model" are not available | R-26.4 |
+
+Not drawn, the same pattern: "Move the marker" and "Remove the marker" while not connected
+(R-28.2); `dl-notlinked-offer` for a user who is not an administrator, where "Link this
+device" would be a disabled primary button with the same sentence (spec gap: R-26 does not
+name this place).
 
 ## 8 New-devices banner (`dl-banner-shown`, `-night`)
 

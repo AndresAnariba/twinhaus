@@ -15,7 +15,14 @@ rebuilt. It also holds the page "Devices and model" in Settings.
 - The setup runs straight after the Home Assistant setup, can be skipped and finished later
   in Settings; left halfway it starts over and offers confirmed links again (R-1).
 - Four kinds are linked: lamps, radiators, speakers, the robot vacuum (R-2).
-- The links live on the phone; a second phone links again (R-3).
+- Spec update 2026-11-29: the links and the placed markers are kept in Home Assistant, so
+  every phone of the home has them; a second phone does not link again, and the last saved
+  change counts (R-23, R-24, R-27; this replaces "the links live on the phone").
+- The setup starts after the login only when that Home Assistant has no links yet; Settings
+  always offers it (R-25).
+- A user who is not an administrator uses the shared links; the setup, relinking, unlinking
+  and placing markers are disabled with a short note (R-26). While Home Assistant is not
+  reachable the same things wait; the phone's copy keeps the house working (R-28).
 - Rooms first, each matched to an area by name; a room without a match takes any area or
   none; two rooms may share an area (R-6).
 - Then devices room by room. First guess: the house file's entity, otherwise the best name

@@ -1,17 +1,20 @@
 # 02 house-view: home, room and device level, loading, 3D error
 
-Boards: `hv-*` (24, `house-view.jsx`): home 5, room 7, device 3, loading 5, error 3, menu 1.
-Requirement ids: R-1 to R-14 of `house-view` (R-2.3 to R-2.6, R-3.4, R-3.5, R-4.3 to R-4.5,
+Boards: `hv-*` (32, `house-view.jsx`): home 9, zone 4, room 7, device 3, loading 5, error 3, menu 1.
+Requirement ids: R-1 to R-20 of `house-view` (R-2.3 to R-2.6, R-3.4, R-3.5, R-4.3 to R-4.5,
 R-6.2, R-6.3, R-6.5 to R-6.10 are gestures and camera moves with nothing still to draw; they
 are in the Interactions lines).
-New tokens: none.
-New components: none in the shared files. Asked of the shared files (section 9): `House`
-with a camera (`view`), a `Sheet` that carries the mic and can be narrower than the window.
-Status: drawn 2026-11-29; design review round 1 worked in; waits for the owner.
+New tokens: `on-light`, `on-light-fill` (shared, `00-foundation-spec.md`, section 8, "Light as a surface").
+New components: shared `LampTile`, `TH.light`, `PanelHead light` (same section). Local: `Place`
+(a room or a zone in the home panel), `ZonePanel`, `Highlight` (section 9).
+Status: drawn 2026-11-29; design review round 1 worked in. Spec update 2026-11-29 (home
+panel, R-15 to R-20, R-11.4): sections 2, 2a and 3 redrawn, 8 boards added, no id changed;
+waits for a design review and the owner.
 
-Sections: 1 Frame at every level, 2 Home level, 3 Room level, 4 Device level, 5 Phone and
-tablet, both ways, 6 Loading animation (with its motion), 7 The 3D house can't be shown,
-8 Motion, 9 Local compositions and gaps, 10 Raw values, 11 Decisions and open points.
+Sections: 1 Frame at every level, 2 Home level, 2a A zone open in the home panel, 3 Room
+level, 4 Device level, 5 Phone and tablet, both ways, 6 Loading animation (with its motion),
+7 The 3D house can't be shown, 8 Motion, 9 Local compositions and gaps, 10 Raw values,
+11 Decisions and open points.
 
 ## 1 Frame at every level
 
@@ -40,12 +43,39 @@ The frame is the foundation's (`00-foundation-spec.md`, section 9). What this fe
 
 | Board | What is shown | Scenario |
 |---|---|---|
-| `hv-home-rest`, `-night` | the whole house in the default view, weather as text on the ground, sheet at rest with "Home" and the whole-house actions, mic, no reset button | R-1.1, R-1.2, R-5.3, R-12.1, R-13.1 |
-| `hv-home-rest-tablet` | the panel beside the model, with the rooms as a list under the actions | R-11.3 |
+| `hv-home-rest`, `-night` | the whole house in the default view, weather as text on the ground, sheet at rest with "Home" and the whole-house actions, mic, no reset button | R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1 |
+| `hv-home-pulled` | the sheet pulled up: under the actions the zones, then the rooms; no lamp is on, every entry is grey | R-11.4, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20 |
+| `hv-home-pulled-night` | the same with lamps on: an entry lies on the light of its lamps, a room's switch is on | R-15.1, R-15.2, R-16.1, R-19.2, R-19.3, R-20 |
+| `hv-home-nozones-night` | no zone made: no "Zones" group, the rooms only | R-15.3, R-16.1, R-20.3 |
+| `hv-home-rest-tablet`, `-night-tablet` | the panel beside the model: actions, zones, rooms, all in view | R-11.3, R-15.1, R-16.1, R-19, R-20 |
 | `hv-home-zoomed` | pinched in: the model runs under the buttons and the sheet, the reset button is there; the weather has left, because text never stands on the model (it is back with the default framing, cross-fade in `dur-state`). The button looks and stands the same at room and device level | R-6.1, R-6.4, R-7.1, R-7.2, R-7.3 |
 | `hv-home-micoff` | assistant off | R-12.4 |
 
+The home panel (R-15 to R-20; "something similar" to the lamp app's home, in our look). On a
+phone it is the bottom sheet (R-11.4): at rest the head and the four actions, as before;
+pulled up, and always on a tablet, the places follow:
+
+- "Zones" (`SectionTitle`), then the zones the user made, in the order they were made
+  (R-20.1, R-20.2), as `Place` tiles in two columns, gap `space-2`. "Whole home" is not among
+  them (R-15.3). No zone made: the title and the grid are not there (`hv-home-nozones-night`).
+- "Rooms" (`SectionTitle`), then every room of the model, A to Z (R-16.1, R-20.3), as `Place`
+  tiles one under the other, gap `space-2`; `space-4` under the last one.
+- `Place`: `size-tile` high, `radius-sm`, padding `space-4` left and `space-3` right, the name
+  in `body` on one line. With lamps on it lies on their light (`TH.light`: one band per
+  different light, in the order of the lamps), an inset edge of `border` in `hairline`, the name
+  in `on-light` (R-19.2); with none on it is `fill` with the name in `text`. A zone takes the
+  lights of all its rooms. A room ends in one `Switch` for all its lamps (R-19.3), on while
+  any of them is on (on light: `Switch over="light"`); a zone has none. No icon, no
+  brightness, no second line (R-19.4): the tablet's rows with a summary line are gone.
+- Pulled up, the sheet reaches the weather on the ground; the weather leaves in `dur-state`
+  when the sheet's edge meets it and is back when the sheet is at rest.
+- Not connected: every entry is grey, the switches are disabled (no last known light is
+  shown as light); not drawn here, the frame is `ly-home-offline-night`.
+
 Interactions:
+- A tap on a room's tile outside its switch opens the room at room level, as a tap on the
+  room in the model does (R-17.1). The switch acts as the room's lights action of
+  quick-actions, at once (R-19.3). A tap on a zone's tile opens the zone in the panel (section 2a).
 - The app always opens here, in the default isometric view (R-1.1, R-1.2).
 - Tap a room, or a device, in the model: that room opens (R-2.1, R-2.3). Tap the ground:
   nothing happens (R-5.3).
@@ -56,16 +86,46 @@ Interactions:
 - Reset: back to the default view; the button leaves in `dur-state` when the camera is there (R-7.1).
 - Back with the menu or the pulled-up sheet open closes it; otherwise the app is left (R-4.4, R-4.5).
 
+## 2a A zone open in the home panel (`hv-zone-*`)
+
+The camera stays at home level and no room opens (R-18.4); the menu button, the weather and
+the mic stay where they are. The panel changes from "Home" to the zone:
+
+- Head: the zone's name, its rooms as the line under it, the close button; tinted with the
+  light of the lamps that are on in its rooms (`PanelHead light`), plain when none is on.
+- Its scenes as `SceneTile` in two columns, to apply with one tap; the one applied last has
+  the ring (R-18.1). Then the devices of its rooms, room by room in the order of the home
+  panel: the room's name as `SectionTitle`, its lamps as tiles, its other devices as rows
+  (`DeviceList lamps="tiles"`) (R-18.2).
+- In the model the zone's rooms are set apart (R-18.3). That is the viewer's work; the boards
+  stand in for it with the outline of each room's floor in `on-canvas` (`border-focus`) over
+  `on-canvas-fill`. How the viewer does it (lifting the rooms, dimming the others) is open: point 10.
+- Phone at rest: the head and the scenes. Pulled up: everything; longer content scrolls.
+
+| Board | What is shown | Scenario |
+|---|---|---|
+| `hv-zone-rest` | by day, no lamp on: plain head, scenes, the rooms set apart | R-18.1, R-18.3 to R-18.6 |
+| `hv-zone-rest-night` | lamps on: the head on their light | R-18.1, R-18.3, R-18.4 |
+| `hv-zone-pulled-night` | the devices of the zone's rooms | R-18.1, R-18.2 |
+| `hv-zone-rest-night-tablet` | the panel beside the model, all of it | R-18.1 to R-18.4, R-11.3 |
+
+Interactions: the close button, back, or a tap on the empty ground returns to the home panel
+(R-18.5, R-18.6); the highlight leaves with it. A tap on a room in the model opens that room
+(R-2.1). A scene tile applies the scene; a lamp's switch and a device row act as in a room's panel.
+The content is sample content: `zones` and `scenes` draw their own boards.
+
 ## 3 Room level (`hv-room-*`)
 
 The camera stands on the open room (the viewer's own room camera, R-2.2). The panel shows
-the room: name, one line, close button, then its devices as `DeviceRow`. The viewer sets
+the room: name, one line, close button, then its devices: the lamps as tiles in their light,
+the others as `DeviceRow`, and the head tinted with the lamps that are on (device-control
+R-23 to R-25, `05-device-control-spec.md`, section 1). The viewer sets
 the open room apart from its neighbours; the boards cannot (they crop the one home render),
 so the sample camera puts the living room alone in the free area and lets the edges cut the rest.
 
 | Board | What is shown | Scenario |
 |---|---|---|
-| `hv-room-rest`, `-night` | sheet at rest: head, two devices and the third cut by the edge; mic; no reset button | R-2.1, R-2.2, R-4.2, R-5.2, R-11.1, R-12.2, R-13.2 |
+| `hv-room-rest`, `-night` | sheet at rest: head and the first row of lamp tiles, a whole block; mic; no reset button | R-2.1, R-2.2, R-4.2, R-5.2, R-11.1, R-12.2, R-13.2 |
 | `hv-room-pulled` | the sheet pulled up to all its devices; it covers the model, the framing does not change, the mic rides up with it | R-11.2 |
 | `hv-room-rest-tablet`, `-night-tablet` | the panel beside the model, all devices | R-11.3 |
 | `hv-room-portrait-tablet`, `hv-room-landscape` | section 5 | R-10, R-11 |
@@ -77,10 +137,10 @@ Interactions:
 - Tap a device in the model (up to 34 px beside it counts) or its row: device level (R-3.1, R-3.2, R-3.5).
 - The sheet has two stops: at rest (`sheet-peek`) and pulled up (as tall as its content, at
   most up to under the floating buttons; longer content scrolls).
-- A list that goes on is never ended by the panel: it runs to the edge and the edge cuts the
-  next row (the sheet at rest: the third row). Where the edge falls exactly between two rows,
-  as in `hv-room-landscape` (412 high: four rows end 2 dp above the edge), the divider under
-  the last row is what says so; a list that ends has no divider under its last row.
+- The sheet at rest ends on a whole block (the foundation's rule): the head and one row of
+  lamp tiles. In a panel of the full height a list that goes on is never ended by the panel:
+  it runs to the edge and the edge cuts the next row, as in `hv-room-landscape` (412 high:
+  the first row after the tiles is cut); a list that ends has no divider under its last row.
 - Reset, when it is there: home level, default view (R-7.2).
 - Gestures as at home level (R-6.9).
 
@@ -190,6 +250,10 @@ of the model's area, as wide as the sentence in one line and the action, at leas
   panel on a tablet between a level with a list (full height) and the device (as tall as its
   content). Back zooms out the same way (R-2.2, R-3.3, R-4.3).
 - Reset button and mic come and go with a cross-fade in `dur-state`.
+- Home panel to a zone and back: the camera does not move; the panel's content cross-fades
+  and the sheet changes height in `dur-panel`, the highlight in the model fades with it.
+- A lamp goes on or off, or changes its light: the fill of its tile, of its room's entry and
+  of a tinted head cross-fades in `dur-state`, the ink with it; bands do not slide.
 - Sheet between its two stops: `dur-panel`, following the finger while it is dragged.
 - Menu on a tablet: the panel slides in from the left in `dur-panel`, the scrim fades with it.
 - Loading: section 6. It is the one thing in the app that moves on its own besides the
@@ -213,6 +277,9 @@ behind the status bar, off dots are flat. The table is kept as the record.
 | `Weather` | `CanvasText` | the weather feature draws it (the foundation's `layouts.jsx` has the same lines) |
 | `Phone`, `Tablet` | the frame parts, with the mic on the sheet's edge | a second feature draws a house screen: a shared frame with a `Sheet` that carries the mic and a notice |
 | `HomePanel`, `RoomPanel`, `DevicePanel` | `PanelHead`, `ActionTile`, `Row`, `DeviceRow`, `Switch`, `LabeledSlider` | never; sample content of other features |
+| `Place` (2026-11-29) | `Text`, `Switch`, `TH.light` | a second feature lists rooms or zones on their light (zones may): then it moves to the shared file |
+| `ZonePanel` (2026-11-29) | `PanelHead light`, `SceneTile`, `SectionTitle`, `DeviceList lamps="tiles"` | never; sample content of zones and scenes |
+| `Highlight` (2026-11-29) | inline SVG over the render, from `PLAN` | never; a stand-in for the viewer |
 
 Gaps in the shared components, worked around here:
 - Closed: the error uses `Snackbar` with `over="canvas"`, so its ink follows the house like
@@ -228,6 +295,7 @@ Gaps in the shared components, worked around here:
 |---|---|---|
 | `#FFD9A8` | `house-view.jsx` | sample lamp light (device data), warm white, as in `components.jsx` |
 | `#FFF4E8` | `house-view.jsx` | sample lamp light, neutral white |
+| `#FF9A6B` | `house-view.jsx` | sample lamp light, amber (the bedroom's lamp, a scene), as in `components.jsx` |
 | `0.5` | `house-view.jsx` | `FRAME.reveal.model`: the model's opacity on the still `hv-loading-reveal`, the middle of a cross-fade from 0 to 1. Not `opacity-stale`, which means "not connected" |
 
 Also raw, and not design values: `VIEW` (which point of the example home's render stands in
@@ -262,3 +330,17 @@ the app takes both from the manifest), `FRAME` (how far the drawing is on a stil
    token at 400. Not changed here: it is the foundation's token and the content is theirs.
 9. The mixed combinations (light theme at night, dark theme by day) follow the foundation's
    open choice (`00-foundation-spec.md`, 11.6).
+10. Open (viewer, 2026-11-29): setting a zone's rooms apart in the model at home level
+    (R-18.3) needs a bridge call the viewer does not have yet (`focusRoom` moves the camera to
+    one room); the look of the highlight is the renderer's. The boards show an outline.
+11. Open (cross-feature, 2026-11-29): the pulled-up home sheet now holds the zones and the
+    rooms (R-11.4); `weather` put the next 24 hours into the same pulled-up sheet and
+    `quick-actions` its actions, and `scenes` will add the whole-home scenes (scenes R-12).
+    Proposed order, top to bottom: actions, scenes, zones, rooms, then the weather's hours.
+    Their boards were not changed here.
+12. Spec gap (2026-11-29): a room without a lamp has a switch too on the boards (R-19.3 says
+    every room entry has one); whether it is hidden or disabled there is not in the spec.
+13. The spec and the foundation pull apart here, and the spec was followed: R-19.2 asks for
+    entries "tinted with the colours" of the lamps, the foundation for one rich element (the
+    house) and quiet controls. The tint is drawn at the lamp's full light, flat, as bands;
+    by day with every lamp off the panel is as quiet as before.

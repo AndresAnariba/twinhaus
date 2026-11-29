@@ -11,6 +11,7 @@
  *   cp-fields-states           Field: empty, focus, checking, error, stored key, disabled
  *   cp-rows-states             Row and SectionTitle on the page and in a panel; selected, one-line title, leading node, Reason, Page trailing
  *   cp-device-states           DeviceRow, DeviceControl, DeviceList per kind, live and with last known states
+ *   cp-light-states            a lamp's light as a surface: LampTile in its states, DeviceList lamps="tiles", PanelHead light
  *   cp-feedback-kinds          Banner, Snackbar, Dialog (two buttons, one button, waiting)
  *   cp-placeholder-states      empty, loading (with and without icon), error
  *   cp-floating-states         Mic and floating buttons on the ground by day
@@ -22,7 +23,7 @@
 (function () {
   const v = TH.v;
   const {
-    Button, IconButton, Switch, Segmented, LabeledSlider, ColorPicker, Field, Row, SectionTitle, Reason, DeviceRow, LightDot,
+    Button, IconButton, Switch, Segmented, LabeledSlider, ColorPicker, Field, Row, SectionTitle, Reason, DeviceRow, LampTile, LightDot,
     ActionTile, SceneTile, StateBlock, SkeletonRows, Dialog, Banner, Snackbar, Specimen, Columns, Mic, CanvasText, Spinner,
     PanelHead, Page, HouseScreen, DeviceControl, DeviceList, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
   } = TH;
@@ -308,6 +309,57 @@
         </Specimen>
         <Specimen label="On the page (DeviceList), where a white light and off have to stay apart on paper" gap="space-1">
           <DeviceList devices={DEVICES.slice(1, 3)} pad="space-1" />
+        </Specimen>
+      </Columns>
+    )
+  });
+
+  /* ---- cp-light-states --------------------------------------------------------------------------- */
+  /* A lamp's light as a surface: the lamp tile, the lamps of a room as tiles, the tinted head of a panel. */
+  const TILE_LAMPS = [
+    { kind: 'lamp', name: 'Floor lamp', summary: 'On, 64%', level: '64%', dot: { color: LIGHT.amber }, control: 'switch-on' },
+    { kind: 'lamp', name: 'Dining pendant', summary: 'On, 80%', level: '80%', dot: { color: LIGHT.neutral }, control: 'switch-on' },
+    { kind: 'lamp', name: 'Ceiling light', summary: 'Off', dot: { off: true }, control: 'switch-off' },
+    { kind: 'lamp', name: 'Uplight', summary: 'Unreachable', dot: { off: true }, control: 'switch-off', blocked: true }
+  ];
+  const TILE_LIGHTS = [LIGHT.amber, LIGHT.neutral];
+  const pair = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2') };
+  TH.board('components', 'cp-light-states', {
+    title: 'Light as a surface', covers: 'shared', size: TH.SIZE.wide,
+    render: () => (
+      <Columns count={2}>
+        <Specimen label="LampTile: the tile is the lamp's light, the words and the switch are on-light. A colour, a white">
+          <div style={pair}>
+            <LampTile name="Floor lamp" summary="64%" light={LIGHT.sky} on />
+            <LampTile name="Dining pendant" summary="80%" light={LIGHT.warm} on />
+          </div>
+        </Specimen>
+        <Specimen label="Off is grey; pressed">
+          <div style={pair}>
+            <LampTile name="Ceiling light" summary="Off" />
+            <LampTile name="Ceiling light" summary="Off" state="pressed" />
+          </div>
+        </Specimen>
+        <Specimen label="Unreachable; not connected: the last light as a stepped-back dot">
+          <div style={pair}>
+            <LampTile name="Uplight" summary="Unreachable" blocked />
+            <LampTile name="Floor lamp" summary="64%" light={LIGHT.sky} on blocked />
+          </div>
+        </Specimen>
+        <Specimen label="A long name is cut; the switch keeps its place">
+          <div style={pair}><LampTile name="Reading lamp by the window" summary="100%" light={LIGHT.neutral} on /></div>
+        </Specimen>
+        <Specimen label="PanelHead light, DeviceList lamps=&quot;tiles&quot;: the head on the light of the lamps that are on, one band per light">
+          <div style={{ ...card, paddingTop: v('space-6'), paddingBottom: v('space-4') }}>
+            <PanelHead title={ROOM.name} summary={ROOM.summary} light={TILE_LIGHTS} trailing={<IconButton icon="close" kind="fill" over="light" />} />
+            <DeviceList devices={TILE_LAMPS.concat(DEVICES.slice(3, 4))} lamps="tiles" />
+          </div>
+        </Specimen>
+        <Specimen label="No lamp on: the head keeps its normal look">
+          <div style={{ ...card, paddingTop: v('space-6'), paddingBottom: v('space-4') }}>
+            <PanelHead title={ROOM.name} summary="Lights off, 19.0°" trailing={<IconButton icon="close" kind="fill" />} />
+            <DeviceList devices={TILE_LAMPS.slice(2)} lamps="tiles" />
+          </div>
         </Specimen>
       </Columns>
     )

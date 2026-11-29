@@ -5,7 +5,7 @@
  *
  * Exposes on window.TH:
  *   type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider,
- *   ControlLabel, ColorPicker, Field, Row, SectionTitle, Reason, LightDot, DeviceRow, ActionTile,
+ *   ControlLabel, ColorPicker, Field, Row, SectionTitle, Reason, LightDot, light, DeviceRow, ActionTile,
  *   SceneTile, StateBlock, SkeletonRows, Dialog, Masked, Note, Banner, Snackbar, Specimen, Columns
  *
  * A feature board uses these from TH and never copies them. Every state is a prop
@@ -90,9 +90,14 @@
   };
 
   /* A round button with one icon. kind: plain | fill | float (over the house). */
-  function IconButton({ icon, kind = 'plain', state = 'default', tone }) {
+  /* over="light": the button stands on a lamp's light (a tinted head): its ink is on-light in both themes. */
+  function IconButton({ icon, kind = 'plain', state = 'default', tone, over }) {
     const look = { ...ICON_BUTTON_KIND[kind] };
     if (state === 'pressed' && kind !== 'float') { look.background = v('fill-pressed'); }
+    if (over === 'light') {
+      look.color = v('on-light');
+      if (kind === 'fill') { look.background = v('on-light-fill'); }
+    }
     return (
       <div style={{
         ...look, ...stateStyle(state),
@@ -105,18 +110,20 @@
   }
 
   /* ---- Toggles ---------------------------------------------------------------------- */
-  function Switch({ on, state = 'default' }) {
+  /* over="light": the switch stands on a lamp's light and is on: on-light with a white knob, in both themes. */
+  function Switch({ on, state = 'default', over }) {
+    const lit = on && over === 'light';
     return (
       <div style={{
         width: v('size-switch-w'), height: v('size-switch-h'), borderRadius: v('radius-full'), flex: 'none',
-        background: on ? v('inverse') : v('track'), padding: v('space-1'), display: 'flex',
+        background: on ? v(lit ? 'on-light' : 'inverse') : v('track'), padding: v('space-1'), display: 'flex',
         justifyContent: on ? 'flex-end' : 'flex-start',
         boxShadow: on ? 'none' : 'inset 0 0 0 ' + v('border') + ' ' + v('outline'),
         opacity: state === 'disabled' ? v('opacity-disabled') : 1
       }}>
         <div style={{
           width: v('size-switch-knob'), height: v('size-switch-knob'), borderRadius: v('radius-full'),
-          background: on ? v('text-on-inverse') : v('knob'), boxShadow: v('shadow-1'),
+          background: on ? v(lit ? 'light-white' : 'text-on-inverse') : v('knob'), boxShadow: v('shadow-1'),
           display: 'flex', alignItems: 'center', justifyContent: 'center', color: v('inverse')
         }}>
           {state === 'loading' ? <Spinner /> : null}
@@ -197,14 +204,34 @@
   /* ---- Light dot: the one mark that carries colour ------------------------------------ */
   /* color: the lamp's light (data), or a state token name with tone=. off: a flat dot in track, darker than
      the ground and without an edge, so it is never taken for a lit white (a pale disc with an edge). */
-  function LightDot({ color, tone, off }) {
+  /* stale: a last known light on a grey tile, where no word names it: the edge stays at full strength, the
+     fill steps back to opacity-disabled. */
+  function LightDot({ color, tone, off, stale }) {
     return (
       <span style={{
         display: 'inline-block', width: v('size-dot'), height: v('size-dot'), borderRadius: v('radius-full'), flex: 'none',
-        background: off ? v('track') : tone ? v(tone) : color,
+        background: stale ? 'transparent' : off ? v('track') : tone ? v(tone) : color, position: 'relative', overflow: 'hidden',
         border: off || tone ? 'none' : v('border') + ' solid ' + v('hairline-strong')
-      }} />
+      }}>
+        {stale ? <span style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: color, opacity: v('opacity-disabled') }} /> : null}
+      </span>
     );
+  }
+
+  /* ---- A lamp's light as a surface ------------------------------------------------------ */
+  /* lights: the light of the lamps that are on (data), in the order of the lamps. One light is a flat fill;
+     several stand side by side as flat bands of equal width, one per different light, from left to right
+     (lamps with the same light share a band). Never blended: a sample card, not a glow. None: null, and the
+     caller keeps its normal look. What stands on it is drawn in on-light. */
+  /* The different lights of a list, in the order of the lamps (lamps with the same light count once). */
+  const lightsOf = (lights) => (lights || []).filter((one, i) => lights.indexOf(one) === i);
+
+  function light(lights) {
+    const each = lightsOf(lights);
+    if (!each.length) { return null; }
+    if (each.length === 1) { return each[0]; }
+    const part = 100 / each.length;
+    return 'linear-gradient(90deg, ' + each.map((one, i) => one + ' ' + (i * part).toFixed(2) + '% ' + ((i + 1) * part).toFixed(2) + '%').join(', ') + ')';
   }
 
   /* ---- Colour picker ------------------------------------------------------------------ */
@@ -380,24 +407,24 @@
     );
   }
 
-  /* A scene: its name and the lights of its lamps. state: default | pressed | active (the scene applied
-     last: a ring in ink, so the lights read the same as on the other tiles) | disabled (not connected).
+  /* A scene: one round swatch of the lights of its lamps (flat bands, as light() does), then its name on one
+     line. The swatch is the same size on every tile, so the names start at one x. state: default | pressed |
+     active (the scene applied last: a ring in ink, so the swatch reads the same as on the other tiles) |
+     disabled (not connected).
      A ring means "the one of several that is on"; the inverse fill of ActionTile means "applied, tap to undo". */
   function SceneTile({ name, lights, state = 'default' }) {
     const off = state === 'disabled';
     return (
       <div style={{
         ...type('label'), height: v('size-tile'), borderRadius: v('radius-sm'), display: 'flex', alignItems: 'center', gap: v('space-3'),
-        padding: '0 ' + v('space-3'), background: state === 'pressed' ? v('fill-pressed') : v('fill'), color: off ? v('text-tertiary') : v('text'),
+        padding: '0 ' + v('space-3') + ' 0 ' + v('space-2'), background: state === 'pressed' ? v('fill-pressed') : v('fill'),
+        color: off ? v('text-tertiary') : v('text'),
         boxShadow: state === 'active' ? 'inset 0 0 0 ' + v('border-focus') + ' ' + v('text') : 'none'
       }}>
-        {/* the box of three dots, so the name starts at one x on every tile of a grid */}
         <span style={{
-          display: 'flex', gap: v('space-1'), flex: 'none', opacity: off ? v('opacity-disabled') : 1,
-          minWidth: 'calc(3 * ' + v('size-dot') + ' + 2 * ' + v('space-1') + ')'
-        }}>
-          {lights.map((light, i) => <LightDot key={i} color={light} />)}
-        </span>
+          width: v('size-swatch'), height: v('size-swatch'), borderRadius: v('radius-full'), flex: 'none', boxSizing: 'border-box',
+          background: light(lights), border: v('border') + ' solid ' + v('hairline-strong'), opacity: off ? v('opacity-disabled') : 1
+        }} />
         <span style={clip}>{name}</span>
       </div>
     );
@@ -556,7 +583,7 @@
   }
 
   Object.assign(TH, {
-    type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider, ControlLabel, LightDot, ColorPicker,
+    type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider, ControlLabel, LightDot, light, lights: lightsOf, ColorPicker,
     Field, Row, SectionTitle, Reason, DeviceRow, ActionTile, SceneTile, StateBlock, SkeletonRows, Dialog, Masked, Note,
     Banner, Snackbar, Specimen, Columns
   });

@@ -11,9 +11,9 @@
  *   rm-list-offline          the same while Home Assistant is not connected (R-12.1, R-25.1)
  *   rm-list-long             a long name and a long summary: one line each, cut with an ellipsis (R-1.1, R-11.1)
  *   rm-room-long             a long name in the scrolled head beside the banner: the name gives way (R-11.1, R-25.1)
- *   rm-room-content          a room: show in the house, scenes, devices (R-2.1, R-2.2, R-3, R-6.1, R-7.1, R-11.2, R-15.1, R-18.1, R-19, R-23, R-24.1)
+ *   rm-room-content          a room: the head tinted, show in the house, scenes as swatches, lamps in their light (R-2.1, R-2.2, R-3, R-6.1, R-7.1, R-11.2, R-15.1, R-15.2, R-18.1, R-19, R-23, R-24.1, R-26.1)
  *   rm-room-scrolled         the end of the same page: not in the model yet, rename (R-5.1, R-5.2, R-8.1)
- *   rm-room-empty            a room without devices and without scenes (R-20.1, R-20.2)
+ *   rm-room-empty            a room without devices and without scenes: the head as it always was (R-20.1, R-20.2, R-26.2)
  *   rm-room-noarea           a room that goes with no area: the model's name, no rename (R-13.2, R-20.2)
  *   rm-room-offline          not connected: last known states, controls and scenes disabled (R-12.1, R-12.2, R-25.1)
  *   rm-room-offlineend       the end of the same page: renaming disabled, with the reason (R-12.3)
@@ -53,7 +53,9 @@
   /* A long name and a long summary, for the boards that show what gives way (rm-list-long, rm-room-long). */
   const LONG = { key: 'living', name: 'Living room and open kitchen', summary: '4 lights on, 19.5°, 2 speakers playing, robot cleaning' };
   const OFF = { summary: 'Off', dot: { off: true }, control: 'switch-off' };
-  const on = (summary, color) => ({ summary: summary, dot: { color: color }, control: 'switch-on' });
+  /* A lamp that is on. level: the short summary of its tile. color: its colour, or the white of its colour
+     temperature; a lamp that reports neither is shown warm white (device-control R-23.5). */
+  const on = (level, color) => ({ summary: 'On, ' + level, level: level, dot: { color: color }, control: 'switch-on' });
   const PLAYING = 'Paper Lanterns, The Low Tide';   /* what the two speakers play: title, artist (as in device-control.jsx) */
   /* One room opened. area: false = the room goes with no area in Home Assistant. scenes: name and the lights
      of its lamps; active: the scene applied last. A device (the shape of the shared DeviceList): summary, detail,
@@ -68,20 +70,20 @@
         { name: 'Dinner', lights: [LIGHT.amber, LIGHT.warm] }
       ],
       devices: [
-        { kind: 'lamp', name: 'Floor lamp', ...on('On, 60%, warm white', LIGHT.warm) },
-        { kind: 'lamp', name: 'Dining pendant', ...on('On, 80%, neutral white', LIGHT.neutral) },
-        { kind: 'lamp', name: 'Kitchen spots', ...on('On, 70%', LIGHT.neutral) },
+        { kind: 'lamp', name: 'Floor lamp', ...on('60%', LIGHT.warm) },
+        { kind: 'lamp', name: 'Dining pendant', ...on('80%', LIGHT.neutral) },
+        { kind: 'lamp', name: 'Kitchen spots', ...on('70%', LIGHT.warm) },
         { kind: 'lamp', name: 'Uplight', summary: 'Unreachable', dot: { off: true }, control: 'switch-off', blocked: true },
         { kind: 'radiator', name: 'Radiator', summary: 'Heating, now 19.5°', dot: { tone: 'heat' }, target: '21.0°' },
         { kind: 'speaker', name: 'Soundbar', summary: 'Playing, 30%, with Kitchen speaker', detail: PLAYING, dot: { tone: 'sound' }, control: 'pause' },
         { kind: 'speaker', name: 'Kitchen speaker', summary: 'Playing, 20%, with Soundbar', detail: PLAYING, dot: { tone: 'sound' }, control: 'pause' }
       ],
-      unplaced: [{ kind: 'lamp', name: 'Shelf light', ...on('On, 40%, amber', LIGHT.amber) }]
+      unplaced: [{ kind: 'lamp', name: 'Shelf light', ...on('40%', LIGHT.amber) }]
     },
     hall: {
       name: 'Hall', area: false, scenes: [],
       devices: [
-        { kind: 'lamp', name: 'Ceiling light', ...on('On, 50%, neutral white', LIGHT.neutral) },
+        { kind: 'lamp', name: 'Ceiling light', ...on('50%', LIGHT.neutral) },
         { kind: 'vacuum', name: 'Robot vacuum', summary: 'Cleaning, 62% battery', dot: { tone: 'clean' } }
       ],
       unplaced: [{ kind: 'lamp', name: 'Coat rack light', ...OFF }]
@@ -220,15 +222,21 @@
             <Button kind="secondary" size="control-sm">{COPY.emptyAction}</Button>
           </div>
         ) : null}
-        <DeviceList devices={room.devices.slice(tail || 0)} stale={stale} />
+        <DeviceList devices={room.devices.slice(tail || 0)} stale={stale} lamps="tiles" />
         {room.unplaced.length ? <SectionTitle>{COPY.unplaced}</SectionTitle> : null}
-        <DeviceList devices={room.unplaced} stale={stale} />
+        <DeviceList devices={room.unplaced} stale={stale} lamps="tiles" />
         <div style={{ marginTop: v('space-6') }}>
           {why ? <Reason title={COPY.rename} body={why} /> : <Row title={COPY.rename} subtitle={COPY.renameLine} trailing="chevron" divider={false} />}
         </div>
       </div>
     );
   }
+
+  /* The light of the room's lamps that are on, in the order of the lamps: what tints the room's head (R-26).
+     None while not connected: a last known light is not shown as light, the head keeps its normal look. */
+  const lightsOf = (id, state) => (state === 'offline' ? [] : ROOM[id].devices.concat(ROOM[id].unplaced)
+    .filter((device) => device.control === 'switch-on' && device.dot.color && !device.blocked)
+    .map((device) => device.dot.color));
 
   /* The device controls on top of Rooms: the shared panel of device-control, at rest (dc-lamp-rest-night). */
   const lampPanel = <LampPanel lamp={LAMP} on more={false} />;
@@ -255,7 +263,7 @@
   /* title: the head of the second pane. close: the pane holds a sub-page, which closes with a close button at
      the end of its head (the only back arrow is the list's). over: what stands on top, on a scrim, in the
      room's pane. */
-  function Panes({ current, title, close, over, children }) {
+  function Panes({ current, title, close, over, light, children }) {
     const columns = { display: 'flex', justifyContent: 'center', height: '100%' };
     return (
       <div style={whole}>
@@ -267,7 +275,7 @@
           </div>
           <div style={{ width: v('border'), flex: 'none', background: v('hairline'), marginTop: v('board-status') }} />
           <div style={{ width: v('content-max'), flex: 'none' }}>
-            <AppBar title={title} back={false} trailing={close ? <IconButton icon="close" /> : null} />
+            <AppBar title={title} back={false} light={light} trailing={close ? <IconButton icon="close" /> : null} />
             {children}
           </div>
         </div>
@@ -295,6 +303,7 @@
   const room = (id, extra) => () => (
     <Page
       title={oneLine(extra && extra.long ? LONG.name : ROOM[id].name)} compact={Boolean(extra && extra.tail)} banner={extra && extra.state === 'offline' ? 'offline' : null}
+      light={lightsOf(id, extra && extra.state)}
       over={extra && extra.device ? <Sheet peek={false} handle={false}>{lampPanel}</Sheet> : null}
     >
       <RoomBody id={id} state={extra && extra.state} tail={extra && extra.tail} />
@@ -309,9 +318,9 @@
   TH.board('rooms', 'rm-list-long', page('Rooms: a long name and a long summary', 'R-1.1, R-11.1', () => <Page title={COPY.rooms}><RoomList long /></Page>));
 
   /* A room */
-  TH.board('rooms', 'rm-room-content', page('A room', 'R-2.1, R-2.2, R-3, R-6.1, R-7.1, R-11.2, R-15.1, R-18.1, R-19, R-23, R-24.1', room('living')));
+  TH.board('rooms', 'rm-room-content', page('A room', 'R-2.1, R-2.2, R-3, R-6.1, R-7.1, R-11.2, R-15.1, R-15.2, R-18.1, R-19, R-23, R-24.1, R-26.1', room('living')));
   TH.board('rooms', 'rm-room-scrolled', page('A room, the end of the page', 'R-5.1, R-5.2, R-8.1', room('living', { tail: TAIL })));
-  TH.board('rooms', 'rm-room-empty', page('A room without devices and scenes', 'R-20.1, R-20.2', room('bathroom')));
+  TH.board('rooms', 'rm-room-empty', page('A room without devices and scenes', 'R-20.1, R-20.2, R-26.2', room('bathroom')));
   TH.board('rooms', 'rm-room-noarea', page('A room that goes with no area', 'R-13.2, R-20.2', room('hall')));
   TH.board('rooms', 'rm-room-offline', page('A room: not connected', 'R-12.1, R-12.2, R-25.1', room('living', { state: 'offline' })));
   TH.board('rooms', 'rm-room-offlineend', page('A room: not connected, the end of the page', 'R-12.3', room('living', { tail: TAIL, state: 'offline' })));
@@ -331,10 +340,10 @@
 
   /* Tablet */
   TH.board('rooms', 'rm-room-content-tablet', tablet('Rooms, tablet: the list beside the room', 'R-1.1, R-2.1, R-6.1', () => (
-    <Panes current="living" title={ROOM.living.name}><RoomBody id="living" /></Panes>
+    <Panes current="living" title={ROOM.living.name} light={lightsOf('living')}><RoomBody id="living" /></Panes>
   )));
   TH.board('rooms', 'rm-room-device-tablet', tablet('Rooms, tablet: device controls on top', 'R-16.1', () => (
-    <Panes current="living" title={ROOM.living.name} over={<SidePanel fit>{lampPanel}</SidePanel>}><RoomBody id="living" /></Panes>
+    <Panes current="living" title={ROOM.living.name} light={lightsOf('living')} over={<SidePanel fit>{lampPanel}</SidePanel>}><RoomBody id="living" /></Panes>
   )));
   TH.board('rooms', 'rm-rename-typed-tablet', tablet('Rename a room, tablet', 'R-8.1', () => (
     <Panes current="living" title={COPY.renameTitle + RENAME.typed.room} close><RenameForm state="typed" /></Panes>

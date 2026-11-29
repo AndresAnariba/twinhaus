@@ -28,6 +28,10 @@ Every change shows at once in the 3D model.
   command (R-13). Sliders send while dragging and on release (R-14).
 - An unavailable device says "Unreachable" and its controls are disabled (R-20).
 - A device that is not in the model yet opens its controls without a camera move (R-22).
+- Spec update 2026-11-29: in the room's panel each lamp is shown in its current colour, an
+  off lamp grey, a white lamp in its white temperature or warm white (R-23); the panel's
+  head is tinted with the lamps that are on (R-24); each lamp has its own switch in the
+  panel, and a tap elsewhere on it opens the lamp (R-25, which adds to R-19).
 
 ## Design decisions added here
 
@@ -40,6 +44,9 @@ Every change shows at once in the 3D model.
   pick; "Clean n rooms" starts, "Done" leaves.
 - "Stop" and "Dock" are disabled while they would do nothing.
 - The phone sheet at rest ends on a whole block of controls; only a list is cut by the edge.
+- Lamps are tiles in two columns before the other devices: a tile is the lamp's light, with
+  its name, its level and its switch in one ink. The colour is shown, not put in words.
+- A tinted head is flat bands of the lamps' light, one per different light; never a blend.
 - Six fixed swatches in the colour picker.
 - No pending look: a control shows the new state at once and goes back if the command fails.
 

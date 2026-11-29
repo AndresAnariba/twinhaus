@@ -23,6 +23,14 @@ gestures on it, and what is shown while the house loads or when it can't be show
 - Phone: the panel is a sheet that can be pulled up. Tablet in landscape: beside the model (R-11).
 - The mic is there at every level once the assistant is on, hidden while it is off (R-12).
 - The menu is reachable at every level (R-13).
+- Spec update 2026-11-29: at home level the panel also shows the zones the user made (never
+  "Whole home") and lists every room; zones first in the order they were made, then the
+  rooms A to Z (R-15, R-16, R-20). On a phone the home panel is the bottom sheet (R-11.4).
+- A tap on a room in the panel opens it like a tap in the model; a tap on a zone opens the
+  zone in the panel (its scenes, the devices of its rooms), its rooms are set apart in the
+  model, the camera stays; back or a tap on the ground returns (R-17, R-18).
+- An entry shows its name, tinted with the light of its lamps that are on; a room has one
+  switch for all its lamps; no icon and no brightness bar in the first version (R-19).
 
 ## Design decisions added here
 
@@ -33,6 +41,11 @@ gestures on it, and what is shown while the house loads or when it can't be show
 - Leaving a room or a device is a close button in the panel's head; the menu button stays put.
 - The reset button shows, at every level, only while the user has moved the camera by hand.
 - Tablet in portrait uses the sheet; a phone in landscape uses the panel beside the model.
+- The owner likes how a lamp app shows rooms, lamps and scenes in their colours. The idea is
+  taken, not the look: a place lies on the light of its lamps as flat bands, one per
+  different light, with one ink on it; nothing is blended and nothing glows.
+- Zones are small tiles in two columns, rooms a list of wide tiles with their switch; the
+  phone's sheet at rest stays as it was and shows them when pulled up.
 
 ## Not drawn
 

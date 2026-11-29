@@ -30,16 +30,19 @@ working, say plainly when it is not, and let the user see, change or switch it i
 - A failed command reverts the model and shows a short message (R-13).
 - Settings > Connection shows status, address, version and user, and offers change address
   and switch home. There is no log out (R-14 to R-17).
-- Changing the address keeps links, scenes and automations; the same Home Assistant keeps
-  the login (R-15).
-- Switch home asks keep or delete, and nothing changes until the other home is connected (R-16).
+- Changing the address keeps links, scenes, zones, markers and automations; the same Home
+  Assistant keeps the login (R-15, R-15.5).
+- Scenes, zones, device links and markers are kept in Home Assistant (2026-11-29). So switch
+  home asks nothing about them: they stay in the first Home Assistant, the phone's copy is
+  deleted, and they are shown again after switching back. Nothing changes until the other
+  home is connected (R-20; R-16 was removed).
 
 ## Design decisions added here
 
 - The setup shows the home's model, greyed, with the form as the sheet (phone) or in the
   panel (tablet). The app's one rich element is there from the first second.
 - Address and both ways to log in are one step.
-- Switch home is a page with two choices, not a dialog.
+- Switch home is a page that says where the data stays and has one button; it asks no question.
 - The words: the screens say "Home Assistant", "address", "token", "home"; never "server",
   "instance", "URL" or "authenticate".
 

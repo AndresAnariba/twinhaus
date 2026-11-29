@@ -1,9 +1,10 @@
 # 01 ha-connection: setup, connection entry, banners
 
-Boards: `hc-*` (37, `ha-connection.jsx`): setup 17, token 2, connection 5, change address 4,
-switch home 2, banners 4, certificate changed 1, failed command 2.
+Boards: `hc-*` (36, `ha-connection.jsx`): setup 17, token 2, connection 5, change address 4,
+switch home 1, banners 4, certificate changed 1, failed command 2.
 Design review round 1 worked in (2026-11-29, 13 findings, all fixed; section 10.8).
-Requirement ids: R-1 to R-19 of `ha-connection` (R-6, R-8, R-9 have nothing to draw).
+Spec update 2026-11-29 (shared data kept in Home Assistant): section 5 redrawn, R-16 gone, R-20 in.
+Requirement ids: R-1 to R-20 of `ha-connection` (R-6, R-8, R-9 have nothing to draw; R-16 was removed).
 New tokens: none.
 New components: none of its own. `Page`, `Note` and `Masked` moved to the shared files when
 settings needed them too (section 8); `Fingerprint` stays local.
@@ -45,7 +46,7 @@ Sheet content, top to bottom, gutter `space-6`, gaps `space-4`:
 | `hc-setup-http` | content | `Note` caution "This connection is not encrypted"; buttons stay enabled | R-4.1 |
 | `hc-setup-cancelled` | error | plain `Note` "Login cancelled", primary reads "Try again", token option stays | R-5.3 |
 | `hc-setup-failed` | error | `Note` danger "Login failed", primary "Try again", token option stays | R-5.4 |
-| `hc-setup-switching` | empty | reached from Switch home: a floating back button, other summary; the model at full opacity, because the first home is still connected | R-16.4, R-16.5 |
+| `hc-setup-switching` | empty | reached from Switch home: a floating back button, other summary; the model at full opacity, because the first home is still connected | R-20.5, R-20.6 |
 
 Interactions:
 - Tap "Log in with Home Assistant": the address is checked (`hc-setup-checking`); on success
@@ -59,7 +60,7 @@ Interactions:
   and leaves the address editable (R-2.9).
 - An address that starts with `http://` shows the caution note as soon as it is typed and
   until the setup ends; an `https://` address never shows it (R-4.1, R-4.2).
-- `hc-setup-switching`: the back button returns to Settings > Connection and nothing changes (R-16.5).
+- `hc-setup-switching`: the back button returns to Settings > Connection and nothing changes (R-20.6).
 
 ## 2 Token (`hc-token-*`)
 
@@ -114,14 +115,19 @@ self-signed and http notes; they are not drawn again.
 
 ## 5 Switch home (`hc-switch-*`)
 
-A page, not a dialog: the question needs two answers and a way back. Text: "The app logs out
-of this Home Assistant. What should happen to its links, scenes and automations?" Two
-choice rows, "Keep them" and "Delete them", each with one line on what follows. A row that
-is not chosen ends in a ring (`Row trailing="choice"`), the chosen one in the check.
-Nothing is chosen at first and the button is disabled (R-16.1).
-- Keep chosen: primary "Switch home". Delete chosen: `danger` "Delete and switch home" (R-16.3).
+Redrawn 2026-11-29 with the spec update (R-16 removed, R-20): scenes, zones, device links and
+markers are kept in Home Assistant, so switching home asks nothing about them. `hc-switch-ask`
+(the id stays) is one page: `body` in `text-secondary` "The app logs out of this Home Assistant
+and connects to another one.", `space-4` under it a plain `Note` (no tone, no icon) "Nothing is
+lost" with "Scenes, zones, device links, markers and automations are kept in this Home
+Assistant. They are here again when you switch back.", then `space-6` and one primary button
+"Switch home" over the full width. No choice rows, no `danger` button (R-20.1 to R-20.4). The
+board `hc-switch-delete` is gone with the question.
 - The button opens the setup for the other home (`hc-setup-switching`). The first home stays
-  connected until the other one is; back at any point changes nothing (R-16.4, R-16.5).
+  connected until the other one is; back at any point changes nothing (R-20.5, R-20.6). The
+  phone's copy of the first home's data is dropped when the other home is connected (R-20.3);
+  nothing on screen.
+- "Change address" now says "Links, scenes, zones and automations stay" under its row (R-15.1, R-15.5).
 
 ## 6 Connection down (`hc-banner-*`, `hc-certificate-changed`, `hc-command-failed`)
 
@@ -180,8 +186,8 @@ Gaps in the shared components, worked around here:
 - `Sheet` and `House` are placed absolutely, so a sheet as tall as its content needs the
   board to measure it (`SetupPhone`). A `Sheet` that reports its height would remove that.
 - `Field` has no caution help; the caution text is a `Note` under the field.
-- `Dialog` has two actions. Switch home was drawn as a page for that reason and because it
-  reads better.
+- Switch home stays a page although it no longer asks a question: it logs the app out, and the
+  page is the one place that says where the home's data is.
 
 ## 9 Raw values
 
@@ -203,8 +209,8 @@ The sheet's measured height in `SetupPhone` is computed at render time and is no
    asks again.
 5. Open (spec gap): on `hc-address-different` only the browser login is offered; whether
    "Use a token instead" belongs there too is not in the spec.
-6. Open: "Delete them" says "removed from the app for good". Whether automations are also
-   removed from Home Assistant is decided by the automations feature; the line follows it.
+6. Closed 2026-11-29: "Delete them" is gone with the keep-or-delete question (R-20); the data
+   of a home stays in its Home Assistant.
 7. The mixed combinations (light theme at night, dark theme by day) follow the foundation's
    open choice (`00-foundation-spec.md`, 11.6).
 8. Design review round 1: all 13 findings fixed. One deviation: the masked token's marks are

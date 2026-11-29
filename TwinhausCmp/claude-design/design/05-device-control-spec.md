@@ -1,10 +1,11 @@
 # 05 device-control: the room panel and the controls of a lamp, a radiator, a speaker and the robot vacuum
 
-Boards: `dc-*` (41, `device-control.jsx`): room panel 10, lamp 11, radiator 6, speaker 5, robot vacuum 9.
-Requirement ids: R-1 to R-22 of `device-control` (R-15 to R-18 are what the 3D model shows and
+Boards: `dc-*` (42, `device-control.jsx`): room panel 11, lamp 11, radiator 6, speaker 5, robot vacuum 9.
+Requirement ids: R-1 to R-25 of `device-control` (R-15 to R-18 are what the 3D model shows and
 have nothing native to draw; R-8, R-13, R-14 and R-19 are behaviour and stand in the
 Interactions lines), plus the states of `ha-connection` R-11 and R-13 on these panels.
-New tokens: none.
+Spec update 2026-11-29 (R-23 to R-25): section 1 redrawn, `dc-room-colour-night` added, no id changed.
+New tokens: `on-light`, `on-light-fill` (shared; `00-foundation-spec.md`, section 8, "Light as a surface").
 New components: none in the shared files. Asked of the shared files (section 9): icons
 `previous` and `next`, a second summary line in `DeviceRow`, `ColorPicker` for a lamp with one
 mode, a shared frame of the house screen, a `LightDot` whose off state cannot be taken for
@@ -22,12 +23,34 @@ model does) is `02-house-view-spec.md`; these boards replace the sample content 
 
 ## 1 Room panel (`dc-room-*`)
 
-`PanelHead`: the room's name, one line about it, the close button. Then one `DeviceRow` per
-device, `size-row` high, with a `hairline` between rows and none under the last.
+`PanelHead`: the room's name, one line about it, the close button. Then the room's lamps as
+tiles and one `DeviceRow` per other device, `size-row` high, with a `hairline` between rows
+and none under the last.
+
+Redrawn 2026-11-29 with the spec update (R-23 to R-25; the lamp app's idea in our look). The
+parts are shared: `00-foundation-spec.md`, section 8, "Light as a surface".
+
+- Lamps (R-23, R-25): the lamps of the room come first, as `LampTile` in two columns
+  (`DeviceList lamps="tiles"`). A lamp that is on is a tile in its current light: its colour
+  (R-23.1), the white of its colour temperature (R-23.4), warm white when it reports neither
+  (R-23.5, "Kitchen spots"); the name, the level ("60%") and the switch are `on-light`. A lamp
+  that is off is a grey tile (`fill`) that says "Off" (R-23.3). The tile follows Home
+  Assistant: a new colour is the new fill, cross-faded in `dur-state` (R-23.2).
+- Each tile ends in its own `Switch`, which acts at once and shows the new state before Home
+  Assistant confirms it (R-25.1, R-25.2, section 2); a tap anywhere else on the tile opens the
+  lamp at device level (R-25.3). The switch's touch target is `size-touch`.
+- The head (R-24): with lamps on, `PanelHead light`: a flat band from the panel's top edge to
+  under the summary, one band per different light in the order of the lamps (lamps that are
+  not in the model yet count), the words and the close button in `on-light`. With no lamp on,
+  and while not connected, the head keeps its normal look (R-24.2).
+- "Unreachable" (R-20.1) on a tile: grey, the summary says "Unreachable", the switch is
+  disabled. Not connected: grey tiles, the last known level with the last light as a
+  stepped-back dot before it.
+- The sheet at rest: the head and the first row of tiles (two lamps), a whole block.
 
 | Kind | Summary (caption, after the light dot) | Dot | Trailing |
 |---|---|---|---|
-| lamp | "On, 60%, warm white" or "Off"; a lamp without colour: "On, 70%" (R-2.1, R-2.2) | the lamp's own light; hollow when off | `Switch` |
+| lamp (a tile, see above; this row is its look where a list still shows lamps as rows) | "On, 60%" or "Off" (R-2.1, R-2.2); on the tile "60%" or "Off" | the lamp's own light; the flat off dot when off | `Switch` |
 | radiator | "Heating, now 19.5°" or "Idle, now 21.0°": the measured temperature (R-3.1) | `heat` while Home Assistant reports heating, else hollow | the target temperature in `body`, `text` (R-3.3): a value in a row is never heavier than the names around it |
 | speaker | "Playing, 30%, with Kitchen speaker" or "Paused, 30%": state, volume, group (R-4.2 to R-4.4); a second line while playing: "Paper Lanterns, The Low Tide", title then artist (R-4.1) | `sound` while playing, else hollow | `IconButton` pause or play, `fill` |
 | robot vacuum | "Cleaning, 62% battery"; the states are Cleaning, Docked, Returning, Error (R-5.1, R-5.2) | `clean` while cleaning or returning, `danger` on error, else hollow | none |
@@ -37,8 +60,9 @@ device, `size-row` high, with a `hairline` between rows and none under the last.
   the model yet" (`SectionTitle`), because a tap on them does not move the camera (R-1.2, R-22).
 - Colour in words: whites by colour temperature (warm white up to 3000 K, neutral white up to
   4500 K, cool white above), colours by the nearest of eight plain names (red, amber, yellow,
-  green, turquoise, blue, violet, pink). The dot shows the exact light; the words are for
-  reading aloud and for a glance.
+  green, turquoise, blue, violet, pink). Since 2026-11-29 the words are not drawn in the
+  room's panel (the tile shows the exact light); they are what a screen reader says for the
+  tile ("Floor lamp, on, 60%, warm white").
 - Temperatures have as many decimals as the radiator's step has, in the unit chosen in
   Settings, without the unit letter (R-3.2, `dc-room-fahrenheit-night`).
 - A speaker's second line makes its row taller (two caption lines); the first line keeps the
@@ -50,16 +74,18 @@ device, `size-row` high, with a `hairline` between rows and none under the last.
   a long title may lose its end, the group may not. Two grouped speakers repeat the track
   because each row has to stand alone.
 - `dc-room-on` shows lamps that are on in the light theme beside a lamp that is off: a white
-  light is a pale disc with an edge, off is a flat dot in `track` (the shared `LightDot`,
-  changed with the shared pass; "hollow" in the table above now reads "the flat off dot").
-- "Unreachable" (R-20.1): the row in `stale` (name and summary at full contrast, the icon and
-  the dot step back), the summary says "Unreachable", the control is disabled.
+  light is a pale tile with a `hairline` edge and an ink switch, off is a grey tile with the
+  switch off ("hollow" in the table above reads "the flat off dot").
+- "Unreachable" (R-20.1) on a row (other kinds): the row in `stale` (name and summary at full
+  contrast, the icon and the dot step back), the summary says "Unreachable", the control is disabled.
 
 | Board | What is shown | Scenario |
 |---|---|---|
-| `dc-room-rest`, `-night` | sheet at rest: head, two rows, the third cut by the edge | R-1.1, R-2.1, R-2.2, R-19.1 |
-| `dc-room-pulled-night` | every device: lamps on, off and unreachable, radiator, two grouped speakers, one device not in the model yet | R-1.1, R-1.2, R-2 to R-4, R-20.1 |
-| `dc-room-on` | the same list in the light theme over the day house, lamps on | R-2.1, R-2.2 |
+| `dc-room-rest` | sheet at rest, everything off: a plain head, two grey lamp tiles | R-1.1, R-2.2, R-19.1, R-23.3, R-24.2 |
+| `dc-room-rest-night` | sheet at rest, lamps on: the head tinted, two tiles in their white | R-1.1, R-2.1, R-23.4, R-24.1, R-25 |
+| `dc-room-pulled-night` | every device: lamps on (two whites, one without a temperature) and unreachable, radiator, two grouped speakers, one lamp not in the model yet | R-1.1, R-1.2, R-2 to R-4, R-20.1, R-23.3 to R-23.5, R-25 |
+| `dc-room-colour-night` (new) | the same room after lamps got a colour: tiles in amber and sky, the head in four bands | R-23.1, R-23.2, R-24.1 |
+| `dc-room-on` | the same list in the light theme over the day house, lamps on | R-2.1, R-2.2, R-23.4, R-24.1 |
 | `dc-room-rest-tablet`, `-night-tablet` | the panel beside the model, the whole height | R-1 to R-4 |
 | `dc-room-fahrenheit-night` | the same room with °F chosen | R-3.2 |
 | `dc-room-hall-night` | a room with the robot vacuum | R-5.1, R-5.2, R-1.2 |
@@ -67,7 +93,8 @@ device, `size-row` high, with a `hairline` between rows and none under the last.
 | `dc-room-offline-night` | not connected: section 7 | ha-connection R-11 |
 
 Interactions:
-- Tap a row, or the device in the model: device level; the state does not change (R-19.1).
+- Tap a row or a lamp's tile outside its switch, or the device in the model: device level; the
+  state does not change (R-19.1, R-25.3).
   A row of a device that is not in the model yet: its controls, the camera stays (R-22.1).
 - The switch, the play button: the command at once, section 2 (R-13.1).
 - The button of the empty room opens Settings > Devices and model (R-1.3).
@@ -199,7 +226,7 @@ night, two rooms picked by day and at night (the list, the tablet).
 |---|---|---|
 | Unreachable (R-20.2) | `dc-lamp-unreachable` | the first line says "Unreachable" where the state stood (lamp: the switch row; radiator and robot: the caption; speaker: the line under the title); every control at `opacity-disabled`; no value is shown |
 | A command failed or was not confirmed in time (R-13.3, ha-connection R-13) | `dc-lamp-failed` | panel and model are back in the state before; `Snackbar over="canvas"` in the line of the mic: "Couldn't switch on Floor lamp" (the verb of the command, the device's name) |
-| Not connected (ha-connection R-11) | `dc-room-offline-night`, `dc-lamp-offline-night` | the banner; the model at `opacity-stale`; the line under the name says "Last known states" (room) or "Last known state" (device); values stay readable, controls and the mic are disabled |
+| Not connected (ha-connection R-11) | `dc-room-offline-night`, `dc-lamp-offline-night` | the banner; the model at `opacity-stale`; the line under the name says "Last known states" (room) or "Last known state" (device); values stay readable, controls and the mic are disabled; the room's head is not tinted and its lamp tiles are grey, each with its last light as a stepped-back dot |
 
 The other kinds follow the lamp; they are not drawn again.
 
@@ -254,7 +281,7 @@ with two `IconButton`s. `heating` may still want it in a row.
 | `#FFD9A8` | `device-control.jsx` | sample lamp light (device data), warm white; also a swatch |
 | `#FFF4E8` | `device-control.jsx` | sample lamp light, neutral white; also a swatch |
 | `#FF9A6B` | `device-control.jsx` | sample lamp light, amber; also a swatch |
-| `#8FC8FF` | `device-control.jsx` | swatch, sky |
+| `#8FC8FF` | `device-control.jsx` | swatch, sky; also a sample lamp light on `dc-room-colour-night` |
 | `#B79CFF` | `device-control.jsx` | swatch, violet |
 | `#9BE0B0` | `device-control.jsx` | swatch, leaf |
 

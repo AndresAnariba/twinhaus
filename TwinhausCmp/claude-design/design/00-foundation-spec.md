@@ -1,12 +1,14 @@
 # 00 Foundation: tokens, shared components, the frame of a screen
 
-Boards: `fd-*` (4, foundations.jsx), `cp-*` (14, components.jsx), `ly-*` (10, layouts.jsx; two are
+Boards: `fd-*` (4, foundations.jsx), `cp-*` (15, components.jsx), `ly-*` (10, layouts.jsx; two are
 variants `-a`, `-b` that wait for the owner's choice, section 11.6).
 Requirement ids: none (shared by every feature; `covers: 'shared'`).
 New tokens: all of `tokens.css`.
 New components: all of `shared-ui.jsx`, `shared-house.jsx` and `icons.jsx` (section 8).
 Status: design review round 1 worked in (2026-11-29); shared pass after six features
-(2026-11-29, section 8 "Shared pass" and 11.7 to 11.9); waits for the owner's approval.
+(2026-11-29, section 8 "Shared pass" and 11.7 to 11.9); "Light as a surface" added with the
+spec update of 2026-11-29 (section 8, 11.11; tokens `on-light`, `on-light-fill`, component
+`LampTile`, board `cp-light-states`); waits for the owner's approval.
 
 Sections: 1 Direction, 2 Three axes, 3 Colour, 4 Type, 5 Space, radius, size, elevation,
 6 Icons, 7 Motion, 8 Components, 9 Frame of a screen (phone and tablet), 10 Raw values,
@@ -57,6 +59,7 @@ sampled from the night render). Boards use roles, not materials.
 | `heat`, `sound`, `clean` | device states, the same hues the model uses for its own indicators |
 | `danger`, `caution` | errors and deleting; warnings. In the light theme `heat` is orange, `caution` olive and `danger` crimson, so the three stay apart at dot size |
 | `gradient-hue`, `gradient-kelvin`, `light-white` | the colour field and the warmth track; lamp light, the same in both themes |
+| `on-light`, `on-light-fill` | ink and a quiet button's fill on a lamp's light used as a surface (section 8, "Light as a surface"); the same in both themes |
 | `scrim` | behind a dialog and behind the menu on a tablet |
 | `canvas-veil` | behind the status bar while the model is zoomed and runs under it: the ground's colour at 0.92 across the bar, fading to nothing over the same height below it. Follows the house (section 9) |
 
@@ -210,9 +213,29 @@ files built locally (rule of two). Every part has a specimen on the `cp-*` board
 | `DeviceControl`, `DeviceList` | `cp-device-states` | the control at the end of a device row by kind (switch; play or pause as `IconButton` `fill`; a radiator's target in `body`; a robot vacuum has none) and the rows of a room from data; `stale`, `blocked`, `more` |
 | `LampPanel`, `RadiatorPanel`, `SpeakerPanel`, `VacuumPanel` | `cp-panels-states` | the panel of one device, drawn by device-control (`05-device-control-spec.md`, sections 3 to 6, has the rules); data comes in as props, the words of the controls are the panel's. `more={false}`: the phone sheet at rest. Under the last thing a panel draws there is `space-6`, like the gutter (a row or a slider that ends the panel brings part of it) |
 
+Light as a surface (2026-11-29, spec update "home panel": house-view R-15 to R-20,
+device-control R-23 to R-25, rooms R-15.2 and R-26, scenes tiles). The owner likes how a lamp
+app shows the colours of lamps and scenes; the idea is taken, the look stays the foundation's:
+the light dot grows into a surface. Flat and matt, never blended, never a glow. All additive:
+without the new props every component draws as before. Specimens: `cp-light-states`, and
+`cp-buttons-states` for the scene tile.
+
+| Part | Board | Rule |
+|---|---|---|
+| tokens `on-light`, `on-light-fill` | `cp-light-states` | what is drawn on a lamp's light: one ink (`slate-800`) in both themes, because the light is the surface there; `on-light-fill` is a quiet round button on it. There is no second text role on light: a summary on light is `on-light` too. 4.5:1 or more on every light of `gradient-hue` and `gradient-kelvin` (lowest: about 5.3:1 on the red end). A lamp's light is always shown as the picker shows it: its hue at the picker's strength, its white on the warmth track, never the raw, darker colour a lamp may report; that is what keeps the ink readable (for the plan: the mapping from a lamp's state to this light) |
+| `TH.light(lights)` | `cp-light-states` | the fill made of the light of the lamps that are on, in the order of the lamps: one light is a flat fill; several stand side by side as flat bands of equal width, one per different light (lamps with the same light share a band). A sample card, not a gradient. No light: `null`, the caller keeps its normal look. Not connected: no light is passed, a last known light is never shown as light |
+| `LampTile name summary light on blocked state` | `cp-light-states` | one lamp in a room's panel. `radius-sm`, padding `space-3`; the name in `label` on one line, `space-2` under it the summary in `caption` and the `Switch` at the end. Lit: the fill is the lamp's light (its colour, the white of its colour temperature, warm white when it reports neither), an inset edge of `border` in `hairline`, words and switch in `on-light`. Off: `fill`, name `text`, summary `text-secondary`: grey. `blocked` (unreachable, not connected): grey, switch disabled; a lamp last known as on keeps its light as a `LightDot` at `opacity-disabled` before the summary. The summary is short ("60%", "Off", "Unreachable"): the colour is not put in words. The switch acts at once (touch target `size-touch`); a tap elsewhere opens the lamp. `pressed`: `fill-pressed` |
+| `DeviceList lamps="tiles"` | `cp-light-states` | the room's panel: the lamps of the list first, as `LampTile` in two columns (gap `space-2`, inside the gutter, `space-2` before the rows), then the other devices as rows. A device's `level` is the tile's summary. Without the prop: rows, as before |
+| `PanelHead light` | `cp-light-states` | the head of a room (or a zone) tinted: a flat band of `TH.light` from the panel's top edge to `space-4` under the summary, title and summary in `on-light`, then `space-4` before the content. The close button is passed with `over="light"` |
+| `Sheet light`, `SidePanel light`, `HouseScreen light` | `dc-room-rest-night`, `-night-tablet` | the same lights for the top zone of the panel (the handle's zone of the sheet, the top padding of the side panel), so the band starts at the edge. The handle on light is `on-light` at `opacity-disabled` |
+| `AppBar light`, `Page light`, `StatusBar over="light"` | `rm-room-content`, `-tablet` | the head of a room's page tinted: the band runs from the top of the screen to under the name (compact: to under the row), name, back arrow and status bar in `on-light`, `space-2` before the content |
+| `Switch over="light"`, `IconButton over="light"` | `cp-light-states` | on light a switch that is on is `on-light` with a `light-white` knob; an icon button's ink is `on-light`, its `fill` is `on-light-fill` |
+| `SceneTile` (same props) | `cp-buttons-states` | the three dots became one round swatch: `size-swatch`, `TH.light` of the scene's lights (bands), edge `border` in `hairline-strong`, `space-2` from the tile's left edge, `space-3` before the name. `active` keeps the ink ring, `disabled` steps the swatch back. The tile's size did not change |
+
 Signature detail: the light dot. A lamp's row, its slider thumb and its swatches show the
 lamp's actual light; radiators, speakers and the vacuum use `heat`, `sound`, `clean`. Off is
-a flat dot in `track`.
+a flat dot in `track`. Where the app speaks about lamps as a group (a room's panel, a room's
+head, the home panel, a scene), the dot becomes a surface: the same light, flat, with `on-light` ink.
 
 ## 9 Frame of a screen
 
@@ -316,3 +339,10 @@ tablet 1280 x 800, column 412, wide 840, in dp) and the gallery's own styles in 
     specimens of `outline` and `canvas-veil` on `fd-color-roles` are in; the three buttons of
     `VacuumPanel` keep their own widths (`05-device-control-spec.md`, section 9). Stays: a
     stale lit dot loses its edge with its fill (the words carry the state); `layouts.jsx` (9).
+11. Light as a surface (2026-11-29, section 8), for the owner to look at: the tinted head and
+    the lamp tiles are the loudest thing the panels have had. They are drawn at the lamp's full
+    light because the spec asks for a tinted head and lamps "in their colour"; the look stays
+    flat (bands, no blend, no glow). Open: features drawn before this (quick-actions, heating,
+    speakers, vacuum, weather, daylight, `layouts.jsx`, `cp-frame-*`) still show a room's lamps
+    as rows and a plain head; `DeviceList lamps="tiles"` and `light` are opt-in so that their
+    boards did not change under them. The contrast of `on-light` is not yet in `check.py`.

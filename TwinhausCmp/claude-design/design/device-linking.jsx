@@ -28,7 +28,10 @@
  *   dl-model-rooms             the rooms and their areas (R-21.1, R-21.3)
  *   dl-linked-content          one linked device: name, link, change, remove (R-18.3, R-18.4, R-19.1)
  *   dl-linked-multi            a lamp with several bulbs: the group's name, each bulb (R-19.4, R-19.5, R-19.8)
- *   dl-linked-limited          not an administrator: the name can't be changed (R-19.3, R-19.9)
+ *   dl-model-limited           not an administrator: the setup can't be started, with the reason (R-26.1, R-26.2, R-25.9)
+ *   dl-linked-limited          not an administrator: the name and the link can't be changed (R-19.3, R-19.9, R-26.3)
+ *   dl-linked-offline          not connected: the same rows are not available (R-28.1)
+ *   dl-entity-limited          not an administrator: "Place in the house" is not available (R-26.4)
  *   dl-linked-failed           a rename failed: the old name stays (R-19.6, R-19.7)
  *   dl-linked-unlink           remove the link: asks first (R-18.4)
  *   dl-room-content            one room: its area, and "Rename", which opens the rename page of rooms (R-19.2, R-6.4)
@@ -82,8 +85,12 @@
     done: 'Done', notInModel: 'Not in the model yet',
     other: 'Other devices', otherNote: 'Devices in no area, or in an area that goes with no room.',
     nameHome: 'Name in Home Assistant', nameApp: 'Name in the app',
-    groupHelp: 'The name of the group is kept on this phone.',
-    notAdmin: USER.limited + ' is not an administrator in Home Assistant, so names can\'t be changed from the app.',
+    groupHelp: 'The app\'s own name for the group. Every phone of this home shows it.',
+    /* Not an administrator (R-26, R-19.3), not connected (R-28): what can't be done, and why. */
+    notAdmin: USER.limited + ' is not an administrator in Home Assistant, so names and links can\'t be changed from the app.',
+    notAdminEntity: USER.limited + ' is not an administrator in Home Assistant, so this device can\'t be placed or linked from the app.',
+    notAdminSetup: USER.limited + ' is not an administrator in Home Assistant, so devices can\'t be linked from the app',
+    notConnected: 'Home Assistant isn\'t connected, so the name and the link can\'t be changed.',
     banner: 'New devices in the model', bannerAction: 'Link them', linkThis: 'Link this device',
     rename: 'Rename', renameLine: 'Changes the name in Home Assistant'
   };
@@ -175,9 +182,13 @@
       actions: [{ title: 'Place in the house', subtitle: 'Mark where it stands in Office', trailing: 'chevron' }, { title: 'Link to a device in the model', trailing: 'chevron' }]
     }
   };
-  /* locked: no field, the name is the page's headline and the reason stands under it (as on dl-room-noarea).
-     failed: a notice; the field is not marked, the name in it is not wrong. */
+  /* locked: no field, the name is the page's headline and the reason stands under it (as on dl-room-noarea);
+     the rows that change, add or remove a link, or place a marker, are then not available (Row disabled).
+     banner: the connection banner in the page's head. failed: a notice; the field is not marked, the name in
+     it is not wrong. */
   LINKED.limited = { ...LINKED.content, locked: COPY.notAdmin };
+  LINKED.offline = { ...LINKED.content, locked: COPY.notConnected, banner: 'offline' };
+  LINKED.entityLimited = { ...LINKED.entity, locked: COPY.notAdminEntity };
   LINKED.failed = { ...LINKED.content, failed: { title: 'Couldn\'t rename it in Home Assistant', body: 'The name stays as it was.' } };
   const UNLINK = {
     title: 'Remove the link?',
@@ -428,11 +439,15 @@
     ));
   }
 
-  /* tab: Devices | Rooms. scrolled: the end of the device list. */
-  function ModelPage({ tab = 'Devices', scrolled }) {
+  /* tab: Devices | Rooms. scrolled: the end of the device list. limited: not an administrator, so the setup
+     can't be started: the reason stands in the row's place (R-26.2). */
+  function ModelPage({ tab = 'Devices', scrolled, limited }) {
+    const setup = limited
+      ? <Reason title={LIST.setup.title} body={COPY.notAdminSetup} />
+      : <Row title={LIST.setup.title} subtitle={LIST.setup.subtitle} trailing="chevron" divider={false} />;
     return (
       <Page title="Devices and model" compact={scrolled}>
-        {scrolled ? null : <Row title={LIST.setup.title} subtitle={LIST.setup.subtitle} trailing="chevron" divider={false} />}
+        {scrolled ? null : setup}
         {scrolled ? null : <div style={{ padding: v('space-2') + ' ' + v('space-6') + ' 0' }}><Segmented options={LIST.tabs} value={tab} /></div>}
         {tab === 'Devices' ? <Groups groups={scrolled ? LIST.end : LIST.top} /> : (
           <div style={{ paddingTop: v('space-4') }}>
@@ -451,7 +466,7 @@
   function LinkedPage({ state, over }) {
     const d = LINKED[state];
     return (
-      <Page title={d.title} compact={!d.locked} over={over}>
+      <Page title={d.title} compact={!d.locked} over={over} banner={d.banner}>
         <div style={{ ...stack('space-2'), padding: (d.locked ? '0 ' : v('space-2') + ' ') + v('space-6') + ' 0' }}>
           {d.locked ? <Text role="caption" tone="text-secondary">{d.locked}</Text> : <Field label={d.label} value={d.title} help={d.help} />}
           {d.failed ? <Note tone="danger" title={d.failed.title} body={d.failed.body} /> : null}
@@ -462,7 +477,10 @@
         ))}
         <div style={{ marginTop: v('space-6') }}>
           {d.actions.map((action, i) => (
-            <Row key={action.title} title={action.title} subtitle={action.subtitle} tone={action.tone} trailing={action.trailing} divider={i < d.actions.length - 1} />
+            <Row
+              key={action.title} title={action.title} subtitle={action.subtitle} tone={action.tone} trailing={action.trailing}
+              divider={i < d.actions.length - 1} state={d.locked ? 'disabled' : 'default'}
+            />
           ))}
         </div>
       </Page>
@@ -523,7 +541,10 @@
   TH.board('device-linking', 'dl-model-rooms', page('Devices and model: rooms', 'R-21.1, R-21.3', () => <ModelPage tab="Rooms" />));
   TH.board('device-linking', 'dl-linked-content', page('A linked device', 'R-18.3, R-18.4, R-19.1', () => <LinkedPage state="content" />));
   TH.board('device-linking', 'dl-linked-multi', page('A lamp with several bulbs', 'R-19.4, R-19.5, R-19.8', () => <LinkedPage state="multi" />));
-  TH.board('device-linking', 'dl-linked-limited', page('A linked device: not an administrator', 'R-19.3, R-19.9', () => <LinkedPage state="limited" />));
+  TH.board('device-linking', 'dl-model-limited', page('Devices and model: not an administrator', 'R-26.1, R-26.2, R-25.9', () => <ModelPage limited />));
+  TH.board('device-linking', 'dl-linked-limited', page('A linked device: not an administrator', 'R-19.3, R-19.9, R-26.3', () => <LinkedPage state="limited" />));
+  TH.board('device-linking', 'dl-linked-offline', page('A linked device: not connected', 'R-28.1', () => <LinkedPage state="offline" />));
+  TH.board('device-linking', 'dl-entity-limited', page('A device that is not in the model yet: not an administrator', 'R-26.4', () => <LinkedPage state="entityLimited" />));
   TH.board('device-linking', 'dl-linked-failed', page('A linked device: rename failed', 'R-19.6, R-19.7', () => <LinkedPage state="failed" />));
   TH.board('device-linking', 'dl-linked-unlink', page('Remove the link?', 'R-18.4', () => (
     <LinkedPage state="content" over={<Dialog title={UNLINK.title} body={UNLINK.body} confirm={UNLINK.confirm} danger />} />

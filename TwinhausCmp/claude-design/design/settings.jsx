@@ -22,10 +22,10 @@
  *   set-assistant-remove       remove the key: asks first (R-10.2 to R-10.4)
  *   set-about-content          version, build, licences, repository, report a problem (R-15.1, R-15.3, R-15.4)
  *   set-licences-content       the open-source licences (R-15.2)
- *   set-privacy-content        what leaves the phone, assistant on; the two deletes (R-16.1 to R-16.3)
- *   set-privacy-off            the same while the assistant is off (R-16.4)
+ *   set-privacy-content        what leaves the phone and what is kept in Home Assistant, assistant on; the two deletes (R-16.1 to R-16.3, R-16.5)
+ *   set-privacy-off            the same while the assistant is off (R-16.4, R-16.5)
  *   set-privacy-conversations  "Delete all conversations?" (R-17.1 to R-17.3)
- *   set-privacy-deleteall      delete all app data: confirmation (R-18.1 to R-18.3)
+ *   set-privacy-deleteall      delete all app data: confirmation; the shared data stays in Home Assistant (R-18.1 to R-18.3, R-18.5, R-18.6)
  *   set-privacy-automations    remove the automations in Home Assistant too? (R-19.1 to R-19.3)
  *   set-privacy-notremoved     deleted on the phone; the automations couldn't be removed (R-19.4, R-19.5, R-18.4)
  */
@@ -135,7 +135,9 @@
   const PRIVACY = {
     home: {
       title: 'To your Home Assistant',
-      body: 'The commands for your devices and the automations you make here. The app reads the state of your devices from it.'
+      body: 'The commands for your devices. The app reads the state of your devices from it.',
+      /* R-16.5: what is kept there, so every phone of the home has it */
+      kept: 'The scenes, zones, device links, markers and automations you make here are kept in Home Assistant, so every phone of this home has them.'
     },
     provider: {
       title: 'To the assistant\'s provider',
@@ -144,7 +146,7 @@
     },
     rest: {
       title: 'Nothing else leaves the phone',
-      body: 'Scenes, links, conversations and settings are kept on this phone.'
+      body: 'Your conversations with the assistant and your settings are kept on this phone.'
     },
     actions: [
       { label: 'Delete conversations', kind: 'secondary' },
@@ -155,7 +157,7 @@
     conversations: { title: 'Delete all conversations?', confirm: 'Delete', cancel: 'Cancel' },
     deleteall: {
       title: 'Delete all app data?',
-      body: 'Links, scenes, automations, conversations, settings, the connection, its login and the Claude key are deleted from this phone. The app starts again with the setup.',
+      body: 'Conversations, settings, the connection, its login and the Claude key are deleted from this phone, with its copy of the scenes, zones and links. Those stay in Home Assistant for the other phones. The app starts again with the setup.',
       confirm: 'Delete everything', cancel: 'Cancel'
     },
     automations: {
@@ -317,11 +319,13 @@
   }
 
   /* ---- Privacy -------------------------------------------------------------------------------- */
-  function Said({ title, body }) {
+  /* more: a second paragraph under the first, space-2 lower. */
+  function Said({ title, body, more }) {
     return (
       <div style={stack('space-1')}>
         <Text role="body">{title}</Text>
         <Text role="body" tone="text-secondary">{body}</Text>
+        {more ? <Text role="body" tone="text-secondary" style={{ marginTop: v('space-1') }}>{more}</Text> : null}
       </div>
     );
   }
@@ -331,7 +335,7 @@
     return (
       <Page title="Privacy" over={q ? <Dialog title={q.title} body={q.body} confirm={q.confirm} cancel={q.cancel} actions={q.actions} danger /> : null}>
         <div style={{ ...stack('space-6'), padding: '0 ' + v('space-6') + ' ' + v('space-8') }}>
-          <Said title={PRIVACY.home.title} body={PRIVACY.home.body} />
+          <Said title={PRIVACY.home.title} body={PRIVACY.home.body} more={PRIVACY.home.kept} />
           <Said title={PRIVACY.provider.title} body={PRIVACY.provider[assistant]} />
           <Said title={PRIVACY.rest.title} body={PRIVACY.rest.body} />
         </div>
@@ -376,10 +380,10 @@
   /* ---- Boards: About, Privacy ---------------------------------------------------------------------- */
   TH.board('settings', 'set-about-content', page('About', 'R-15.1, R-15.3, R-15.4', () => <AboutPage />));
   TH.board('settings', 'set-licences-content', page('Open-source licences', 'R-15.2', () => <LicencesPage />));
-  TH.board('settings', 'set-privacy-content', page('Privacy: assistant on', 'R-16.1, R-16.2, R-16.3', () => <PrivacyPage />));
-  TH.board('settings', 'set-privacy-off', page('Privacy: assistant off', 'R-16.4', () => <PrivacyPage assistant="off" />));
+  TH.board('settings', 'set-privacy-content', page('Privacy: assistant on', 'R-16.1, R-16.2, R-16.3, R-16.5', () => <PrivacyPage />));
+  TH.board('settings', 'set-privacy-off', page('Privacy: assistant off', 'R-16.4, R-16.5', () => <PrivacyPage assistant="off" />));
   TH.board('settings', 'set-privacy-conversations', page('Privacy: delete all conversations?', 'R-17.1, R-17.2, R-17.3', () => <PrivacyPage ask="conversations" />));
-  TH.board('settings', 'set-privacy-deleteall', page('Privacy: delete all app data?', 'R-18.1, R-18.2, R-18.3', () => <PrivacyPage ask="deleteall" />));
+  TH.board('settings', 'set-privacy-deleteall', page('Privacy: delete all app data?', 'R-18.1, R-18.2, R-18.3, R-18.5, R-18.6', () => <PrivacyPage ask="deleteall" />));
   TH.board('settings', 'set-privacy-automations', page('Privacy: remove the automations in Home Assistant too?', 'R-19.1, R-19.2, R-19.3', () => <PrivacyPage ask="automations" />));
   TH.board('settings', 'set-privacy-notremoved', page('App data deleted, automations not removed', 'R-19.4, R-19.5, R-18.4', () => <NotRemovedPage />));
 })();

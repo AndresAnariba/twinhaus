@@ -8,7 +8,7 @@
  * Exposes on window.TH:
  *   StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, Mic, Scrim,
  *   AppBar, Menu, PanelHead, Page, HouseScreen,
- *   DeviceControl, DeviceList, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
+ *   DeviceControl, DeviceList, LampTile, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
  *
  * The house is the committed render of the invented example home, by path. Nothing is
  * drawn on the model itself except round floating buttons; text on the ground around it
@@ -20,6 +20,8 @@
     Icon, Text, Spinner, Button, IconButton, Switch, Segmented, LabeledSlider, ControlLabel, ColorPicker, Row, DeviceRow,
     LightDot, Banner
   } = TH;
+  /* The light of the lamps that are on, as a fill (shared-ui.jsx); null when there is none. */
+  const lightOf = TH.light;
 
   /* Fixed frame data: the system draws the real bars. */
   const FRAME = { time: '9:30' };
@@ -36,8 +38,9 @@
   /* over: 'canvas' (colours follow the house) | 'page' (colours follow the theme).
      veil: the model is zoomed and runs under the bar, so the ground's colour stands behind the clock and
      fades out under the bar (canvas-veil); at home level the model is framed below the bar and needs none. */
+  /* over="light": the bar stands on the tinted head of a page, so its ink is on-light. */
   function StatusBar({ over = 'canvas', veil }) {
-    const tone = over === 'canvas' ? 'on-canvas' : 'text';
+    const tone = over === 'canvas' ? 'on-canvas' : over === 'light' ? 'on-light' : 'text';
     return (
       <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: v('board-status') }}>
         {veil ? <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 'calc(2 * ' + v('board-status') + ')', background: v('canvas-veil') }} /> : null}
@@ -113,8 +116,12 @@
      mic: a state of Mic; notice: a snackbar. Both ride on the sheet's edge at any height of the sheet, the
      notice in the mic's line and centred on it.
      narrow: on a window wider than a phone that still uses the phone layout (a tablet in portrait) the sheet
-     is content-max plus its gutters, centred. */
-  function Sheet({ children, peek = true, handle = true, nav = true, mic, notice, narrow }) {
+     is content-max plus its gutters, centred.
+     light: the lights of a tinted head (PanelHead light), which draws its tint up to the sheet's top edge:
+     the handle stands above it, on-light and stepped back, and the cut of the sheet at rest leaves the top open. */
+  function Sheet({ children, peek = true, handle = true, nav = true, mic, notice, narrow, light }) {
+    const tint = lightOf(light);
+    const rest = 'calc(' + v('sheet-peek') + ' - ' + v('space-6') + ' - ' + v('board-nav') + ' - ' + v('space-1') + ')';
     const across = narrow
       ? { left: '50%', transform: 'translateX(-50%)', width: 'calc(' + v('content-max') + ' + 2 * ' + v('space-6') + ')', maxWidth: '100%' }
       : { left: 0, right: 0 };
@@ -124,15 +131,20 @@
         height: peek ? v('sheet-peek') : 'auto',
         borderRadius: v('radius-lg') + ' ' + v('radius-lg') + ' 0 0',
         borderTop: v('border') + ' solid ' + v('hairline'),
-        paddingBottom: nav ? 'calc(' + v('board-nav') + ' + ' + v('space-2') + ')' : v('space-2')
+        paddingBottom: nav ? 'calc(' + v('board-nav') + ' + ' + v('space-2') + ')' : v('space-2'), isolation: tint ? 'isolate' : 'auto'
       }}>
-        <div style={{ height: v('space-6'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {handle ? <div style={{ width: v('size-handle-w'), height: v('size-handle-h'), borderRadius: v('radius-full'), background: v('track') }} /> : null}
+        <div style={{ height: v('space-6'), display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: tint ? 1 : 'auto' }}>
+          {handle ? (
+            <div style={{
+              width: v('size-handle-w'), height: v('size-handle-h'), borderRadius: v('radius-full'),
+              background: v(tint ? 'on-light' : 'track'), opacity: tint ? v('opacity-disabled') : 1
+            }} />
+          ) : null}
         </div>
         {/* at rest nothing is drawn under the navigation handle: the content ends space-1 above its zone. A panel
             gives the sheet at rest whole blocks only (head and two rows fit); this cut is the guard. */}
         {peek ? (
-          <div style={{ height: 'calc(' + v('sheet-peek') + ' - ' + v('space-6') + ' - ' + v('board-nav') + ' - ' + v('space-1') + ')', overflow: 'hidden' }}>{children}</div>
+          <div style={tint ? { height: rest, clipPath: 'inset(calc(-1 * ' + v('space-6') + ') 0 0 0)' } : { height: rest, overflow: 'hidden' }}>{children}</div>
         ) : children}
         {nav ? <NavHandle /> : null}
         {mic || notice ? (
@@ -148,8 +160,8 @@
     );
   }
 
-  /* Tablet: the panel stands beside the model, as a card on the same ground.
-     fit: as tall as its content, anchored at the top (a short form), instead of the full height. */
+  /* Tablet: the panel stands beside the model, as a card on the same ground. fit: as tall as its content,
+     anchored at the top (a short form). A tinted PanelHead fills the panel's top padding itself. */
   function SidePanel({ children, fit }) {
     return (
       <div style={{
@@ -162,15 +174,53 @@
     );
   }
 
-  /* The head of a sheet or panel: the name of the place and one line about it. */
-  function PanelHead({ title, summary, trailing }) {
+  /* The flat bands of light behind words (PanelHead, AppBar, a place's tile): words stand on one light. The
+     first light is as wide as the words need (lead: a node of that width), the other lights share the rest.
+     style: the layer's own box. An edge of border in hairline ends the band below, so a white light on
+     surface has an end. */
+  function LightBands({ lights, lead, style }) {
+    const each = TH.lights(lights);
     return (
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: v('space-4'), padding: '0 ' + v('space-6') + ' ' + v('space-4') }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Text role="headline">{title}</Text>
-          {summary ? <Text role="caption" tone="text-secondary" style={{ marginTop: v('space-1') }}>{summary}</Text> : null}
-        </div>
-        {trailing}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'flex', overflow: 'hidden', ...style }}>
+        <div style={{ flex: each.length > 1 ? 'none' : 1, maxWidth: '100%', background: each[0] }}>{lead}</div>
+        {each.slice(1).map((one) => <div key={one} style={{ flex: 1, background: one }} />)}
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: v('border'), background: v('hairline') }} />
+      </div>
+    );
+  }
+  const topRound = v('radius-lg') + ' ' + v('radius-lg') + ' 0 0';
+  const ghost = { visibility: 'hidden', whiteSpace: 'nowrap' };
+
+  /* The head of a sheet or panel: the name of the place and one line about it.
+     light: the light of the place's lamps that are on (data, in the order of the lamps). The head is then
+     tinted with it (LightBands) from the panel's top edge to under the summary: the name and the summary
+     stand on the first light plus space-4, the words in on-light (a trailing button is passed in with
+     over="light"), and space-4 before what follows. No lamp on, or not connected: no light is passed and the
+     head keeps its normal look. band="top": the lights only in the panel's top zone, as equal bands; the
+     words stay on surface in their own ink (variant -b, for the owner's choice). */
+  function PanelHead({ title, summary, trailing, light, band }) {
+    const top = band === 'top';
+    const tint = lightOf(light) && !top;
+    const up = 'calc(-1 * ' + v('space-6') + ')';
+    const words = (
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <Text role="headline" tone={tint ? 'on-light' : 'text'}>{title}</Text>
+        {summary ? <Text role="caption" tone={tint ? 'on-light' : 'text-secondary'} style={{ marginTop: v('space-1') }}>{summary}</Text> : null}
+      </div>
+    );
+    return (
+      <div style={{
+        display: 'flex', alignItems: 'flex-start', gap: v('space-4'), padding: (top && lightOf(light) ? v('space-4') : '0') + ' ' + v('space-6') + ' ' + v('space-4'),
+        position: 'relative', marginBottom: tint ? v('space-4') : 0
+      }}>
+        {top && lightOf(light) ? <LightBands lights={[lightOf(light)]} style={{ top: up, bottom: 'auto', height: v('space-6'), borderRadius: topRound }} /> : null}
+        {tint ? (
+          <LightBands
+            lights={light} style={{ top: up, borderRadius: topRound }}
+            lead={<div style={{ ...ghost, padding: '0 ' + v('space-4') + ' 0 ' + v('space-6') }}><Text role="headline">{title}</Text><Text role="caption">{summary}</Text></div>}
+          />
+        ) : null}
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: v('space-4'), flex: 1, minWidth: 0 }}>{words}{trailing}</div>
       </div>
     );
   }
@@ -201,15 +251,26 @@
 
   /* The top of a page that is not the house: back, then the name of the page in large type.
      compact: the name beside the back button, for a page that has scrolled. */
-  function AppBar({ title, compact, back = true, trailing }) {
+  /* light: the head of a room's page is tinted like PanelHead, from the top of the screen to under the name;
+     the name and the back arrow in on-light, space-2 before what follows. */
+  function AppBar({ title, compact, back = true, trailing, light }) {
+    const tint = lightOf(light);
+    const ink = tint ? 'on-light' : 'text';
+    /* the name stands on the first light: as wide as the name where it stands, plus space-4 */
+    const lead = (
+      <div style={{ ...ghost, padding: '0 ' + v('space-4') + ' 0 ' + (compact ? 'calc(' + v('space-3') + ' + ' + v('size-control') + ' + ' + v('space-1') + ')' : v('space-6')) }}>
+        <Text role={compact ? 'title' : 'headline'}>{title}</Text>
+      </div>
+    );
     return (
-      <div style={{ paddingTop: v('board-status') }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: v('space-1'), height: v('size-row'), padding: '0 ' + v('space-3') }}>
-          {back ? <IconButton icon="back" /> : null}
-          <div style={{ flex: 1, minWidth: 0 }}>{compact ? <Text role="title">{title}</Text> : null}</div>
+      <div style={{ paddingTop: v('board-status'), position: 'relative', marginBottom: tint ? v('space-2') : 0 }}>
+        {tint ? <LightBands lights={light} lead={lead} style={{ top: 0 }} /> : null}
+        <div style={{ display: 'flex', alignItems: 'center', gap: v('space-1'), height: v('size-row'), padding: '0 ' + v('space-3'), position: 'relative' }}>
+          {back ? <IconButton icon="back" over={tint ? 'light' : null} /> : null}
+          <div style={{ flex: 1, minWidth: 0 }}>{compact ? <Text role="title" tone={ink}>{title}</Text> : null}</div>
           {trailing}
         </div>
-        {compact ? null : <Text role="headline" as="h1" style={{ padding: v('space-2') + ' ' + v('space-6') + ' ' + v('space-4') }}>{title}</Text>}
+        {compact ? null : <Text role="headline" as="h1" tone={ink} style={{ padding: v('space-2') + ' ' + v('space-6') + ' ' + v('space-4'), position: 'relative' }}>{title}</Text>}
       </div>
     );
   }
@@ -247,8 +308,9 @@
   /* A whole page that is not the house: status bar, AppBar, the content in one column of content-max.
      banner: the kind of the connection banner, at the end of the AppBar's row. tablet: no navigation handle.
      trailing: the one action of the page, at the end of the AppBar's row after the banner (an IconButton or
-     a compact quiet Button). over: a dialog, centred above the page on a scrim. */
-  function Page({ title, banner, trailing, tablet, back = true, compact, over, children }) {
+     a compact quiet Button). over: a dialog, centred above the page on a scrim.
+     light: the AppBar's (a room's page); the status bar's ink is then on-light. */
+  function Page({ title, banner, trailing, tablet, back = true, compact, over, light, children }) {
     const end = banner || trailing ? (
       <div style={{ display: 'flex', alignItems: 'center', gap: v('space-1'), flex: 'none' }}>
         {banner ? <Banner kind={banner} /> : null}
@@ -257,11 +319,11 @@
     ) : null;
     return (
       <div style={whole}>
-        <StatusBar over="page" />
         <div style={{ maxWidth: v('content-max'), margin: '0 auto' }}>
-          <AppBar title={title} back={back} compact={compact} trailing={end} />
+          <AppBar title={title} back={back} compact={compact} trailing={end} light={light} />
           {children}
         </div>
+        <StatusBar over={lightOf(light) ? 'light' : 'page'} />
         {tablet ? null : <NavHandle />}
         {over ? (
           <div style={whole}>
@@ -284,10 +346,11 @@
      peek, handle, narrow: the Sheet's. fit: the panel is as tall as its content; on a phone the model then
      takes what the sheet leaves (the board measures the sheet the way the app does before setPadding).
      bottom: where the screen ends when something stands under it (the keyboard's height).
-     over: what lies on top of everything (a scrim with a dialog or the menu). */
+     over: what lies on top of everything (a scrim with a dialog or the menu).
+     light: the lights of the panel's tinted head (the same list its PanelHead gets), for the panel's top zone. */
   function HouseScreen({
     time = 'day', view, stale, tablet, ground, marks, left = 'menu', reset, banner, onCanvas, mic = 'idle', notice,
-    peek = true, handle = true, narrow, fit, bottom, over, children
+    peek = true, handle = true, narrow, fit, bottom, over, light, children
   }) {
     const holder = React.useRef(null);
     const [sheet, setSheet] = React.useState(0);
@@ -328,9 +391,9 @@
             {mic ? <Mic state={mic} /> : null}
           </div>
         ) : null}
-        {tablet ? <SidePanel fit={fit}>{children}</SidePanel> : (
+        {tablet ? <SidePanel fit={fit} light={light}>{children}</SidePanel> : (
           <div ref={holder}>
-            <Sheet peek={peek && !fit} handle={handle && !fit} nav={!bottom} narrow={narrow} mic={mic} notice={notice}>{children}</Sheet>
+            <Sheet peek={peek && !fit} handle={handle && !fit} nav={!bottom} narrow={narrow} mic={mic} notice={notice} light={light}>{children}</Sheet>
           </div>
         )}
         {over}
@@ -362,20 +425,64 @@
     return device.control ? <Switch on={device.control === 'switch-on'} state={look} /> : null;
   }
 
+  /* One lamp in the panel of a room: the tile is the lamp's light. light: its colour, or its white (data).
+     Lit (on, and live): the fill is the light, the name, the summary and the switch are on-light.
+     Off: a grey tile (fill). blocked (unreachable, or not connected): grey as well, the switch disabled; a
+     lamp last known as on keeps its light as a stepped-back dot before the summary.
+     summary: short (a level, "Off", "Unreachable"); the colour is not put in words, the tile shows it.
+     The switch acts at once; a tap elsewhere on the tile opens the lamp. state: default | pressed. */
+  function LampTile({ name, summary, light: lamp, on, blocked, state = 'default' }) {
+    const lit = Boolean(on && lamp && !blocked);
+    const clip = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+    return (
+      <div style={{
+        borderRadius: v('radius-sm'), padding: v('space-3'), minWidth: 0, display: 'flex', flexDirection: 'column', gap: v('space-2'),
+        background: lit ? lamp : v(state === 'pressed' ? 'fill-pressed' : 'fill'),
+        boxShadow: lit ? 'inset 0 0 0 ' + v('border') + ' ' + v('hairline') : 'none'
+      }}>
+        <Text role="label" tone={lit ? 'on-light' : 'text'} style={clip}>{name}</Text>
+        <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2') }}>
+          {blocked && on && lamp ? <LightDot color={lamp} stale /> : null}
+          <Text role="caption" tone={lit ? 'on-light' : 'text-secondary'} style={{ ...clip, flex: 1 }}>{summary}</Text>
+          <Switch on={on} over={lit ? 'light' : null} state={blocked ? 'disabled' : 'default'} />
+        </div>
+      </div>
+    );
+  }
+
   /* devices: [{ kind, name, summary, detail, dot, control | target, blocked }]; blocked: Home Assistant reports
      the device as unavailable. stale: not connected, every row shows its last known state.
-     more: the list goes on under the edge, so the last row keeps its hairline. */
-  function DeviceList({ devices, stale, more, pad }) {
-    return devices.map((device, i) => {
+     more: the list goes on under the edge, so the last row keeps its hairline.
+     lamps="tiles": the room's panel. The lamps of the list come first, as LampTile in two columns (gap
+     space-2, inside the gutter), each in its light; the other devices follow as rows. A lamp's tile takes
+     dot.color as its light, control as its switch and level (short: "60%") as its summary, or summary when
+     it has none. Without the prop every device is a row, as before. */
+  function DeviceList({ devices, stale, more, pad = 'space-6', lamps }) {
+    const tiled = lamps === 'tiles' ? devices.filter((device) => device.kind === 'lamp') : [];
+    const rows = tiled.length ? devices.filter((device) => device.kind !== 'lamp') : devices;
+    const grid = tiled.length ? (
+      <div key="lamps" style={{
+        display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'),
+        padding: '0 ' + v(pad), marginBottom: rows.length ? v('space-2') : 0
+      }}>
+        {tiled.map((device) => (
+          <LampTile
+            key={device.name} name={device.name} summary={device.level || device.summary} light={device.dot && device.dot.color}
+            on={device.control === 'switch-on'} blocked={Boolean(stale || device.blocked)}
+          />
+        ))}
+      </div>
+    ) : null;
+    return [grid].concat(rows.map((device, i) => {
       const blocked = Boolean(stale || device.blocked);
       return (
         <DeviceRow
           key={device.name} kind={device.kind} name={device.name} summary={device.summary} detail={device.detail} dot={device.dot}
-          pad={pad} state={blocked ? 'stale' : 'default'} divider={Boolean(more) || i < devices.length - 1}
+          pad={pad} state={blocked ? 'stale' : 'default'} divider={Boolean(more) || i < rows.length - 1}
           trailing={<DeviceControl device={device} blocked={blocked} />}
         />
       );
-    });
+    }));
   }
 
   /* Every device panel takes more={false} for the phone sheet at rest: it ends on its first block. */
@@ -487,6 +594,6 @@
 
   Object.assign(TH, {
     StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar, Menu, Page, HouseScreen,
-    DeviceControl, DeviceList, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
+    DeviceControl, DeviceList, LampTile, LightBands, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
   });
 })();

@@ -41,6 +41,10 @@
   --gradient-hue: linear-gradient(90deg, #FF5A4F 0%, #FFC14F 17%, #B6E36A 33%, #5FE0C0 50%, #5FA8FF 67%, #B07CFF 83%, #FF5A9E 100%);
   --gradient-kelvin: linear-gradient(90deg, #FFB46B 0%, #FFD9B0 45%, #FFF4E8 70%, #E6EEFF 100%);
   --light-white: #FFFFFF;
+  /* What is drawn on a lamp's light (a lamp tile, a tinted head, a room entry): one ink, the same in both
+     themes, because the light is the surface there. 4.5:1 or more on every light the picker offers. */
+  --on-light: var(--slate-800);
+  --on-light-fill: rgb(30 32 40 / 0.10);   /* a quiet round button on light */
 
   /* --- Typography -------------------------------------------------------------------- */
   --font: "Jost", system-ui, sans-serif;

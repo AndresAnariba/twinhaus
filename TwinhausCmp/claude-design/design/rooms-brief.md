@@ -31,6 +31,10 @@ away from it.
 - Empty: "No devices in this room yet", "No scenes yet" next to adding a scene (R-20).
 - Not connected: the banner, last known states greyed, controls and renaming disabled (R-12, R-25).
 - No one-tap actions, no switch for all lamps and no automations list in the first version (OQ-12).
+- Spec update 2026-11-29: a lamp is shown in its current colour, as in the room panel
+  (R-15.2), and the room's head is tinted with the light of its lamps that are on; with none
+  on it keeps its normal look (R-26). Scenes are kept in Home Assistant and shared by every
+  phone of the home (scenes R-1); their tiles show the scene's lights as a swatch.
 
 ## Design decisions added here
 

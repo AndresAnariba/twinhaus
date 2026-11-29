@@ -9,7 +9,8 @@ New components: none of its own. Added to the shared files with this feature (se
 `Page`, `Masked`, `Note`, `Dialog actions`, `Button flat` and `tone`, `Row trailing="external"`,
 the icon `external`.
 Status: drawn 2026-11-29; design review round 1 worked in (all 10 findings); waits for the
-second review and the owner.
+second review and the owner. Spec update 2026-11-29 (shared data kept in Home Assistant):
+the words of sections 6 and 7 changed (R-16.5, R-18.5, R-18.6); no board added, no id changed.
 
 Sections: 1 Settings, 2 Light and dark mode, 3 Units, 4 Assistant, 5 About and licences,
 6 Privacy, 7 Deleting, 8 Motion, 9 Local compositions and gaps, 10 Decisions and open
@@ -125,9 +126,9 @@ the text in `body` `text-secondary` (hierarchy from colour, one weight):
 
 | Block | Text | Scenario |
 |---|---|---|
-| To your Home Assistant | "The commands for your devices and the automations you make here. The app reads the state of your devices from it." | R-16.1 |
+| To your Home Assistant | "The commands for your devices. The app reads the state of your devices from it." Then, `space-1` lower, a second paragraph in the same style: "The scenes, zones, device links, markers and automations you make here are kept in Home Assistant, so every phone of this home has them." (spec update 2026-11-29) | R-16.1, R-16.5 |
 | To the assistant's provider | on: "What you say or type to the assistant, with the rooms and devices it needs for an answer, goes to Firebase." (the chosen provider is named). Off: "The assistant is off, so nothing goes to a provider." | R-16.2, R-16.4 |
-| Nothing else leaves the phone | "Scenes, links, conversations and settings are kept on this phone." | R-16.3 |
+| Nothing else leaves the phone | "Your conversations with the assistant and your settings are kept on this phone." (scenes and links left this sentence: they are in Home Assistant now) | R-16.3 |
 
 `space-8` lower two buttons, left-aligned, `space-2` apart: secondary "Delete conversations"
 and quiet "Delete all app data" with its label in `danger` (`Button tone`). Red is in the
@@ -143,7 +144,7 @@ button means "leave, nothing happens" in all three dialogs.
 | Board | Title, body | Buttons | Scenario |
 |---|---|---|---|
 | `set-privacy-conversations` | "Delete all conversations?" | Cancel / Delete | R-17.1 to R-17.3 |
-| `set-privacy-deleteall` | "Delete all app data?" / "Links, scenes, automations, conversations, settings, the connection, its login and the Claude key are deleted from this phone. The app starts again with the setup." | Cancel / Delete everything | R-18.1 to R-18.3 |
+| `set-privacy-deleteall` | "Delete all app data?" / "Conversations, settings, the connection, its login and the Claude key are deleted from this phone, with its copy of the scenes, zones and links. Those stay in Home Assistant for the other phones. The app starts again with the setup." No question about the shared data follows; the one about automations (next row) stays | Cancel / Delete everything | R-18.1 to R-18.3, R-18.5, R-18.6 |
 | `set-privacy-automations` | "Remove the automations in Home Assistant too?" / "3 automations from this app run in Home Assistant. If you keep them, they go on running there. The app data is deleted either way." | Remove them (`danger`) / Keep them (secondary) / Cancel (quiet) | R-19.1 to R-19.3 |
 
 - "Delete everything" deletes nothing yet when automations from the app are in Home

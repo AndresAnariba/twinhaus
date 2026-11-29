@@ -218,7 +218,7 @@
   }
 
   /* ---- A lamp's light as a surface ------------------------------------------------------ */
-  /* light(lights, part): the surface of the lamps that are on; swatch(lights): the same as a glossy disc;
+  /* light(lights, part): the surface of the lamps that are on; swatch(lights): the same as a flat disc, filled as a room head is;
      lightsOf: the lights in their order, each once. All three come from light.js (TH.light, TH.swatch,
      TH.lights), which blends in OKLCH (00-foundation-spec.md, section 8). Ink on them: on-light. */
   const { light, swatch, lights: lightsOf } = TH;
@@ -396,7 +396,7 @@
     );
   }
 
-  /* A scene: one round swatch of the lights of its lamps (a glossy disc, swatch()), then its name on one
+  /* A scene: one round swatch of the lights of its lamps (a flat disc filled like the room head, swatch()), then its name on one
      line. The swatch is the same size on every tile, so the names start at one x. state: default | pressed |
      active (the scene applied last: a ring in ink, so the swatch reads the same as on the other tiles) |
      disabled (not connected).

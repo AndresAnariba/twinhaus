@@ -5,7 +5,7 @@
  * Exposes on window.TH:
  *   tone(color, end)      color: a light as #rrggbb (data); end: 'top' | 'deep'. Returns #rrggbb.
  *   light(lights, part)   the surface of the lights (CSS background), or null when there is none.
- *   swatch(lights)        the same lights as a glossy disc (CSS background), or null.
+ *   swatch(lights)        the same lights as a flat disc, filled as a head is (CSS background), or null.
  *   lights(lights)        the lights in their order, each once.
  *
  * Everything is worked out in OKLCH, the way the app does it with the same tokens (light-top-*,
@@ -23,11 +23,9 @@
   const toGamma = (x) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055);
   /* Stops between two lights, worked out in OKLCH (raw: 00-foundation-spec.md, section 10). */
   const STEPS = 16;
-  /* A disc is lit from LIT (in the box). Its far edge lies at 78% of a radial gradient's ray from there to
-     the farthest corner (50% + |(10%, 20%)| = 72.4% of the box, over a ray of |(60%, 70%)| = 92.2%). The last
-     of several lights is whole at DISC percent of the ray and holds to the edge, so it keeps a full ring. */
-  const LIT = '40% 30%';
-  const DISC = 60;
+  /* A swatch of several lights lays the deep tones over the top tones in ROWS layers, each from its row to
+     the bottom, so the deep fades in downwards as a head's mask does (one CSS background takes no mask). */
+  const ROWS = 16;
 
   function toOklch(color) {
     const [r, g, b] = [1, 3, 5].map((i) => toLinear(parseInt(color.slice(i, i + 2), 16) / 255));
@@ -153,18 +151,28 @@
     return 'linear-gradient(135deg, ' + stops(points(each, null, 0, 100)) + ')';
   }
 
-  /* The round form (a scene, a dot): the lights as rings round the point the disc is lit from (LIT), the
-     first in the middle at its top, the last at the far edge (DISC) at its deep, so the lights curve with the
-     disc like light on a ball and no straight band crosses it. One light: its top in the middle, its deep at
-     the edge. A highlight up left (light-gloss), a soft rim (light-rim). */
+  /* The round form (a scene, a dot): the head's fill (LightBands in shared-house.jsx) clipped to a circle by
+     the caller. The lights side by side left to right in their top tone, their deep tone fading in
+     downwards; no light point, no highlight, no darker rim: a flat disc. One light: top to deep, downwards
+     (the same as a head of one light). Ink on it: on-light, which holds between top and deep. */
   function swatch(lights) {
     const each = lightsOf(lights);
     if (!each.length) { return null; }
-    const fill = each.length > 1
-      ? 'radial-gradient(circle at ' + LIT + ', ' + stops(points(each, null, 0, DISC)) + ')'
-      : 'radial-gradient(circle at ' + LIT + ', ' + stops([{ at: 0, tone: toneOf(each[0], 'top') }, { at: 100, tone: toneOf(each[0], 'deep') }]) + ')';
-    return 'radial-gradient(circle at 34% 28%, var(--light-gloss) 0%, transparent 42%), '
-      + 'radial-gradient(circle at 50% 45%, transparent 58%, var(--light-rim) 100%), ' + fill;
+    if (each.length === 1) { return light(each, null); }
+    const top = 'linear-gradient(90deg, ' + stops(points(each, 'top', 0, 100)) + ')';
+    const deep = stops(points(each, 'deep', 0, 100)).split(', ');
+    /* row k carries the deep at (k + 0.5) / ROWS, as the mask has it in the row's middle */
+    const layers = [];
+    let before = 0;
+    for (let k = 0; k < ROWS; k += 1) {
+      const want = (k + 0.5) / ROWS;
+      const alpha = 1 - (1 - want) / (1 - before);
+      before = want;
+      const aa = Math.round(255 * alpha).toString(16).padStart(2, '0');
+      const tinted = deep.map((stop) => stop.slice(0, 7) + aa + stop.slice(7)).join(', ');
+      layers.unshift('linear-gradient(90deg, ' + tinted + ') 0 100% / 100% ' + Math.round(((ROWS - k) / ROWS) * 10000) / 100 + '% no-repeat');
+    }
+    return layers.join(', ') + ', ' + top;
   }
 
   Object.assign(TH, { tone, light, swatch, lights: lightsOf });

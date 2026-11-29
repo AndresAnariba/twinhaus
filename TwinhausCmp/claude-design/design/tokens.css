@@ -59,9 +59,6 @@
   --light-deep-c: 2.6;
   --light-c-min: 0.11;      /* a white keeps a body of its own hue (honey deep), never khaki or greige */
   --light-c-max: 0.17;
-  /* A round swatch is a glossy disc: a highlight up left, a soft rim. No text stands on it. */
-  --light-gloss: rgb(255 255 255 / 0.55);
-  --light-rim: rgb(30 32 40 / 0.22);
 
   /* --- Typography -------------------------------------------------------------------- */
   --font: "Jost", system-ui, sans-serif;

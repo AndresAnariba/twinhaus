@@ -26,7 +26,7 @@ Day boards were rendered in the light theme, night boards in the dark theme, and
 Taken from the owner's lamp app: scenes as round colour swatches that a tap applies; an
 editor where the lamps are tiles in their light and the colour field has a pin per lamp; four
 ways to a new scene. Kept from the foundation ("Light as a surface", `00-foundation-spec.md`,
-section 8): the swatch is flat bands, never a blend; a tile is `fill` with the swatch on it,
+section 8): the swatch is a flat disc filled as a room's head is (`TH.swatch`), no gloss, no rim; a tile is `fill` with the swatch on it,
 not a picture; the one applied last has a ring in ink. What the lamp app shows as a picture of
 the room, twinhaus shows in the house itself: the editor is a house screen and the model is
 the preview. A scene is where this app has the most colour, and all of it is light a lamp
@@ -85,7 +85,7 @@ The head, the summary and the two actions are sample content of house-view and q
 A `Page` named after the place: "Living room scenes", "Whole home scenes". Its one action is
 the plus at the end of the `AppBar`'s row (`Page trailing`), as in Zones. One `Row` per scene
 in the order made: the scene's swatch leads (`Swatch`, the disc of the tile: `size-swatch`,
-`TH.light`, edge `border` in `hairline-strong`), the name in `body`, under it what the scene
+`TH.swatch`, edge `border` in `hairline-strong`), the name in `body`, under it what the scene
 holds in `caption` ("3 lamps on, radiator to 21.0°"), the chevron. A row opens the scene in
 the editor; nothing is applied from this page.
 

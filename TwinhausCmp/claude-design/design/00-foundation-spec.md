@@ -132,6 +132,16 @@ All on `window.TH`. States are props, shown on the named board.
 | `Mic` | `cp-floating-states`, `-night` | idle, listening, thinking; off = a piece of card (`surface`, `hairline`, icon `text-secondary`); disabled = the idle look at `opacity-disabled` |
 | `StatusBar`, `NavHandle`, `House`, `TopControls`, `CanvasText`, `Sheet`, `SidePanel`, `PanelHead`, `AppBar`, `Menu`, `Scrim` | `ly-*` | the frame, section 9 |
 
+Added with the ha-connection design review (2026-11-29); optional props, the old look is the
+default; shown on the `hc-*` boards named, not yet on a `cp-*` board:
+- `Snackbar over="canvas"`: on the ground around the house its ink follows the house, like the
+  banner (`on-canvas`, text `canvas`); `over="page"` stays `inverse` (`hc-command-failed`, `-night`).
+- `Row trailing="choice"`: a choice that is not chosen ends in a ring (`size-icon-sm`, `border`
+  in `outline`, in the box of the check); the chosen one has `check` (`hc-switch-ask`).
+- `Sheet handle={false}`: a sheet with one height shows no handle; `nav={false}`: the sheet
+  stands on the keyboard and does not reach the navigation bar (`hc-setup-*`, `hc-setup-typing`).
+- `SidePanel fit`: as tall as its content, anchored at the top (`hc-setup-empty-tablet`).
+
 Signature detail: the light dot. A lamp's row, its slider thumb and its swatches show the
 lamp's actual light; radiators, speakers and the vacuum use `heat`, `sound`, `clean`. Off is
 a hollow dot.

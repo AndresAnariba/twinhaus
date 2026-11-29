@@ -40,6 +40,7 @@ Full rules: `design/00-foundation-spec.md`.
 | layouts | ly | `design/layouts.jsx` | `design/00-foundation-spec.md` | none | shared |
 | ha-connection | hc | `design/ha-connection.jsx` | `design/01-ha-connection-spec.md` | `design/ha-connection-brief.md` | R-1 to R-19 of ha-connection |
 | house-view | hv | `design/house-view.jsx` | `design/02-house-view-spec.md` | `design/house-view-brief.md` | R-1 to R-14 of house-view |
+| settings | set | `design/settings.jsx` | `design/03-settings-spec.md` | `design/settings-brief.md` | R-1 to R-20 of settings |
 
 Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is
 `<section>/<board id>`. Approved ids are never renamed.
@@ -68,6 +69,8 @@ The house on a board is the committed render of the invented example home
 
 ## Changelog
 
+- 2026-11-29 settings: the entries, light and dark mode, units, assistant (key states, providers), about, licences, privacy and its deletes, 22 boards (`design/03-settings-spec.md`)
+- 2026-11-29 ha-connection, shared: design review round 1 worked in, 37 boards; new optional props `Snackbar over`, `Row trailing="choice"`, `Sheet handle`/`nav`, `SidePanel fit` (`design/01-ha-connection-spec.md`, 10.8)
 - 2026-11-29 house-view: home, room and device level, loading animation (the plan is drawn, the model takes its place), 3D error, tablet menu, 24 boards (`design/02-house-view-spec.md`)
 - 2026-11-29 ha-connection: setup, token, Settings > Connection, change address, switch home, banners, 34 boards (`design/01-ha-connection-spec.md`)
 - 2026-11-29 preview: Babel is downloaded by `preview/fetch_vendor.py` instead of committed (the repository's address check misreads its version strings)

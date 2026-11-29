@@ -80,32 +80,35 @@
     return <Text role={role} tone={secondary ? 'on-canvas-secondary' : 'on-canvas'} style={style}>{children}</Text>;
   }
 
-  /* Phone: the panel is a sheet at the bottom. It ends under the navigation bar. */
-  function Sheet({ children, peek = true }) {
+  /* Phone: the panel is a sheet at the bottom. It ends under the navigation bar.
+     handle={false}: a sheet with one height cannot be dragged and shows no handle.
+     nav={false}: something else stands under the sheet (the keyboard), so it does not reach the navigation bar. */
+  function Sheet({ children, peek = true, handle = true, nav = true }) {
     return (
       <div style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, background: v('surface'), boxShadow: v('shadow-2'),
         height: peek ? v('sheet-peek') : 'auto',
         borderRadius: v('radius-lg') + ' ' + v('radius-lg') + ' 0 0',
         borderTop: v('border') + ' solid ' + v('hairline'),
-        paddingBottom: 'calc(' + v('board-nav') + ' + ' + v('space-2') + ')'
+        paddingBottom: nav ? 'calc(' + v('board-nav') + ' + ' + v('space-2') + ')' : v('space-2')
       }}>
         <div style={{ height: v('space-6'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ width: v('size-handle-w'), height: v('size-handle-h'), borderRadius: v('radius-full'), background: v('track') }} />
+          {handle ? <div style={{ width: v('size-handle-w'), height: v('size-handle-h'), borderRadius: v('radius-full'), background: v('track') }} /> : null}
         </div>
         {children}
-        <NavHandle />
+        {nav ? <NavHandle /> : null}
       </div>
     );
   }
 
-  /* Tablet: the panel stands beside the model, as a card on the same ground. */
-  function SidePanel({ children }) {
+  /* Tablet: the panel stands beside the model, as a card on the same ground.
+     fit: as tall as its content, anchored at the top (a short form), instead of the full height. */
+  function SidePanel({ children, fit }) {
     return (
       <div style={{
-        position: 'absolute', top: 'calc(' + v('board-status') + ' + ' + v('space-2') + ')', right: v('space-4'), bottom: v('space-4'),
+        position: 'absolute', top: 'calc(' + v('board-status') + ' + ' + v('space-2') + ')', right: v('space-4'), bottom: fit ? 'auto' : v('space-4'),
         width: v('panel-width'), background: v('surface'), borderRadius: v('radius-lg'), boxShadow: v('shadow-2'),
-        border: v('border') + ' solid ' + v('hairline'), overflow: 'hidden', paddingTop: v('space-6')
+        border: v('border') + ' solid ' + v('hairline'), overflow: 'hidden', paddingTop: v('space-6'), paddingBottom: fit ? v('space-2') : 0
       }}>
         {children}
       </div>

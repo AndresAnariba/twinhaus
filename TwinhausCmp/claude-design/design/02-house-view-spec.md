@@ -185,9 +185,8 @@ Made in `house-view.jsx` from shared parts; nothing was copied.
 | `HomePanel`, `RoomPanel`, `DevicePanel` | `PanelHead`, `ActionTile`, `Row`, `DeviceRow`, `Switch`, `LabeledSlider` | never; sample content of other features |
 
 Gaps in the shared components, worked around here:
-- `Snackbar` takes the theme (`inverse`). On the ground it should take the house, as
-  `Banner` does with `over="canvas"`: with the light theme at night it is slate on slate.
-  This waits for the owner's choice in `00-foundation-spec.md`, 11.6.
+- Closed: the error uses `Snackbar` with `over="canvas"`, so its ink follows the house like
+  the `Banner` over the house does (light theme at night: paper on slate).
 - `PanelHead` has a `trailing` but no rule for what stands there; this feature puts the
   close button there. `device-control` may need the place for a switch (open point 4).
 - `TH.SIZE` has no tablet in portrait and no phone in landscape; the two boards turn the

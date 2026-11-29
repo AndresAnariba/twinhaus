@@ -8,6 +8,9 @@
  *   hc-setup-empty                 first start, no address yet (R-1.1, R-1.2, R-3.1)
  *   hc-setup-empty-night           the same over the night house
  *   hc-setup-empty-tablet          the same on a tablet: the form in the panel
+ *   hc-setup-typing                the field in focus, the sheet on the keyboard (R-1.1)
+ *   hc-setup-typing-night          the same over the night house
+ *   hc-command-failed-night        a failed command over the night house (R-13.1, R-13.2)
  *   hc-setup-checking              the address is being checked (R-2)
  *   hc-setup-unreachable           can't reach (R-2.1)
  *   hc-setup-notha                 answers, not a Home Assistant (R-2.2)
@@ -43,7 +46,7 @@
 (function () {
   const v = TH.v;
   const {
-    Icon, Text, Spinner, Button, IconButton, Field, Row, ActionTile, Dialog, Banner, Snackbar,
+    Icon, Text, Button, IconButton, Field, Row, ActionTile, Dialog, Banner, Snackbar,
     StatusBar, NavHandle, House, TopControls, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar
   } = TH;
 
@@ -58,7 +61,10 @@
   };
   /* minVersion is a sample: the oldest accepted version is set in the plan (spec OQ-12) */
   const HA = { version: '2026.11.2', oldVersion: '2023.6.1', minVersion: '2024.8', user: 'Alex', limitedUser: 'Sam' };
-  const TOKEN_MASKED = '•••••••••••••••• 4f2a';
+  /* A pasted token is shown as round marks and its last four characters. */
+  const TOKEN = { hidden: 10, tail: '4f2a' };
+  /* Board frame only: the share of the phone board the system keyboard takes (spec section 9). */
+  const KEYBOARD = { height: '34%', label: 'Keyboard, drawn by the system', typed: 'https://home.exa' };
   const FINGERPRINT = ['4E 9A 1C 07 B3 5D E2 68', '0F 71 C4 9B 2A D6 83 15', '7C E0 39 A8 54 1B F2 6D', '90 3E C7 12 AB 65 D8 4F'];
   const FINGERPRINT_NEW = ['B7 20 5E C9 14 8A F3 6D', '02 D1 97 4C E8 3B 60 A5', '1F 86 DA 73 0C B9 45 E2', '68 3D A1 F4 59 C0 2E 97'];
 
@@ -94,7 +100,8 @@
   /* One entry per state of the setup sheet. field: the Field state. primary, second: button states. */
   const SETUP = {
     empty: { primary: 'disabled', second: 'disabled' },
-    checking: { value: ADDRESS.https, checking: true, primary: 'loading', second: 'disabled' },
+    typing: { value: KEYBOARD.typed, field: 'focus', keyboard: true },
+    checking: { value: ADDRESS.https, primary: 'loading', second: 'disabled' },
     unreachable: { value: ADDRESS.typo, field: 'error', help: COPY.unreachable },
     notha: { value: ADDRESS.other, field: 'error', help: COPY.notHa },
     certificate: { value: ADDRESS.https, field: 'error', help: COPY.certificate },
@@ -102,17 +109,17 @@
     http: { value: ADDRESS.http, note: { tone: 'caution', title: COPY.httpTitle, body: COPY.httpBody } },
     selfsigned: {
       value: ADDRESS.https, note: { tone: 'caution', title: COPY.selfTitle, body: COPY.selfBody, fingerprint: FINGERPRINT },
-      primaryLabel: COPY.trust, secondLabel: COPY.noTrust
+      primaryLabel: COPY.trust, secondLabel: COPY.noTrust, summary: null
     },
     cancelled: { value: ADDRESS.https, note: { title: 'Login cancelled', body: 'You closed the login page before it finished.' }, primaryLabel: COPY.tryAgain },
     failed: { value: ADDRESS.https, note: { tone: 'danger', title: 'Login failed', body: 'Home Assistant didn\'t complete the login.' }, primaryLabel: COPY.tryAgain },
-    switching: { summary: COPY.switching, primary: 'disabled', second: 'disabled', back: true },
+    switching: { summary: COPY.switching, primary: 'disabled', second: 'disabled', back: true, live: true },
     token: {
       title: COPY.tokenTitle, summary: ADDRESS.https, label: COPY.tokenLabel, field: 'focus', help: COPY.tokenHelp,
       primary: 'disabled', primaryLabel: COPY.tokenConnect, secondLabel: COPY.tokenBack, back: true
     },
     rejected: {
-      title: COPY.tokenTitle, summary: ADDRESS.https, label: COPY.tokenLabel, value: TOKEN_MASKED, field: 'error', help: COPY.tokenRejected,
+      title: COPY.tokenTitle, summary: ADDRESS.https, label: COPY.tokenLabel, masked: true, field: 'error', help: COPY.tokenRejected,
       primaryLabel: COPY.tokenConnect, secondLabel: COPY.tokenBack, back: true
     }
   };
@@ -134,7 +141,7 @@
   ];
   const CHANGE = {
     edit: { value: ADDRESS.moved, field: 'focus' },
-    checking: { value: ADDRESS.moved, checking: true, primary: 'loading' },
+    checking: { value: ADDRESS.moved, primary: 'loading' },
     unreachable: { value: ADDRESS.typo, field: 'error', help: COPY.unreachable },
     different: {
       value: ADDRESS.moved, primaryLabel: COPY.login,
@@ -164,13 +171,25 @@
   const besidePanel = 'calc(' + v('panel-width') + ' + 2 * ' + v('space-4') + ')';
 
   /* ---- Local compositions ---------------------------------------------------------------- */
+  /* One byte per cell, eight equal columns, so the lines can be compared column by column. */
   function Fingerprint({ rows }) {
+    const bytes = rows.join(' ').split(' ');
     return (
       <div style={{ marginTop: v('space-2') }}>
         <Text role="caption" tone="text-secondary">{COPY.fingerprint}</Text>
-        {rows.map((row) => <Text key={row} role="body" tone="text">{row}</Text>)}
+        <div style={{ display: 'inline-grid', gridTemplateColumns: 'repeat(8, 1fr)', columnGap: v('space-2') }}>
+          {bytes.map((byte, i) => <Text key={i} role="body" tone="text">{byte}</Text>)}
+        </div>
       </div>
     );
+  }
+
+  function Masked() {
+    const marks = [];
+    for (let i = 0; i < TOKEN.hidden; i += 1) {
+      marks.push(<span key={i} style={{ width: v('space-2'), height: v('space-2'), borderRadius: v('radius-full'), background: v('text') }} />);
+    }
+    return <span style={{ display: 'inline-flex', alignItems: 'center', gap: v('space-1'), verticalAlign: 'middle' }}>{marks}<span style={{ marginLeft: v('space-1') }}>{TOKEN.tail}</span></span>;
   }
 
   /* A notice inside a form or a page. tone: caution | danger, or none for a plain reason (no icon). */
@@ -193,8 +212,7 @@
     return (
       <div style={{ ...stack('space-4'), padding: '0 ' + v(pad) + ' ' + v('space-4') }}>
         <Field
-          label={s.label || label} value={s.value} placeholder={ADDRESS.placeholder} state={s.field} help={s.help}
-          trailing={s.checking ? <Spinner /> : null}
+          label={s.label || label} value={s.masked ? <Masked /> : s.value} placeholder={ADDRESS.placeholder} state={s.field} help={s.help}
         />
         {s.note ? <Note {...s.note} /> : null}
         <div style={stack('space-2')}>
@@ -208,7 +226,7 @@
   function SetupContent({ s }) {
     return (
       <div>
-        <PanelHead title={s.title || COPY.title} summary={s.summary || COPY.summary} />
+        <PanelHead title={s.title || COPY.title} summary={'summary' in s ? s.summary : COPY.summary} />
         <Form s={s} primaryLabel={COPY.login} secondLabel={COPY.token} />
       </div>
     );
@@ -229,10 +247,18 @@
     }, []);
     return (
       <div style={whole}>
-        <House time={time} stale box={{ top: s.back ? underControls : v('board-status'), left: 0, right: 0, bottom: sheet + 'px' }} />
+        <div style={{ ...whole, bottom: s.keyboard ? KEYBOARD.height : 0 }}>
+          <House time={time} stale={!s.live} box={{ top: s.back ? underControls : v('board-status'), left: 0, right: 0, bottom: sheet + 'px' }} />
+          <div ref={holder}><Sheet peek={false} handle={false} nav={!s.keyboard}><SetupContent s={s} /></Sheet></div>
+        </div>
         <StatusBar />
         {s.back ? <TopControls left={<IconButton icon="back" kind="float" />} /> : null}
-        <div ref={holder}><Sheet peek={false}><SetupContent s={s} /></Sheet></div>
+        {s.keyboard ? (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: KEYBOARD.height, background: v('track'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Text role="caption">{KEYBOARD.label}</Text>
+            <NavHandle />
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -240,9 +266,9 @@
   function SetupTablet({ s, time }) {
     return (
       <div style={whole}>
-        <House time={time} stale box={{ top: v('board-status'), left: 0, right: besidePanel, bottom: 0 }} />
+        <House time={time} stale={!s.live} box={{ top: v('board-status'), left: 0, right: besidePanel, bottom: 0 }} />
         <StatusBar />
-        <SidePanel><SetupContent s={s} /></SidePanel>
+        <SidePanel fit><SetupContent s={s} /></SidePanel>
       </div>
     );
   }
@@ -278,8 +304,8 @@
     return (
       <Page title="Connection" banner={c.banner} tablet={tablet}>
         <div style={{ ...stack('space-1'), padding: '0 ' + v('space-6') + ' ' + v('space-4') }}>
-          <Text role="title">{c.status}</Text>
-          <Text role="body" tone="text-secondary" style={{ overflowWrap: 'anywhere' }}>{c.address}</Text>
+          <Text role="body">{c.status}</Text>
+          <Text role="caption" tone="text-secondary" style={{ overflowWrap: 'anywhere' }}>{c.address}</Text>
           {c.http ? <div style={{ marginTop: v('space-3') }}><Note tone="caution" title={COPY.httpTitle} body={COPY.httpBody} /></div> : null}
         </div>
         {c.rows.map(([title, value], i) => (
@@ -310,7 +336,7 @@
         {SWITCH.choices.map((choice, i) => (
           <Row
             key={choice.id} title={choice.title} subtitle={choice.subtitle} divider={i < SWITCH.choices.length - 1}
-            trailing={choice.id === chosen ? 'check' : null}
+            trailing={choice.id === chosen ? 'check' : 'choice'}
           />
         ))}
         <div style={{ padding: v('space-6') }}>
@@ -323,7 +349,7 @@
   }
 
   /* ---- The home level while the connection is down ------------------------------------------ */
-  function Home({ time, banner, stale, children }) {
+  function Home({ time, banner, stale, mic = true, children }) {
     return (
       <div style={whole}>
         <House time={time} stale={stale} box={{ top: underControls, left: 0, right: 0, bottom: v('sheet-peek') }} />
@@ -332,9 +358,11 @@
           left={<IconButton icon="menu" kind="float" />}
           banner={banner ? <Banner kind={banner} over="canvas" /> : null}
         />
-        <div style={{ position: 'absolute', right: v('space-4'), bottom: 'calc(' + v('sheet-peek') + ' + ' + v('space-4') + ')' }}>
-          <Mic state={stale ? 'disabled' : 'idle'} />
-        </div>
+        {mic ? (
+          <div style={{ position: 'absolute', right: v('space-4'), bottom: 'calc(' + v('sheet-peek') + ' + ' + v('space-4') + ')' }}>
+            <Mic state={stale ? 'disabled' : 'idle'} />
+          </div>
+        ) : null}
         <Sheet>
           <PanelHead title={HOME.title} summary={stale ? HOME.stale : HOME.summary} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
@@ -354,6 +382,8 @@
   TH.board('ha-connection', 'hc-setup-empty', setup('empty', 'Setup: address, empty', 'R-1.1, R-1.2, R-3.1'));
   TH.board('ha-connection', 'hc-setup-empty-night', setup('empty', 'Setup: address, empty, night', 'R-1.1, R-1.2, R-3.1', 'night'));
   TH.board('ha-connection', 'hc-setup-empty-tablet', setup('empty', 'Setup: address, empty, tablet', 'R-1.1, R-1.2, R-3.1', 'day', true));
+  TH.board('ha-connection', 'hc-setup-typing', setup('typing', 'Setup: typing, keyboard open', 'R-1.1'));
+  TH.board('ha-connection', 'hc-setup-typing-night', setup('typing', 'Setup: typing, keyboard open, night', 'R-1.1', 'night'));
   TH.board('ha-connection', 'hc-setup-checking', setup('checking', 'Setup: checking the address', 'R-2'));
   TH.board('ha-connection', 'hc-setup-unreachable', setup('unreachable', 'Setup: can\'t reach', 'R-2.1'));
   TH.board('ha-connection', 'hc-setup-notha', setup('notha', 'Setup: not a Home Assistant', 'R-2.2'));
@@ -388,7 +418,7 @@
   TH.board('ha-connection', 'hc-banner-retry', home('Retries stopped', 'R-18.1, R-18.2', 'day', () => <Home time="day" stale banner="retry" />));
   TH.board('ha-connection', 'hc-banner-login-night', home('Please log in again, night', 'R-19.1, R-19.2', 'night', () => <Home time="night" stale banner="login" />));
   TH.board('ha-connection', 'hc-certificate-changed', home('A trusted certificate changed', 'R-2.10', 'day', () => (
-    <Home time="day" stale>
+    <Home time="day" stale mic={false}>
       <Scrim />
       <div style={{ ...whole, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Dialog
@@ -398,14 +428,18 @@
       </div>
     </Home>
   )));
-  TH.board('ha-connection', 'hc-command-failed', home('A command failed', 'R-13.1, R-13.2', 'day', () => (
-    <Home time="day">
-      <div style={{
-        position: 'absolute', left: v('space-4'), right: 'calc(' + v('space-4') + ' + ' + v('size-mic') + ' + ' + v('space-2') + ')',
-        bottom: 'calc(' + v('sheet-peek') + ' + ' + v('space-4') + ' + ' + v('space-2') + ')'
-      }}>
-        <Snackbar text={COPY.commandFailed} />
-      </div>
-    </Home>
-  )));
+  function Failed({ time }) {
+    return (
+      <Home time={time}>
+        <div style={{
+          position: 'absolute', left: v('space-4'), right: 'calc(' + v('space-4') + ' + ' + v('size-mic') + ' + ' + v('space-2') + ')',
+          bottom: 'calc(' + v('sheet-peek') + ' + ' + v('space-4') + ' + ' + v('space-2') + ')'
+        }}>
+          <Snackbar text={COPY.commandFailed} over="canvas" />
+        </div>
+      </Home>
+    );
+  }
+  TH.board('ha-connection', 'hc-command-failed', home('A command failed', 'R-13.1, R-13.2', 'day', () => <Failed time="day" />));
+  TH.board('ha-connection', 'hc-command-failed-night', home('A command failed, night', 'R-13.1, R-13.2', 'night', () => <Failed time="night" />));
 })();

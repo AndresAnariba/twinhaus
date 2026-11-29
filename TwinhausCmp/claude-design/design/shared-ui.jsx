@@ -257,11 +257,17 @@
   }
 
   /* ---- Rows --------------------------------------------------------------------------- */
-  /* trailing: 'chevron' | 'check' | a node. value: short text before the trailing mark.
+  /* trailing: 'chevron' | 'check' | 'choice' | a node. value: short text before the trailing mark.
+     'choice' is a row of a choice that is not chosen (a ring in the box of the check); the chosen one has 'check'.
      state: default | pressed | disabled (not available) | stale (last known state, still readable) */
   function Row({ title, subtitle, leading, trailing, value, tone = 'text', state = 'default', divider = true, pad = 'space-6', mark }) {
+    const ring = (
+      <span style={{ width: v('size-icon'), height: v('size-icon'), flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ width: v('size-icon-sm'), height: v('size-icon-sm'), borderRadius: v('radius-full'), border: v('border') + ' solid ' + v('outline') }} />
+      </span>
+    );
     const end = trailing === 'chevron' ? <Icon name="chevron" tone="text-tertiary" />
-      : trailing === 'check' ? <Icon name="check" /> : trailing;
+      : trailing === 'check' ? <Icon name="check" /> : trailing === 'choice' ? ring : trailing;
     /* stale: the words stay readable; the icon and the dot step back, the control is passed in disabled */
     const muted = { opacity: state === 'stale' ? v('opacity-disabled') : 1 };
     return (
@@ -396,14 +402,18 @@
     );
   }
 
-  function Snackbar({ text, action }) {
+  /* over: 'page' (ink follows the theme) | 'canvas' (on the ground around the house: ink follows the house,
+     like the banner, so it never lies paper on paper or slate on slate) */
+  function Snackbar({ text, action, over = 'page' }) {
+    const onCanvas = over === 'canvas';
+    const ink = onCanvas ? 'canvas' : 'text-on-inverse';
     return (
       <div style={{
         display: 'flex', alignItems: 'center', gap: v('space-4'), minHeight: v('size-control'), padding: v('space-3') + ' ' + v('space-4'),
-        borderRadius: v('radius-sm'), background: v('inverse'), boxShadow: v('shadow-2')
+        borderRadius: v('radius-sm'), background: onCanvas ? v('on-canvas') : v('inverse'), boxShadow: v('shadow-2')
       }}>
-        <Text role="body" tone="text-on-inverse" style={{ flex: 1 }}>{text}</Text>
-        {action ? <Text role="label" tone="text-on-inverse">{action}</Text> : null}
+        <Text role="body" tone={ink} style={{ flex: 1 }}>{text}</Text>
+        {action ? <Text role="label" tone={ink}>{action}</Text> : null}
       </div>
     );
   }

@@ -1,7 +1,8 @@
 # 01 ha-connection: setup, connection entry, banners
 
-Boards: `hc-*` (34, `ha-connection.jsx`): setup 15, token 2, connection 5, change address 4,
-switch home 2, banners 4, certificate changed 1, failed command 1.
+Boards: `hc-*` (37, `ha-connection.jsx`): setup 17, token 2, connection 5, change address 4,
+switch home 2, banners 4, certificate changed 1, failed command 2.
+Design review round 1 worked in (2026-11-29, 13 findings, all fixed; section 10.8).
 Requirement ids: R-1 to R-19 of `ha-connection` (R-6, R-8, R-9 have nothing to draw).
 New tokens: none.
 New components: none in the shared files. Local compositions that should move there when a
@@ -17,10 +18,11 @@ open points.
 
 The first screen of the app is the home's model, greyed (`opacity-stale`: Home Assistant is
 not connected), with the setup as the sheet under it. No menu, no mic, no other way on
-(R-1.1, R-1.2). Phone: `Sheet` as tall as its content; the model takes the area above it
-(the app measures the sheet and calls `setPadding`). Tablet: the form stands in the
-`SidePanel`, the model beside it. With the keyboard open the sheet stands on the keyboard
-and the model gets what is left.
+(R-1.1, R-1.2). Phone: `Sheet` as tall as its content, without a handle because it has one
+height and cannot be dragged; the model takes the area above it (the app measures the
+sheet and calls `setPadding`). Tablet: the form stands in a `SidePanel fit`, as tall as its
+content and anchored at the top, the model beside it. With the keyboard open the sheet
+stands on the keyboard and the model gets what is left (`hc-setup-typing`).
 
 Sheet content, top to bottom, gutter `space-6`, gaps `space-4`:
 - `PanelHead`: "Home Assistant", summary "Enter its address. Use one that works at home and
@@ -33,16 +35,17 @@ Sheet content, top to bottom, gutter `space-6`, gaps `space-4`:
 | Board | State | What is shown | Scenario |
 |---|---|---|---|
 | `hc-setup-empty`, `-night`, `-tablet` | empty | buttons disabled | R-1.1, R-1.2 |
-| `hc-setup-checking` | checking | spinner in the field, primary `loading`, token option disabled | R-2 |
+| `hc-setup-typing`, `-night` | typing | field `focus`, the sheet on the keyboard (a plain block: the system draws it), buttons enabled | R-1.1 |
+| `hc-setup-checking` | checking | primary `loading` (the one sign of the check), token option disabled | R-2 |
 | `hc-setup-unreachable` | error | field `error`: "Can't reach this address. Check the spelling and your network connection." | R-2.1 |
 | `hc-setup-notha` | error | "This address answers, but it isn't a Home Assistant." | R-2.2 |
 | `hc-setup-certificate` | error | "The certificate of this address isn't valid, so the app won't connect to it." | R-2.4 |
 | `hc-setup-tooold` | error | "This Home Assistant runs version X. The app needs Y or newer." | R-2.6 |
-| `hc-setup-selfsigned`, `-night`, `-night-tablet` | warning | `Note` caution "This certificate is self-signed", the SHA-256 fingerprint in 4 lines of 8 bytes, primary "Trust this certificate", quiet "Don't trust" | R-2.5 |
+| `hc-setup-selfsigned`, `-night`, `-night-tablet` | warning | no summary in the head (the question is now trust); `Note` caution "This certificate is self-signed", the SHA-256 fingerprint as a grid of 8 equal columns, one byte per cell, gap `space-2`, in `body`; primary "Trust this certificate", quiet "Don't trust" | R-2.5 |
 | `hc-setup-http` | content | `Note` caution "This connection is not encrypted"; buttons stay enabled | R-4.1 |
 | `hc-setup-cancelled` | error | plain `Note` "Login cancelled", primary reads "Try again", token option stays | R-5.3 |
 | `hc-setup-failed` | error | `Note` danger "Login failed", primary "Try again", token option stays | R-5.4 |
-| `hc-setup-switching` | empty | reached from Switch home: a floating back button, other summary | R-16.4, R-16.5 |
+| `hc-setup-switching` | empty | reached from Switch home: a floating back button, other summary; the model at full opacity, because the first home is still connected | R-16.4, R-16.5 |
 
 Interactions:
 - Tap "Log in with Home Assistant": the address is checked (`hc-setup-checking`); on success
@@ -70,15 +73,17 @@ instead". A floating back button returns to the address.
 | `hc-token-empty` | field in focus, "Connect" disabled until something is pasted | R-7.1, R-7.2 |
 | `hc-token-rejected` | field `error`, help "Home Assistant didn't accept this token", the field stays filled | R-7.3 |
 
-The token is shown masked except its last four characters. "Connect" shows `loading` while
+The token is shown as round marks (`space-2`, `radius-full`, `text`, gap `space-1`; the
+review asked for `space-1`, which read as a dotted rule again) and its last four characters. "Connect" shows `loading` while
 Home Assistant is asked (not drawn: the same look as `hc-setup-checking`).
 
 ## 3 Settings > Connection (`hc-connection-*`)
 
 A page: `AppBar` "Connection", content directly on `page`; on a tablet one column of
 `content-max`.
-- Status block, gutter `space-6`: the status as `title` ("Connected", "Not connected"), under
-  it the address as `body` in `text-secondary`; it wraps, it is never cut.
+- Status block, gutter `space-6`: the status as `body` in `text` ("Connected", "Not
+  connected"), under it the address as `caption` in `text-secondary`; it wraps, it is never
+  cut. The headline stays the only title; when not connected the banner is the only loud element.
 - With an `http://` address: the same caution `Note` as in the setup, `space-3` under the address (R-4.3).
 - Rows: "Home Assistant" with the version, "User" with the name (R-14.1). Not connected: these
   rows are not shown (R-14.2).
@@ -103,7 +108,7 @@ self-signed and http notes; they are not drawn again.
 | Board | State | Scenario |
 |---|---|---|
 | `hc-address-edit` | field in focus | R-15.1 |
-| `hc-address-checking` | spinner, primary `loading`; the same Home Assistant: back to Connection, still logged in | R-15.2, R-15.3 |
+| `hc-address-checking` | primary `loading`; the same Home Assistant: back to Connection, still logged in | R-15.2, R-15.3 |
 | `hc-address-unreachable` | field `error`, address stays editable | R-15.2 |
 | `hc-address-different` | `Note` caution "This is a different Home Assistant"; primary becomes "Log in with Home Assistant" | R-15.4 |
 
@@ -111,8 +116,9 @@ self-signed and http notes; they are not drawn again.
 
 A page, not a dialog: the question needs two answers and a way back. Text: "The app logs out
 of this Home Assistant. What should happen to its links, scenes and automations?" Two
-choice rows, "Keep them" and "Delete them", each with one line on what follows; the chosen
-one carries the check. Nothing is chosen at first and the button is disabled (R-16.1).
+choice rows, "Keep them" and "Delete them", each with one line on what follows. A row that
+is not chosen ends in a ring (`Row trailing="choice"`), the chosen one in the check.
+Nothing is chosen at first and the button is disabled (R-16.1).
 - Keep chosen: primary "Switch home". Delete chosen: `danger` "Delete and switch home" (R-16.3).
 - The button opens the setup for the other home (`hc-setup-switching`). The first home stays
   connected until the other one is; back at any point changes nothing (R-16.4, R-16.5).
@@ -135,10 +141,13 @@ On a tablet it stands in the same place as on a phone, so no tablet board.
 
 `hc-certificate-changed` (R-2.10): `Dialog` over `Scrim`, "The certificate has changed", the
 new fingerprint, "Don't trust" and "Trust it". The app does not connect while it is open.
+The mic is not shown under the dialog.
 
-`hc-command-failed` (R-13.1, R-13.2): the model is already back in the state before the
-command; a `Snackbar` names what failed ("Couldn't switch on Floor lamp"). It stands above
-the sheet, `space-4` from the left edge, and ends `space-2` before the mic.
+`hc-command-failed`, `-night` (R-13.1, R-13.2): the model is already back in the state before
+the command; a `Snackbar over="canvas"` names what failed ("Couldn't switch on Floor lamp").
+It lies on the ground, so its ink follows the house like the banner's (`on-canvas`, text
+`canvas`). It stands above the sheet, `space-4` from the left edge, and ends `space-2`
+before the mic.
 
 ## 7 Motion
 
@@ -158,8 +167,12 @@ Made in `ha-connection.jsx` from shared parts; nothing was copied.
 | Name | Made of | Move to the shared file when |
 |---|---|---|
 | `Note` (caution, danger, plain) | `Icon` alert `icon-sm`, `Text` label and caption | a second feature needs a notice inside a form or a page |
-| `Fingerprint` | `Text` caption and body | never; it belongs to this feature |
-| choice row | `Row` with `trailing="check"` | scenes or settings need one; a mark for "not chosen" is then worth drawing |
+| `Fingerprint` | `Text` caption, a grid of `Text` body | never; it belongs to this feature |
+| `Masked` | round marks and `Text` | a second feature shows a stored secret (`Field` could take it) |
+
+Added to the shared files with the review (described in `00-foundation-spec.md`, section 8;
+all are optional props, the old look is the default): `Snackbar over="canvas"`,
+`Row trailing="choice"`, `Sheet handle={false}` and `nav={false}`, `SidePanel fit`.
 
 Gaps in the shared components, worked around here:
 - `Sheet` and `House` are placed absolutely, so a sheet as tall as its content needs the
@@ -170,8 +183,11 @@ Gaps in the shared components, worked around here:
 
 ## 9 Raw values
 
-None. The sheet's measured height in `SetupPhone` is computed at render time and is not a
-design value.
+| Value | File | Reason |
+|---|---|---|
+| `34%` | `ha-connection.jsx` | board frame only: the share of the phone board the system keyboard takes on `hc-setup-typing`; the app gets the real height from the system |
+
+The sheet's measured height in `SetupPhone` is computed at render time and is not a design value.
 
 ## 10 Decisions and open points
 
@@ -189,3 +205,6 @@ design value.
    removed from Home Assistant is decided by the automations feature; the line follows it.
 7. The mixed combinations (light theme at night, dark theme by day) follow the foundation's
    open choice (`00-foundation-spec.md`, 11.6).
+8. Design review round 1: all 13 findings fixed. One deviation: the masked token's marks are
+   `space-2`, not `space-1` (section 2). The shared components changed with it (section 8)
+   and wait for the owner together with the foundation.

@@ -319,7 +319,7 @@
     );
   }
 
-  const error = <Snackbar text={COPY.error} action={COPY.retry} />;
+  const error = <Snackbar text={COPY.error} action={COPY.retry} over="canvas" />;
   const board = (title, covers, time, size, render) => ({ title: title, covers: covers, size: size, bg: 'canvas', house: time, render: render });
   const phone = (title, covers, time, render) => board(title, covers, time, TH.SIZE.phone, render);
   const tablet = (title, covers, time, render) => board(title, covers, time, TH.SIZE.tablet, render);

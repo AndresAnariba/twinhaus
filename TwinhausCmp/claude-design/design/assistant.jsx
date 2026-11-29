@@ -3,7 +3,7 @@
  * Spec: 16-assistant-spec.md. Brief: assistant-brief.md.
  * Uses the shared components of window.TH (Page, HouseScreen, Mic, Row, Field, Note, StateBlock, Snackbar,
  * PanelHead, DeviceList, LampPanel, ActionTile, LightDot, TH.swatch, Mark). Local compositions (spec section 9):
- * Head, Day, Swatch, Said, Deeds, Talk, Bar, Chat, LiveCard. The panels under the house are sample
+ * Head, Foot, Day, Swatch, Said, Deeds, Talk, Bar, Chat, LiveCard. The panels under the house are sample
  * content: house-view, device-control and quick-actions draw their own boards.
  *
  * Boards (requirement ids)
@@ -200,23 +200,33 @@
   const undo = <Button kind="secondary" size="control-sm">{COPY.undo}</Button>;
 
   /* ---- Local compositions ---------------------------------------------------------------------- */
-  /* The line over an answer: the assistant's mark, then the time it arrived. drawing: the answer is on its
-     way, the mark is being drawn and there is no time yet (R-30). */
-  function Head({ at, twelve, drawing }) {
+  /* The line over an answer: the assistant's mark alone, on the gutter. It says who answers before the words
+     do, and it is the place the waiting state stands in. drawing: the answer is on its way (R-30). */
+  function Head({ drawing }) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2'), minHeight: v('size-icon'), marginBottom: v('space-1'), padding: '0 ' + v('space-6') }}>
+      <div style={{ display: 'flex', alignItems: 'center', minHeight: v('size-icon'), marginBottom: v('space-1'), padding: '0 ' + v('space-6') }}>
         <Mark drawing={drawing} size="icon" />
-        {at ? <Text role="caption" tone="text-secondary">{clock(at, twelve)}</Text> : null}
       </div>
     );
   }
 
-  /* The date above the first message of a day: on the gutter, a hairline after it to the page's edge. */
-  function Day({ children }) {
+  /* The line under a message (owner, 2026-11-29: "the time should be below the message"): space-1 under it,
+     as high as the Head, so both sides keep one rhythm. end: at the right, under the user's bubble. */
+  function Foot({ end, pad, children }) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: v('space-3'), padding: '0 ' + v('space-4') + ' 0 ' + v('space-6') }}>
-        <Text role="caption" tone="text-secondary">{children}</Text>
-        <div style={{ flex: 1, height: v('border'), background: v('hairline') }} />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: end ? 'flex-end' : 'flex-start', gap: v('space-2'), minHeight: v('size-icon'), marginTop: v('space-1'), padding: '0 ' + v(pad) }}>
+        {children}
+      </div>
+    );
+  }
+
+  /* The date above the first message of a day, in the middle (owner, 2026-11-29: "Put the date in the
+     middle"): a hairline on each side, from the block edge to space-3 before the words. */
+  function Day({ children }) {
+    const line = <div style={{ flex: 1, height: v('border'), background: v('hairline') }} />;
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: v('space-3'), padding: '0 ' + v('space-4') }}>
+        {line}<Text role="caption" tone="text-secondary">{children}</Text>{line}
       </div>
     );
   }
@@ -242,26 +252,27 @@
   }
 
   /* The user's words: a bubble of ink at the right, on the block edge, never nearer the left edge than
-     space-12 more. radius-md with the corner under its head at radius-xs, so it points to the line over it.
-     That line, as high as the answer's Head and space-1 above the bubble, stands at the right on the gutter:
-     the mic icon when spoken, the place looked at, the time it was sent. pending: still being said, an
-     outline of hairline-strong with the words in text-secondary, no time yet. */
+     space-12 more. radius-md with the bottom-right corner at radius-xs, so it points down to its Foot.
+     The Foot stands at the right on the gutter: the mic icon when spoken, the place looked at, the time it was
+     sent. pending: still being said, an outline of hairline-strong with the words in text-secondary, no time. */
   function Said({ children, pending, at, twelve, spoken, where }) {
     const words = (where ? COPY.in + where + (at ? ', ' : '') : '') + (at ? clock(at, twelve) : '');
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', padding: '0 ' + v('space-4') + ' 0 calc(' + v('space-4') + ' + ' + v('space-12') + ')' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2'), minHeight: v('size-icon'), marginBottom: v('space-1'), padding: '0 ' + v('space-2') }}>
-          {spoken ? <Icon name="mic" size="icon-sm" tone="text-secondary" /> : null}
-          {words ? <Text role="caption" tone="text-secondary">{words}</Text> : null}
-        </div>
         <div style={{
           boxSizing: 'border-box', padding: v('space-3') + ' ' + v('space-4'),
-          borderRadius: v('radius-md') + ' ' + v('radius-xs') + ' ' + v('radius-md') + ' ' + v('radius-md'),
+          borderRadius: v('radius-md') + ' ' + v('radius-md') + ' ' + v('radius-xs') + ' ' + v('radius-md'),
           background: pending ? 'transparent' : v('inverse'),
           border: v('border') + ' solid ' + (pending ? v('hairline-strong') : v('inverse'))
         }}>
           <Text role="body" tone={pending ? 'text-secondary' : 'text-on-inverse'}>{children}</Text>
         </div>
+        {spoken || words ? (
+          <Foot end pad="space-2">
+            {spoken ? <Icon name="mic" size="icon-sm" tone="text-secondary" /> : null}
+            {words ? <Text role="caption" tone="text-secondary">{words}</Text> : null}
+          </Foot>
+        ) : null}
       </div>
     );
   }
@@ -290,7 +301,8 @@
 
   /* The conversation, one exchange after another. Space says who follows whom: space-8 before a date and
      before the user's words (a new exchange), space-4 after a date and before an answer, space-3 before
-     what belongs to the answer. */
+     what belongs to the answer. The first part of an answer carries its time (at) and gets the Head; the time
+     stands in the Foot under the last part of that answer (the words, the card, or the card that asks). */
   function Talk({ items, twelve }) {
     const gap = (item, i) => {
       if (i === 0) { return 0; }
@@ -299,7 +311,14 @@
       if (item.you) { return v('space-8'); }
       return v(item.at || item.wait ? 'space-4' : 'space-3');
     };
-    const head = (item) => (item.at ? <Head at={item.at} twelve={twelve} /> : null);
+    const foot = {};
+    items.forEach((item, i) => {
+      if (item.you || !item.at) { return; }
+      let last = i;
+      while (last + 1 < items.length && (items[last + 1].it || items[last + 1].did || items[last + 1].ask) && !items[last + 1].at) { last += 1; }
+      foot[last] = item.at;
+    });
+    const head = (item) => (item.at ? <Head /> : null);
     const part = (item) => {
       if (item.day) { return <Day>{item.day}</Day>; }
       if (item.you) {
@@ -319,7 +338,8 @@
         </div>
       );
     };
-    return <div>{items.map((item, i) => <div key={i} style={{ marginTop: gap(item, i) }}>{part(item)}</div>)}</div>;
+    const time = (i) => (foot[i] ? <Foot pad="space-6"><Text role="caption" tone="text-secondary">{clock(foot[i], twelve)}</Text></Foot> : null);
+    return <div>{items.map((item, i) => <div key={i} style={{ marginTop: gap(item, i) }}>{part(item)}{time(i)}</div>)}</div>;
   }
 
   /* The line at the foot of Chat. mode: empty (the field and the two voice buttons) | typed (the field and
@@ -509,7 +529,7 @@
   TH.board('assistant', 'as-chat-days', page('Chat: two days, 12-hour times', 'R-2.2, R-28.1 to R-28.3, R-29.3', chat({ talk: TALK.days, twelve: true })));
   TH.board('assistant', 'as-chat-undone', page('Chat: an action undone', 'R-12.2, R-12.3, R-12.5, R-12.7', chat({ talk: TALK.undone })));
   TH.board('assistant', 'as-chat-scrolled', page('Chat: the end of a long conversation', 'R-12.1, R-12.7, R-27.1, R-28.2', chat({ talk: TALK.scrolled, scrolled: true })));
-  TH.board('assistant', 'as-chat-asks', page('Chat: asks which room; only the home and the app', 'R-7.3, R-22.3, R-23.1', chat({ talk: TALK.asks })));
+  TH.board('assistant', 'as-chat-asks', page('Chat: asks which room; only the home and the app', 'R-7.3, R-22.3, R-23.1', chat({ talk: TALK.asks, scrolled: true })));
   TH.board('assistant', 'as-chat-confirm', page('Chat: waits for OK', 'R-11.1 to R-11.4, R-11.7, R-11.8', chat({ talk: TALK.confirm })));
   TH.board('assistant', 'as-chat-confirmed', page('Chat: OK not given, OK given', 'R-11.5, R-11.6, R-12.4, R-12.6', chat({ talk: TALK.confirmed })));
   TH.board('assistant', 'as-chat-recording', page('Chat: recording', 'R-8.1, R-9.1', chat({ talk: TALK.recorded, bar: 'recording' })));

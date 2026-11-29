@@ -6,13 +6,14 @@ Requirement ids: R-1 to R-30 of `assistant` (R-3.1, R-4.1, R-13.2, R-13.4, R-18,
 R-26 have no board of their own: they are behaviour, section 7).
 New tokens: none.
 New components: shared `Mark` (`icons.jsx`, 2026-11-29: also the `Mic`'s `thinking`). Local:
-`Head`, `Day`, `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`, `LiveCard`. Shared changes
+`Head`, `Foot`, `Day`, `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`, `LiveCard`. Shared changes
 asked for and made: section 9.
 Status: drawn 2026-11-29; design review rounds 1 and 2 and the spec update (one conversation,
 dates, times, the waiting state) worked in; round 2 redrew the body of the conversation (actions
 led by the home's light); waits for the
 design review and the owner. 2026-11-29, owner change: the user's words back in a bubble
-at the right (section 2).
+at the right (section 2). 2026-11-29, owner change: the date in the middle, the time under
+every message (section 2).
 
 Sections: 1 Chat, 2 A conversation, 3 The bar, 4 Asking first, 5 The waiting state, 6 Live
 mode over the house, 7 Interactions, 8 Motion, 9 Local compositions and gaps, 10 Decisions and
@@ -38,12 +39,12 @@ compact AppBar (`as-chat-scrolled`). The bar stands at the foot, above the navig
 | `as-chat-days` | two days: a date above the first message of each, times in 12-hour format; an automation from the evening before | R-2.2, R-28.1 to R-28.3, R-29.3 |
 | `as-chat-undone` | the first action undone: its row in `text-secondary`, "Undone, the 3 lamps are on again", no button; the later ones keep "Undo" | R-12.2, R-12.3, R-12.5, R-12.7 |
 | `as-chat-scrolled` | the end of a long conversation, no date in sight; one answer with two actions, each with its own "Undo" | R-12.1, R-12.7, R-27.1, R-28.2 |
-| `as-chat-asks` | "Which room or zone is it for?"; and "I can only help with the home and the app." | R-7.3, R-22.3, R-23.1 |
+| `as-chat-asks` | "Which room or zone is it for?"; and "I can only help with the home and the app."; longer than the page, so it runs under the compact AppBar | R-7.3, R-22.3, R-23.1 |
 | `as-chat-confirm`, `as-chat-confirmed` | section 4 | R-11, R-12.4, R-12.6 |
 | `as-chat-recording` | the bar while recording | R-8.1, R-9.1 |
-| `as-chat-recorded` | the transcript as the user's words with the `mic` icon before the time, a written answer | R-9.1 to R-9.3 |
+| `as-chat-recorded` | the transcript as the user's words with the `mic` icon before the time under the bubble, a written answer | R-9.1 to R-9.3 |
 | `as-chat-live` | live mode: both sides as text, the words being said in `text-secondary` with the `mic` icon and without a time yet, the bar "Listening" and "End" | R-6.2 to R-6.4, R-8.3, R-10.3 |
-| `as-chat-spoken` | what was said with the microphone button, in the one conversation: over the words the `mic` icon and "In Living room, 9:24"; the action, led by the lamp's light, with "Undo" | R-15.2 |
+| `as-chat-spoken` | what was said with the microphone button, in the one conversation: under the words the `mic` icon and "In Living room, 9:24"; the action, led by the lamp's light, with "Undo" | R-15.2 |
 | `as-chat-unreachable` | the message stays; under it a `Note` in `danger` "Couldn't reach the assistant", "This message was not sent", button "Send again" | R-20.1 to R-20.3 |
 | `as-chat-permission` | over the bar a card (`radius-md`, on the bar's `space-4` edge, padding `space-4` top and bottom and `space-2` at the sides, as the rows of `Deeds`, so its words stand on the gutter): "twinhaus can't use the microphone", "Recording and talking live need it. Typing works without.", button "Phone settings" with `external` | R-21.1, R-21.2 |
 | `as-chat-unheard` | a `Snackbar` "Didn't catch that" over the bar; nothing is added to the conversation | R-21.3 |
@@ -65,30 +66,41 @@ the page stands on the gutter, `space-6`.
 Why the bubble: the owner, 2026-11-29, after the redraw that set the user's words as a
 heading on the page: "I dont like the chat. Now you can't tell what message came from me and
 what from the assistant. My message should be inside a bouble as it was before." The rest of
-that redraw stays (the answer under the mark and its time, the action rows led by the light,
-the dates, the waiting mark, one conversation).
+that redraw stays (the answer under the mark, the action rows led by the light, the dates,
+the waiting mark, one conversation).
+
+Where the date and the times stand: the owner, 2026-11-29: "Put the date in the middle, not to
+the left. Also the time should be below the message." So the date is centred between two
+hairlines, and every time stands in a line under its message (`Foot`): at the right under the
+user's bubble, at the left under the assistant's answer. The mark stays over the answer
+(`Head`): it says who answers before the words do, and it is where the waiting state stands,
+so nothing moves when the answer comes (section 5). Under the answer it would only repeat what
+the side already says.
 
 - The date (`Day`), above the first message of each day (R-28): the date in `caption`
-  `text-secondary` on the gutter ("Friday 27 November"), then a `hairline` to the block edge,
-  `space-3` after the words. Never above a later message of the same day.
+  `text-secondary` in the middle of the column ("Friday 27 November"), a `hairline` on each
+  side from the block edge (`space-4`) to `space-3` before the words. Never above a later
+  message of the same day.
 - The user's words (`Said`): a bubble at the right, on the block edge (`space-4`), as wide as
   the words and never nearer the left edge than `space-4` + `space-12`, so a long message
   still reads as the right side. Fill `inverse`, words in `body` `text-on-inverse` (the same
   ink pair as the primary button: one material for "mine"), padding `space-3` top and bottom
   and `space-4` at the sides, so the bubble is as tall as a control on one line. Shape:
-  `radius-md` on three corners and `radius-xs` on the top right, the corner under its head,
-  so the bubble points to its time instead of carrying a tail. Over it, at the right,
-  `space-2` in from the bubble's edge, on a line `size-icon` high (the height of the answer's
-  `Head`, so both sides keep one rhythm) and `space-1` above the bubble, the time it was sent
-  in `caption` `text-secondary` (R-29.1). Spoken words have the `mic` icon (`icon-sm`,
-  `text-secondary`) first, `space-2` before the time, and, when held with the microphone
-  button, the place looked at ("In Living room, 9:24"). Words still being said (live mode,
-  `as-chat-live`) are an outline of the same shape: no fill, a `border` of
-  `hairline-strong`, the words in `text-secondary`, the `mic` icon and no time yet; when they
-  are sent the bubble fills.
-- The assistant's answer starts with its head (`Head`): the mark (`Mark`, `size-icon`,
-  `text-secondary`), `space-2`, the time it arrived in `caption` `text-secondary` (R-29.2), on
-  the gutter; `space-1` under it, the answer.
+  `radius-md` on three corners and `radius-xs` on the bottom right, the corner over its
+  foot, so the bubble points down to its time instead of carrying a tail. Under it (`Foot`),
+  at the right, `space-2` in from the bubble's edge, on a line `size-icon` high (the height of
+  the answer's `Head`, so both sides keep one rhythm) and `space-1` below the bubble, the time
+  it was sent in `caption` `text-secondary` (R-29.1). Spoken words have the `mic` icon
+  (`icon-sm`, `text-secondary`) first, `space-2` before the time, and, when held with the
+  microphone button, the place looked at ("In Living room, 9:24"). Words still being said
+  (live mode, `as-chat-live`) are an outline of the same shape: no fill, a `border` of
+  `hairline-strong`, the words in `text-secondary`, the `mic` icon under it and no time yet;
+  when they are sent the bubble fills and the time comes in beside the icon.
+- The assistant's answer starts with its head (`Head`): the mark alone (`Mark`, `size-icon`,
+  `text-secondary`) on the gutter; `space-1` under it, the answer. Under the last part of the
+  answer (its words, its card, or the card that asks first), the foot (`Foot`): `space-1`
+  lower, on a line `size-icon` high, the time it arrived in `caption` `text-secondary` on the
+  gutter (R-29.2).
 - The answer's words: `body` in `text` directly on the page, on the gutter. A plain command
   has no sentence, only its card; a sentence says what the card does not.
 - Its actions (`Deeds`): a card (`surface`, `hairline` edge, no shadow) on the block edge,
@@ -171,7 +183,7 @@ bubble.
   house is drawn while the model loads (house-view, `hv-loading-plan`). The board shows one
   frame: the stretch on the left wall and the back of the roof.
 - When the answer comes (R-30.2) the drawing is complete: the whole mark turns
-  `text-secondary`, the time appears beside it, and the answer comes in under it. The mark
+  `text-secondary`, the answer comes in under it and the time under the answer. The mark
   stays as the head of that answer; nothing moves.
 - A screen reader hears "The assistant is answering".
 
@@ -263,7 +275,7 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
   stopping, at an even speed, one round in two `dur-camera` (`calc(2 * var(--dur-camera))`),
   linear; it starts `dur-state` after "Send", so a quick answer never shows it. When the
   answer comes the stretch runs to the end of its round, the drawing turns `text-secondary` in
-  `dur-state`, the time cross-fades in beside it.
+  `dur-state`, the time cross-fades in under the answer.
 - New words come in with a cross-fade in `dur-state`; the conversation moves up by their
   height in the same time. An answer is written as it arrives, without a typing effect of
   its own. A new date comes in with the message under it. In live mode the outline of the
@@ -282,7 +294,7 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
 
 ## 9 Local compositions and gaps
 
-Local in `assistant.jsx`: `Head`, `Day`, `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`,
+Local in `assistant.jsx`: `Head`, `Foot`, `Day`, `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`,
 `LiveCard`. The panels under the house (`PANEL`) are sample content. Shared: `Mark`
 (`icons.jsx`, `TH.Mark drawing size on`), moved there 2026-11-29 for the `Mic`.
 

@@ -40,6 +40,11 @@ the microphone button over the house, where the assistant knows what the user is
   a glance. The owner, 2026-11-29, on the redraw without bubbles: "Now you can't tell what
   message came from me and what from the assistant. My message should be inside a bouble as
   it was before." No figure, no name over a line, no sparkle.
+- The date stands in the middle and every time under its message: at the right under the
+  user's bubble (with the mic icon and the room when spoken), at the left under the answer.
+  The owner, 2026-11-29: "Put the date in the middle, not to the left. Also the time should
+  be below the message." The mark stays over the answer: it says who answers and is where the
+  waiting state stands.
 - What the assistant did is a card under its answer, one row per action in the app's own
   words, each with "Undo". The card is the record: undone, cancelled and failed are rows too.
 - The only colour is the home's: every action that touched lights is led by them as a
@@ -52,7 +57,7 @@ the microphone button over the house, where the assistant knows what the user is
 - The empty conversation says what can be asked, what the two voice buttons do, and where the
   words go; it stands at the foot, beside the buttons, as a conversation does.
 - The assistant's mark is the model of a house as a line drawing; it heads every answer with
-  its time. Waiting is that mark being drawn, the way the plan is drawn while the house loads:
+  its time under it. Waiting is that mark being drawn, the way the plan is drawn while the house loads:
   small, in place of the answer, no dots and no word.
 - The words: "assistant", "conversation", "record", "talk live", "Undo"; never "AI", "bot",
   "prompt", "session".

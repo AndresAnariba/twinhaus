@@ -23,3 +23,4 @@ updated: 2026-11-29
 - Decided by the orchestrator (owner delegated, 2026-11-29): the proposed answers to the open questions in weather, house-view and assistant _Draft.md (weather OQ-12 to OQ-15, house-view OQ-26 and OQ-27, assistant OQ-24 to OQ-29) are accepted as written. The approved settings R-17 text "Delete all conversations?" stays for the owner to adjust.
 - (2026-11-29) Said, after seeing the new colours: "I really like it. The only thing that's not perfect for me is the scene color circle. Ot looks kind of like a sphere I don't know. It should be similar to the top bar background, but inside the circle"
 - (2026-11-29) Said, after seeing the chat redraw: "I dont like the chat. Now you can't tell what message came from me and what from the assistant. My message should be inside a bouble as it was before"
+- (2026-11-29) Said, about the chat: "Put the date in the middle, not to the left. Also the time should be below the message."

@@ -236,7 +236,7 @@
 
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') };
   const lightsOf = (keys, time) => (time === 'night' ? ROOMS.filter((room) => keys.indexOf(room.key) >= 0).reduce((all, room) => all.concat(room.lights), []) : []);
-  const close = (lights) => <IconButton icon="close" kind="fill" over={lights.length ? 'light' : null} />;
+  const close = () => <IconButton icon="close" kind="fill" />;
 
   /* places: the zones and the rooms under the actions (the sheet pulled up, the tablet's panel).
      zones: the zones the user made; none: the rooms only (R-15.3). */
@@ -272,7 +272,7 @@
     const state = (device) => ({ kind: device.kind, name: device.name, ...device[time] });
     return (
       <div style={{ paddingBottom: rest ? 0 : v('space-4') }}>
-        <PanelHead title={zone.name} summary={zone.line} light={lights} trailing={close(lights)} />
+        <PanelHead title={zone.name} summary={zone.line} light={lights} trailing={close()} />
         <div style={grid}>
           {zone.scenes.map((scene) => (
             <SceneTile key={scene.name} name={scene.name} lights={scene.lights} state={time === 'night' && scene.name === zone.active ? 'active' : 'default'} />
@@ -311,7 +311,7 @@
     const lights = lightsOf(['living'], time);
     return (
       <div>
-        <PanelHead title={ROOM.name} summary={ROOM[time]} light={lights} trailing={close(lights)} />
+        <PanelHead title={ROOM.name} summary={ROOM[time]} light={lights} trailing={close()} />
         <DeviceList devices={shown} lamps="tiles" />
       </div>
     );

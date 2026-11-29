@@ -380,7 +380,9 @@ the app takes both from the manifest), `FRAME` (how far the drawing is on a stil
     for the same reason (tiles and rows are two forms; foundation section 8); 5 board
     `hv-home-offline-night` and the pressed look (section 2); 6 the zone's scene "Evening"
     sets the lights its lamps show; 7 speaker summaries read "Playing, 30%" as in device-control.
-    The room head's variant with the lights in the top zone only is `dc-room-colour-night-b`.
+    The head of a room or zone is the top-zone look of `dc-room-colour-night-b` (chosen
+    2026-11-30, owner delegated; foundation 11.12): the lights in the handle's zone, the
+    words and the close button on `surface`, on `hv-room-*` and `hv-zone-*` too.
 15. Spec update 2026-11-29 (R-11.5, R-21, owner: "too much for the hourly weather"): the
     home sheet keeps the zones and the rooms and has no weather page; the weather text
     carries a quiet chevron and opens the next 24 hours (section 2b, `wt-forecast-*`). On a

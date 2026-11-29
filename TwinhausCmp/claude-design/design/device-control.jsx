@@ -9,8 +9,7 @@
  *   dc-room-rest                  room panel at rest, everything off: grey lamp tiles, a plain head (R-1.1, R-2.2, R-19.1, R-23.3, R-24.2)
  *   dc-room-rest-night            the same over the night house, lamps on: tiles in their light, the head tinted (R-1.1, R-2.1, R-23.4, R-24.1, R-25)
  *   dc-room-pulled-night          every device of the room (R-1.1, R-1.2, R-2.1, R-2.2, R-3.1, R-3.3, R-4.1 to R-4.4, R-20.1, R-23.3 to R-23.5, R-25)
- *   dc-room-colour-night          lamps with a colour (R-23.1, R-23.2, R-24.1)
- *   dc-room-colour-night-b        variant for the owner's choice: the lights in the panel's top zone only, the words on surface (R-23.1, R-24.1)
+ *   dc-room-colour-night-b        lamps with a colour: the lights in the panel's top zone, the words on surface (R-23.1, R-23.2, R-24.1)
  *   dc-room-on                  lamps on in the light theme over the day house: a white lamp's tile beside a lamp that is off (R-2.1, R-2.2, R-23.4, R-24.1)
  *   dc-room-rest-tablet           the panel beside the model (R-1.1, R-1.2)
  *   dc-room-rest-night-tablet     the same over the night house (R-1 to R-4, R-20.1)
@@ -69,7 +68,7 @@
   const lit = (level, light) => ({ summary: 'On, ' + level, level: level, dot: { color: light }, control: 'switch-on' });
   /* day, night: summary, dot, control (switch-on | switch-off | play | pause) or target; detail: a second line;
      blocked: Home Assistant reports the device as unavailable. unplaced: devices that are not in the model yet.
-     colour: the same evening after a scene with colours was applied (dc-room-colour-night); a device without
+     colour: the same evening after a scene with colours was applied (dc-room-colour-night-b); a device without
      it is as at night. */
   const ROOMS = {
     living: {
@@ -196,8 +195,7 @@
     .map((state) => state.dot.color));
 
   /* rest: the phone sheet at rest holds the head and the first two lamps (one row of tiles, a whole block). */
-  /* band="top": variant -b for the owner's choice: the lights in the panel's top zone only, the words on surface. */
-  function RoomPanel({ room, time, unit = 'c', stale, rest, band }) {
+  function RoomPanel({ room, time, unit = 'c', stale, rest }) {
     const rows = (list) => list.map((device) => ({
       kind: device.kind, name: device.name, ...at(device, time), summary: fill(at(device, time).summary, unit), target: fill(at(device, time).target, unit)
     }));
@@ -206,8 +204,8 @@
     return (
       <div>
         <PanelHead
-          title={room.name} summary={stale ? COPY.staleRoom : fill(room[time] || room.night, unit)} light={lights} band={band}
-          trailing={<IconButton icon="close" kind="fill" over={lights.length && !band ? 'light' : null} />}
+          title={room.name} summary={stale ? COPY.staleRoom : fill(room[time] || room.night, unit)} light={lights}
+          trailing={<IconButton icon="close" kind="fill" />}
         />
         {none ? <StateBlock title={COPY.emptyTitle} body={COPY.emptyBody} action={COPY.emptyAction} /> : null}
         <DeviceList devices={rows(room.devices).slice(0, rest ? AT_REST : undefined)} stale={stale} lamps="tiles" />
@@ -276,7 +274,7 @@
         time={time} view={VIEW[key]} stale={stale} peek={!pulled} light={lightsOf(ROOMS[key], data, stale)}
         banner={stale ? 'offline' : null} mic={stale ? 'disabled' : 'idle'}
       >
-        <RoomPanel room={ROOMS[key]} time={data} unit={extra && extra.unit} stale={stale} rest={!pulled} band={extra && extra.band} />
+        <RoomPanel room={ROOMS[key]} time={data} unit={extra && extra.unit} stale={stale} rest={!pulled} />
       </HouseScreen>
     );
   };
@@ -286,8 +284,7 @@
   TH.board('device-control', 'dc-room-rest', phone('Room panel', 'R-1.1, R-2.2, R-19.1, R-23.3, R-24.2', 'day', roomPhone('living', 'day')));
   TH.board('device-control', 'dc-room-rest-night', phone('Room panel, night', 'R-1.1, R-2.1, R-23.4, R-24.1, R-25', 'night', roomPhone('living', 'night')));
   TH.board('device-control', 'dc-room-pulled-night', phone('Room panel, every device', 'R-1.1, R-1.2, R-2.1, R-2.2, R-3.1, R-3.3, R-4.1 to R-4.4, R-20.1, R-23.3 to R-23.5, R-25', 'night', roomPhone('living', 'night', { pulled: true })));
-  TH.board('device-control', 'dc-room-colour-night', phone('Room panel, lamps in colour', 'R-23.1, R-23.2, R-24.1', 'night', roomPhone('living', 'night', { pulled: true, data: 'colour' })));
-  TH.board('device-control', 'dc-room-colour-night-b', phone('Room panel, lamps in colour: variant b, the lights in the top zone only', 'R-23.1, R-24.1', 'night', roomPhone('living', 'night', { pulled: true, data: 'colour', band: 'top' })));
+  TH.board('device-control', 'dc-room-colour-night-b', phone('Room panel, lamps in colour', 'R-23.1, R-23.2, R-24.1', 'night', roomPhone('living', 'night', { pulled: true, data: 'colour' })));
   TH.board('device-control', 'dc-room-on', phone('Room panel, lamps on by day', 'R-2.1, R-2.2, R-23.4, R-24.1', 'day', roomPhone('living', 'day', { pulled: true, data: 'night' })));
   TH.board('device-control', 'dc-room-rest-tablet', tablet('Room panel, tablet', 'R-1.1, R-1.2', 'day', roomTablet('day')));
   TH.board('device-control', 'dc-room-rest-night-tablet', tablet('Room panel, tablet, night', 'R-1 to R-4, R-20.1', 'night', roomTablet('night')));

@@ -1,8 +1,7 @@
 # 12 daylight: the house follows the real time of day
 
-Boards: `dy-*` (14, `daylight.jsx`): one evening at home level as 6 stills, 2 stills of variant
-b for the owner's choice, tablet 1, device level 1, the app's mode against the house 2, not
-connected 2.
+Boards: `dy-*` (12, `daylight.jsx`): one evening at home level as 6 stills, tablet 1, device
+level 1, the app's mode against the house 2, not connected 2.
 Requirement ids: R-1 to R-15 of `daylight`. Drawn: R-1, R-3, R-4, R-5.1, R-8, R-9, R-10, R-13,
 R-14. Nothing of their own to draw (they say where the times come from, or what is absent;
 they stand in sections 5 and 6): R-2, R-5.2, R-6, R-7, R-11, R-12, R-15.
@@ -10,8 +9,9 @@ New tokens: none made. Asked for (section 8): a `canvas-veil` that follows the g
 the twilight.
 New components: none. Local: `Twilight` (the stand-in), `Weather`, `HomePanel` (sample
 content of other features), `Screen`.
-Status: drawn 2026-11-29; design review round 1 worked in (section 11); waits for the owner,
-who chooses between `-a` and `-b` (10.2).
+Status: drawn 2026-11-29; design review round 1 worked in (section 11); variant a chosen
+(orchestrator, owner delegated, 2026-11-30; 10.2): `dy-home-turn-a` and `dy-home-turned-night-a`
+keep their ids, variant b is deleted.
 
 Sections: 1 What the feature is on a screen, 2 The evening in six stills, 3 The twilight on a
 board is a stand-in, 4 The ink on the ground, 5 Boards, 6 Interactions, 7 Motion, 8 Local
@@ -126,24 +126,15 @@ ground is between 51% and 63% night: about 1.3 degrees of sun, some minutes each
 No pair of inks does better on a mid grey than about 4.6. The figure in `display` passes as
 large text throughout.
 
-**Variant b** (`dy-home-turn-b`, `dy-home-turned-night-b`; the owner chooses, 10.2): the
-ground passes its middle three times faster than the model (`FAST`: the ground's share is
-57% plus three times the model's distance from 57%, held between 0 and 100%). The ground is
-then paper until the model is 38% night and slate from 71% on. At the same two moments the
-ground is 50% and 63% night and the ink reads 4.7 and 4.6; the time below 4.5 falls to a
-third, about 0.4 degrees of sun. The price: ground and model are no longer one material in
-the twilight (the model is darker than its ground before the turn and lighter after it), and
-the ground's whole change takes a third of the model's. The stand-in cannot give ground and
-model two shares, because the render brings its own ground: a b still blends both with the
-ground's share, 5 points off for the model, which the eye does not see. Compare a and b for
-the ground's tone and the text only.
+Ground and model change as one material through the twilight (10.2): the weak minutes around
+the turn are accepted. The rejected variant b (the ground passing its middle three times faster
+than the model, 4.7 and 4.6 at the two stills) was deleted on 2026-11-30; git keeps it.
 
 ## 5 Boards
 
 | Board | What is shown | Scenario |
 |---|---|---|
 | the six stills | section 2. Phone, home level, the sheet at rest; the top right corner is empty | R-1, R-3, R-5.1, R-9, R-13 |
-| `dy-home-turn-b`, `dy-home-turned-night-b` | variant b of the two stills at the turn (section 4) | R-3.3 |
 | `dy-home-turn-tablet` | the still at -2° on a tablet: the panel is card and stays as it is, the mic carries the day ink. No text stands on the ground on a tablet (weather R-5) | R-3.3 |
 | `dy-device-dusk-night` | device level at -5°, the bedroom's floor lamp, on: the lamp is in the upper half of the picture with its lit shade, the model fills the screen and runs under the status bar, the veil is the twilight's ground | R-8 |
 | `dy-home-rest-dark` | dark mode by day: slate card over the day house on paper; the ink on the ground is the day set | R-14.1 |
@@ -220,7 +211,7 @@ Asked of the shared files (not made: other features were drawn at the same time)
 | `#FFD9A8` | `daylight.jsx` | sample lamp light (device data), warm white, as in `components.jsx` |
 | `92%` | `daylight.jsx` | `VEIL`: the share of the ground's colour in the veil, the 0.92 of `canvas-veil` in `tokens.css`, repeated because the token is fixed to day and night (section 8) |
 
-Also raw, and not design values: `SUN`, `STILL` (the sample evening), `FAST` (variant b), `VIEW` (a stand-in for
+Also raw, and not design values: `SUN`, `STILL` (the sample evening), `VIEW` (a stand-in for
 the viewer's device camera), `GROUND` (which corner of the render is bare ground; magnified
 it fills the board's ground, so the stand-in's ground and its model blend alike) and the
 opacity of the night render in `Twilight` (the share of section 2).
@@ -230,19 +221,16 @@ opacity of the night render in `Twilight` (the share of section 2).
 1. The twilight stills are a blend of two renders, said so on purpose (section 3). A render of
    the example home in twilight would replace it; that is the renderer's to make, not a
    picture this folder may hold.
-2. Open, for the owner, drawn as a pair: around the turn the small text on the ground is at
-   3.8 to 4.5 for some minutes each twilight. (a) `dy-home-turn-a`, `dy-home-turned-night-a`:
-   ground and model change as one material. (b) `dy-home-turn-b`, `dy-home-turned-night-b`:
-   the ground passes the middle three times faster, a third of the time below 4.5, ground and
-   model apart in the twilight (section 4). The designer's choice is (a): the weak minutes
-   are few, and the house and its ground staying one thing is what the design is built on.
-   After the choice the other pair is deleted. No card behind the text in either: it would
-   put a box on the ground that the design has nowhere else. `dy-home-turn-tablet` is drawn
-   as (a).
+2. Decided (orchestrator, owner delegated, 2026-11-30; the designer's and the reviewer's
+   recommendation): (a). Around the turn the small text on the ground is at 3.8 to 4.5 for
+   some minutes each twilight; ground and model change as one material
+   (`dy-home-turn-a`, `dy-home-turned-night-a`, ids kept). Variant b (the ground faster than
+   the model) and its boards are deleted. No card behind the text: it would put a box on the
+   ground that the design has nowhere else. `dy-home-turn-tablet` is drawn as (a).
 3. The ink turns once and quickly instead of fading with the ground: an ink that fades with
    the ground is the ground's colour at the middle and cannot be read at all. The mic turns
    with it, because the foundation makes the mic ground ink; it is the visible switch of the
-   evening (section 7). For the owner to see in the pair of 10.2.
+   evening (section 7). Seen in `dy-home-turn-a` beside `dy-home-turned-night-a`.
 4. Not connected: R-10.2 says the daylight is "not greyed". Read here as: the lighting and
    the ground stay the real ones; the model still takes the foundation's `opacity-stale`,
    which stands for the device states. If the owner means the model must not fade at all
@@ -267,7 +255,7 @@ opacity of the night render in `Twilight` (the share of section 2).
 |---|---|
 | 1 pure grey ground | stays, with the reason in section 3: the viewer mixes its two ground colours in linear light and the boards must match the viewer; an `oklab` mix gives the same near-neutral greys. The turn is restated as a luminance and a daylight level (section 4), the contrasts recalculated. A toned twilight is 10.8, for the owner |
 | 2 the worst moment not drawn | new still `dy-home-turned-night-a`: the night ink just after the turn, 59% night, 4.1 |
-| 3 contrast at the turn | drawn as a pair: `dy-home-turn` is now `dy-home-turn-a`; variant b is `dy-home-turn-b` and `dy-home-turned-night-b` (section 4, 10.2) |
+| 3 contrast at the turn | drawn as a pair: `dy-home-turn` is now `dy-home-turn-a`; variant b was drawn and deleted after the choice of 2026-11-30 (10.2) |
 | 4 the lamp of the device board | `VIEW.device` stands on the bedroom's floor lamp, the one lit in the night render; `LAMP` is in the bedroom |
 | 5 the mic is the switch | said in those words in section 7 and 10.3; the two stills exist side by side |
 | 6 9:30 on every still | said in section 2; a clock for the shared frame asked for in section 8 |

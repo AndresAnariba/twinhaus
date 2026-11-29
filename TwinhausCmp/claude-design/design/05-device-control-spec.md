@@ -1,16 +1,18 @@
 # 05 device-control: the room panel and the controls of a lamp, a radiator, a speaker and the robot vacuum
 
-Boards: `dc-*` (43, `device-control.jsx`): room panel 12 (one a variant), lamp 11, radiator 6, speaker 5, robot vacuum 9.
+Boards: `dc-*` (43, `device-control.jsx`): room panel 11, lamp 11, radiator 6, speaker 5, robot vacuum 9.
 Requirement ids: R-1 to R-25 of `device-control` (R-15 to R-18 are what the 3D model shows and
 have nothing native to draw; R-8, R-13, R-14 and R-19 are behaviour and stand in the
 Interactions lines), plus the states of `ha-connection` R-11 and R-13 on these panels.
 Spec update 2026-11-29 (R-23 to R-25): section 1 redrawn, `dc-room-colour-night` added, no id changed.
+Variant chosen 2026-11-30 (orchestrator, owner delegated): `dc-room-colour-night-b` stays with its id,
+`dc-room-colour-night` is deleted (section 1, 11.13).
 New tokens: `on-light`, `on-light-fill` (shared; `00-foundation-spec.md`, section 8, "Light as a surface").
 New components: shared `LampTile`, `LightBands`, `PanelHead light` (the same section). Everything
 this feature asked of the shared files earlier is in them (section 9). Local: `RoomPanel`,
 `PickPanel`, `Picked`.
 Status: design review round 3 (owner change) worked in, all 7 findings (sections 1, 2, 6
-and 9); `dc-room-colour-night-b` is a variant that waits for the owner's choice; 43 boards.
+and 9); the head's variant chosen (2026-11-30, 11.13); 42 boards.
 
 Sections: 1 Room panel, 2 What every device panel shares, 3 Lamp, 4 Radiator, 5 Speaker,
 6 Robot vacuum, 7 Unreachable, failed, not connected, 8 Motion, 9 Local compositions and
@@ -38,20 +40,15 @@ parts are shared: `00-foundation-spec.md`, section 8, "Light as a surface".
 - Each tile ends in its own `Switch`, which acts at once and shows the new state before Home
   Assistant confirms it (R-25.1, R-25.2, section 2); a tap anywhere else on the tile opens the
   lamp at device level (R-25.3). The switch's touch target is `size-touch`.
-- The head (R-24): with lamps on, `PanelHead light`: flat bands from the panel's top edge to
-  under the summary, one per different light, the words and the close button in `on-light`.
-  Words stand on one light: the first band is as wide as the name and the summary plus
-  `space-4`, the other lights share the rest; a `hairline` ends the band below, so a white
-  light on `surface` has an end. The order of the bands is the order of the tiles under
-  them, and lamps that are not in the model yet count and come last (R-24 names the room's
-  lamps): at rest a band may show a light whose tile is under the edge ("Shelf light",
-  amber); pulled up the eye finds it in the same order. With no lamp on, and while not
-  connected, the head keeps its normal look (R-24.2).
-- Variant for the owner's choice (design review round 3, finding 3): `dc-room-colour-night-b`
-  (`PanelHead band="top"`): the lights only in the panel's top zone (the handle's zone), as
-  equal bands; the name and the summary on `surface` in their own ink, `space-4` under the
-  zone. Quieter where all tiles are in view; it still follows R-24. After the choice the
-  other board and its code go.
+- The head (R-24): with lamps on, `PanelHead light`: the lights only in the panel's top zone
+  (the handle's zone of the sheet, the top padding of the side panel), side by side as
+  `LightBands`; the name and the summary on `surface` in `text` and `text-secondary`,
+  `space-4` under the zone; the close button keeps its plain look; the handle stands on the
+  lights. The order of the lights is the order of the tiles under them, and lamps that are not
+  in the model yet count and come last (R-24 names the room's lamps): at rest the zone may show
+  a light whose tile is under the edge ("Shelf light", amber); pulled up the eye finds it in
+  the same order. With no lamp on, and while not connected, the head keeps its normal look
+  (R-24.2). Chosen 2026-11-30 (11.13; `dc-room-colour-night-b`).
 - A lamp's own panel shows the light its tile shows: "Kitchen spots" is warm white in both
   (`dc-lamp-plain-night-tablet`).
 - "Unreachable" (R-20.1) on a tile: grey, the summary says "Unreachable", the switch is
@@ -96,8 +93,7 @@ parts are shared: `00-foundation-spec.md`, section 8, "Light as a surface".
 | `dc-room-rest` | sheet at rest, everything off: a plain head, two grey lamp tiles | R-1.1, R-2.2, R-19.1, R-23.3, R-24.2 |
 | `dc-room-rest-night` | sheet at rest, lamps on: the head tinted, two tiles in their white | R-1.1, R-2.1, R-23.4, R-24.1, R-25 |
 | `dc-room-pulled-night` | every device: lamps on (two whites, one without a temperature) and unreachable, radiator, two grouped speakers, one lamp not in the model yet | R-1.1, R-1.2, R-2 to R-4, R-20.1, R-23.3 to R-23.5, R-25 |
-| `dc-room-colour-night` (new) | the same room after lamps got a colour: tiles in amber and sky, the head in four bands | R-23.1, R-23.2, R-24.1 |
-| `dc-room-colour-night-b` (variant) | the same with the lights in the top zone only | R-23.1, R-24.1 |
+| `dc-room-colour-night-b` | the same room after lamps got a colour: tiles in amber and sky, the four lights in the head's top zone | R-23.1, R-23.2, R-24.1 |
 | `dc-room-on` | the same list in the light theme over the day house, lamps on | R-2.1, R-2.2, R-23.4, R-24.1 |
 | `dc-room-rest-tablet`, `-night-tablet` | the panel beside the model, the whole height | R-1 to R-4 |
 | `dc-room-fahrenheit-night` | the same room with °F chosen | R-3.2 |
@@ -295,7 +291,7 @@ with two `IconButton`s. `heating` may still want it in a row.
 | `#FFD9A8` | `device-control.jsx` | sample lamp light (device data), warm white; also a swatch |
 | `#FFF4E8` | `device-control.jsx` | sample lamp light, neutral white; also a swatch |
 | `#FF9A6B` | `device-control.jsx` | sample lamp light, amber; also a swatch |
-| `#8FC8FF` | `device-control.jsx` | swatch, sky; also a sample lamp light on `dc-room-colour-night` |
+| `#8FC8FF` | `device-control.jsx` | swatch, sky; also a sample lamp light on `dc-room-colour-night-b` |
 | `#B79CFF` | `device-control.jsx` | swatch, violet |
 | `#9BE0B0` | `device-control.jsx` | swatch, leaf |
 
@@ -334,7 +330,7 @@ its render), `MARK` (how strongly the stand-in tints a picked room), `SKIP` (pat
 8. The device views are crops of the one home render: the floor lamp shows its warm light
    whatever the panel says, and the close-up is softer than the model.
 9. The mixed combinations (light theme at night, dark theme by day) follow the foundation's
-   open choice (`00-foundation-spec.md`, 11.6).
+   choice: panels and floating buttons follow the theme (`00-foundation-spec.md`, 11.6).
 10. Design review round 1, fixed in the boards: 1 (the sheet at rest ends on a whole block,
     section 2), 3 (room list and gestures in the mode), 4 (disabled "Stop" and "Dock", one
     rule for the line of buttons), 5 in this file (row target and robot state in `body`),
@@ -344,3 +340,8 @@ its render), `MARK` (how strongly the stand-in tints a picked room), `SKIP` (pat
     `type-title`), 7 (`LightDot` off state; `dc-room-on` shows the case).
 12. Round 1, stays with a reason: 2 (the owner's, point 4), 9 (the order of the speaker's
     two lines, section 1).
+13. Decided (orchestrator, owner delegated, 2026-11-30; design review round 3, finding 3, the
+    reviewer's recommendation): the room's head is `dc-room-colour-night-b`, the lights in the
+    top zone only. The board keeps its id; `dc-room-colour-night` and the prop `PanelHead band`
+    are deleted. The rule "words stand on one light" is no longer needed: no word stands on
+    light in the head. The same head is drawn on every board with lamps on (section 1).

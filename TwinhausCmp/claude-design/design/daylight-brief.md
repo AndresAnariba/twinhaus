@@ -45,7 +45,8 @@ night, and slowly between the two around sunrise and sunset. Nobody sets it.
 ## For the owner
 
 - Small text on the ground is below the usual contrast for some minutes around the turn.
-  Two answers are drawn as boards `-a` and `-b` to choose from (visual spec 10.2).
+  Decided 2026-11-30 (owner delegated): the ground and the house stay one material; the
+  boards `-a` keep their ids (visual spec 10.2).
 - The mic flips from dark to light once each evening, with the ink (visual spec 10.3).
 - The ground in the middle of the twilight is a plain grey (visual spec 10.8).
 - What "not greyed" means for the model while not connected (visual spec 10.4).

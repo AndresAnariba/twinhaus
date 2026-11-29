@@ -234,7 +234,7 @@
       <div style={{ paddingBottom: part === 'rest' ? 0 : v('space-2') }}>
         <PanelHead
           title={PLACE.room} summary={stale ? COPY.stale : room.summary} light={lights}
-          trailing={<IconButton icon="close" kind="fill" over={lights.length ? 'light' : null} />}
+          trailing={<IconButton icon="close" kind="fill" />}
         />
         {/* a plain head keeps the room of a head in light (its space-4 after the tint), so the tiles stay
             under the finger when a tap lights the head or the connection is lost */}

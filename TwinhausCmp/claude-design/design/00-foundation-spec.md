@@ -1,7 +1,7 @@
 # 00 Foundation: tokens, shared components, the frame of a screen
 
-Boards: `fd-*` (4, foundations.jsx), `cp-*` (15, components.jsx), `ly-*` (10, layouts.jsx; two are
-variants `-a`, `-b` that wait for the owner's choice, section 11.6).
+Boards: `fd-*` (4, foundations.jsx), `cp-*` (15, components.jsx), `ly-*` (9, layouts.jsx;
+`ly-home-mixed-night-a` keeps its id after the choice of 2026-11-30, section 11.6).
 Requirement ids: none (shared by every feature; `covers: 'shared'`).
 New tokens: all of `tokens.css`.
 New components: all of `shared-ui.jsx`, `shared-house.jsx` and `icons.jsx` (section 8).
@@ -9,7 +9,8 @@ Status: design review round 1 worked in (2026-11-29); shared pass after six feat
 (2026-11-29, section 8 "Shared pass" and 11.7 to 11.9); "Light as a surface" added with the
 spec update of 2026-11-29 (section 8, 11.11; tokens `on-light`, `on-light-fill`, component
 `LampTile`, board `cp-light-states`); `Place` moved in from house-view (2026-11-29, section 8);
-waits for the owner's approval.
+variants chosen and the open points of the design system mapping decided (orchestrator, owner
+delegated, 2026-11-30: 11.5, 11.6, 11.11, 11.12); waits for the owner's approval.
 
 Sections: 1 Direction, 2 Three axes, 3 Colour, 4 Type, 5 Space, radius, size, elevation,
 6 Icons, 7 Motion, 8 Components, 9 Frame of a screen (phone and tablet), 10 Raw values,
@@ -230,15 +231,14 @@ without the new props every component draws as before. Specimens: `cp-light-stat
 |---|---|---|
 | tokens `on-light`, `on-light-fill` | `cp-light-states` | what is drawn on a lamp's light: one ink (`slate-800`) in both themes, because the light is the surface there; `on-light-fill` is a quiet round button on it. There is no second text role on light: a summary on light is `on-light` too. 4.5:1 or more on every light of `gradient-hue` and `gradient-kelvin` and on every blend between two lights (measured over the sample lights, 2026-11-29: lowest 4.79:1, the deep tone of a rose light; a blend never goes under the lower of its two lights). A lamp's light is always shown as the picker shows it: its hue at the picker's strength, its white on the warmth track, never the raw, darker colour a lamp may report; that is what keeps the ink readable (for the plan: the mapping from a lamp's state to this light) |
 | tones of a light (`light-top-*`, `light-deep-*`, `light-c-min`, `light-c-max`) | `cp-light-states` | owner, 2026-11-29: lights were pastel and cut by hard lines; now rich and soft. Each light the lamp reports (data) is worked out in OKLCH with its hue kept: **top** = L - `light-top-l` (at least `light-top-l-min`), C x `light-top-c`; **deep** = L - `light-deep-l` (at least `light-deep-l-min`), C x `light-deep-c`; C kept between `light-c-min` (a white keeps a warm body) and `light-c-max`, then stepped down until it fits sRGB. The floors keep `on-light` at 4.5:1 or more everywhere on the surface |
-| `TH.light(lights, part)` | `cp-light-states`, `dc-room-colour-night` | the surface of the lamps that are on, in the order of the lamps (lamps with the same light count once). Drawn in `light.js` and blended in OKLCH, never in sRGB: one light is a vertical gradient from its top to its deep; several run from the top left to the bottom right (135deg), the first at its top, the last at its deep and each one between at its own tone between the two, so the surface goes from bright to deep once, through every light. Between two lights `STEPS` stops are worked out by one rule (owner, 2026-11-29: no hue that belongs to no lamp, no hard or streaky line): **close hues** (at most `NEAR` apart, such as amber and gold) blend the shorter way round, so every hue on the way lies between two neighbouring lamps; **distant hues** (gold and sky, gold and violet) never blend their hues: each side keeps its own hue and gives up its chroma towards the middle, the way two lamps' light meets, so the surface crosses the colourless axis at one point and goes on in the other lamp's hue (gold to sky no longer passes yellow-green and teal). The chroma falls over the whole way between the two (`WIDTH`), eased out, so it stays up near each lamp, the change is spread and the crossing is a point, not a grey band; at the crossing L rises by `LIFT`, so it reads as light. L never falls under the lower of the two lights: `on-light` holds 4.5:1 on every point. No hard edge between lights. `part` `top` or `deep`: the lights side by side left to right, each at that tone, with the same stops between them (for `LightBands`). No light: `null`, the caller keeps its normal look. Not connected: no light is passed, a last known light is never shown as light |
+| `TH.light(lights, part)` | `cp-light-states`, `dc-room-colour-night-b` | the surface of the lamps that are on, in the order of the lamps (lamps with the same light count once). Drawn in `light.js` and blended in OKLCH, never in sRGB: one light is a vertical gradient from its top to its deep; several run from the top left to the bottom right (135deg), the first at its top, the last at its deep and each one between at its own tone between the two, so the surface goes from bright to deep once, through every light. Between two lights `STEPS` stops are worked out by one rule (owner, 2026-11-29: no hue that belongs to no lamp, no hard or streaky line): **close hues** (at most `NEAR` apart, such as amber and gold) blend the shorter way round, so every hue on the way lies between two neighbouring lamps; **distant hues** (gold and sky, gold and violet) never blend their hues: each side keeps its own hue and gives up its chroma towards the middle, the way two lamps' light meets, so the surface crosses the colourless axis at one point and goes on in the other lamp's hue (gold to sky no longer passes yellow-green and teal). The chroma falls over the whole way between the two (`WIDTH`), eased out, so it stays up near each lamp, the change is spread and the crossing is a point, not a grey band; at the crossing L rises by `LIFT`, so it reads as light. L never falls under the lower of the two lights: `on-light` holds 4.5:1 on every point. No hard edge between lights. `part` `top` or `deep`: the lights side by side left to right, each at that tone, with the same stops between them (for `LightBands`). No light: `null`, the caller keeps its normal look. Not connected: no light is passed, a last known light is never shown as light |
 | `TH.swatch(lights)` | `cp-buttons-states`, `cp-device-states`, `sc-list-content` | the round form of the head's fill (`light.js`): a flat disc filled the way `LightBands` fills a room's or a zone's head, which the caller clips to a circle (owner, 2026-11-29: the glossy disc looked like a sphere; it should be the top bar's background inside the circle). Several lights: side by side left to right in their top tone (`TH.light(lights, 'top')`), their deep tone (`TH.light(lights, 'deep')`) fading in downwards; one CSS background takes no mask, so the deep is laid in `ROWS` layers, each from its row to the bottom, at the mask's strength in the row's middle. One light: top to deep, downwards. No light point, no highlight, no darker rim. `on-light` holds on it as on a head (the disc lies between the top and deep tones). The scene swatch, a scene's swatch in a list and the `LightDot`. `shared-ui.jsx` takes `light`, `swatch` and `lights` from `TH` and draws no blend of its own |
 | `LightBands lights`, `TH.lights` | `cp-light-states` | the light behind words: the lights side by side in their top tone, blending softly, with their deep tones laid over them and fading in downwards, so the surface is bright at the top and deeper at the bottom with no hard line. The caller rounds it (`radius-lg`) so it ends softly on the page. Used by `PanelHead light`, `AppBar light` and a place's tile |
 | `LightDot stale` | `cp-light-states` | a last known light on a grey tile, where no word names it: the edge of `border` in `hairline-strong` stays at full strength, the fill steps back to `opacity-disabled` |
-| `PanelHead band="top"` | `dc-room-colour-night-b` | variant for the owner's choice: the lights only in the panel's top zone (`LightBands`); the words on `surface` in their own ink. One of the two goes after the choice |
 | `LampTile name summary light on blocked state` | `cp-light-states` | one lamp in a room's panel. `radius-sm`, padding `space-3`; the name in `label` on one line, `space-2` under it the summary in `caption` and the `Switch` at the end. Lit: the fill is the lamp's light as `TH.light` draws it, top to deep (its colour, the white of its colour temperature, warm white when it reports neither), an inset edge of `border` in `hairline`, words and switch in `on-light`. Off: `fill`, name `text`, summary `text-secondary`: grey. `blocked` (unreachable, not connected): grey, switch disabled; a lamp last known as on keeps its light as a `LightDot stale` before the summary. A tile's name is `label` like every tile's (`ActionTile`, `SceneTile`, a place's tile), a row's title is `body`: two forms, each with its own role, also where tiles and rows follow each other in one list. The summary is short ("60%", "Off", "Unreachable"): the colour is not put in words. The switch acts at once (touch target `size-touch`); a tap elsewhere opens the lamp. `pressed`: `fill-pressed` |
 | `Place name lights lamps state` | `hv-home-pulled-night`, `wt-home-content-night-tablet` | moved from house-view 2026-11-29 (rule of two: house-view and weather draw the home panel), in `shared-ui.jsx` beside the other tiles; it takes `LightBands` from `TH` when it draws. A room or a zone in the home panel: `size-tile`, `radius-sm`, padding `space-4` left and `space-3` right, the name in `label` on one line. Lamps on: `LightBands` of their lights, an inset edge of `border` in `hairline`, name in `on-light`; none on: `fill`, name `text`. `lamps` (a room): ends in one `Switch` for all its lamps (`over="light"` on light); without it (a zone) the `chevron` in `text-tertiary` (`on-light` on light). `pressed`: `fill-pressed`. `stale` (not connected): grey, the switch disabled, no last known light. No icon, no brightness. Layout and rules: `02-house-view-spec.md`, section 2 |
 | `DeviceList lamps="tiles"` | `cp-light-states` | the room's panel: the lamps of the list first, as `LampTile` in two columns (gap `space-2`, inside the gutter, `space-2` before the rows), then the other devices as rows. A device's `level` is the tile's summary. Without the prop: rows, as before |
-| `PanelHead light` | `cp-light-states` | the head of a room (or a zone) tinted: `LightBands` from the panel's top edge (it fills the zone above itself) to `space-4` under the summary, all four corners `radius-lg`, title and summary in `on-light`, then `space-4` before the content. The close button is passed with `over="light"` |
+| `PanelHead light` | `cp-light-states`, `dc-room-colour-night-b` | the head of a room (or a zone) with lamps on: `LightBands` in the panel's top zone only (the handle's zone of the sheet, the top padding of the side panel, `space-6` high), its top corners `radius-lg`; the title and the summary stay on `surface` in `text` and `text-secondary`, `space-4` under the zone; the close button keeps its plain look. The handle stands on the lights (`Sheet light`: `on-light` at `opacity-disabled`). Chosen 2026-11-30 (orchestrator, owner delegated; design review of device-control, round 4): quieter beside the house, no word stands on light. The page head (`AppBar light`, `rm-room-*`) is not changed by this choice |
 | `Sheet light`, `HouseScreen light` | `dc-room-rest-night`, `-night-tablet` | tells the sheet its head is tinted: the handle is `on-light` at `opacity-disabled` and stands above the tint. `SidePanel` needs nothing (the prop is accepted) |
 | `AppBar light`, `Page light`, `StatusBar over="light"` | `rm-room-content`, `-tablet` | the head of a room's page tinted: `LightBands` from the top of the screen to under the name (compact: to under the row), bottom corners `radius-lg`, name, back arrow and status bar in `on-light`, `space-2` before the content |
 | `Switch over="light"`, `IconButton over="light"` | `cp-light-states` | on light a switch that is on is `on-light` with a `light-white` knob; an icon button's ink is `on-light`, its `fill` is `on-light-fill` |
@@ -328,14 +328,14 @@ tablet 1280 x 800, column 412, wide 840, in dp) and the gallery's own styles in 
    viewer with `setBackground` / `setNightBackground`.
 4. Open: lamp colours in the picker are sample values; the real swatches are a product
    decision of device-control.
-5. Open: `Stepper` (a value with minus and plus) was not drawn; heating, scenes and
-   automations will need it and the first of them adds it here.
-6. For the owner to choose (design review, finding 5): when theme and house disagree (light
-   theme at night, dark theme by day), what do the sheet, the panel and the floating buttons
-   follow? `ly-home-mixed-night-a`: the theme, as this spec says (a white sheet under the night
-   house). `ly-home-mixed-night-b`: the house, like the ground; the theme then decides pages,
-   menu and dialogs only. After the choice the other board is deleted and, for b, section 2
-   and the `Sheet`, `SidePanel` and float `IconButton` change to follow `data-house`.
+5. Decided (orchestrator, owner delegated, 2026-11-30): no `Stepper`. A value with minus and
+   plus is two `IconButton`s (`minus`, `plus`) beside the value, as heating and the radiator
+   panel draw it.
+6. Decided (orchestrator, owner delegated, 2026-11-30; design review, finding 5): when theme
+   and house disagree (light theme at night, dark theme by day), the sheet, the panel and the
+   floating buttons follow the theme, as section 2 says (a white sheet under the night house);
+   the ground and what stands on it follow the house. `ly-home-mixed-night-a` shows it and
+   keeps its id (ids are stable, section "Ids" of the folder rules); variant b is deleted.
 7. Decided for the whole app (orchestrator, 2026-11-29, for the owner to confirm): a disabled
    primary button is always flat; the grey slab is gone and `Button flat` with it. Renaming a
    room is a page of its own with one fixed message place (`rm-rename-*`), opened by a
@@ -348,7 +348,7 @@ tablet 1280 x 800, column 412, wide 840, in dp) and the gallery's own styles in 
    lost the sample "Dock" button in the robot's row (the room panel has none).
 9. Open after the shared pass: `layouts.jsx` still builds the home level from the frame's
    parts instead of `HouseScreen` (same look; not edited in this pass). `Stepper` (point 5)
-   is still not drawn. Not used by a board yet, specimen only: `Page trailing`, `Row leading`
+   is not needed (point 5). Not used by a board yet, specimen only: `Page trailing`, `Row leading`
    as a node, `SkeletonRows icon={false}`, `Dialog loading` and `cancel={null}`,
    `ColorPicker` with colour only.
 10. Design review round 3 (2026-11-29): findings 1 to 4 fixed (one wording for the type roles
@@ -363,4 +363,11 @@ tablet 1280 x 800, column 412, wide 840, in dp) and the gallery's own styles in 
     flat and matt (no glow; only the lamps' colours blend into each other, `TH.light`). Open: features drawn before this (quick-actions, heating,
     speakers, vacuum, weather, daylight, `layouts.jsx`, `cp-frame-*`) still show a room's lamps
     as rows and a plain head; `DeviceList lamps="tiles"` and `light` are opt-in so that their
-    boards did not change under them. The contrast of `on-light` is not yet in `check.py`.
+    boards did not change under them. The contrast of `on-light` is not checked by `check.py`;
+    the lowest value, 4.79:1 (section 8), is accepted as stated (orchestrator, owner delegated,
+    2026-11-30).
+12. Decided (orchestrator, owner delegated, 2026-11-30): the head of a room or zone is the
+    top-zone look of `dc-room-colour-night-b` (section 8, `PanelHead light`); the full tinted
+    head, its board `dc-room-colour-night` and the prop `PanelHead band` are gone. This also
+    changes the heads of `hv-room-*`, `hv-zone-*`, `sc-room-*` and `as-*` that pass a
+    light. `SkeletonRows` stays a base component though no feature board uses it yet.

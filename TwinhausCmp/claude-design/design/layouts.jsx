@@ -11,8 +11,7 @@
  *   ly-home-rest-night     the same over the night house
  *   ly-home-rest-tablet          the panel beside the model, the weather in its head (NowHead), nothing on the ground
  *   ly-home-rest-night-tablet    the same over the night house
- *   ly-home-mixed-night-a   variant a for the owner: light theme at night, card follows the theme
- *   ly-home-mixed-night-b   variant b: the card follows the house, like the ground
+ *   ly-home-mixed-night-a   light theme at night: the card follows the theme (chosen 2026-11-30, spec 11.6)
  *   ly-menu-open           the menu: the whole screen on a phone
  *   ly-home-offline-night  not connected: banner on its own line, last known states, controls off
  *   ly-page-list           a page that is not the house: app bar and a list
@@ -153,17 +152,12 @@
     title: 'Home level, tablet, night', covers: 'shared', size: TH.SIZE.tablet, bg: 'canvas', house: 'night',
     render: () => <HomeTablet time="night" />
   });
-  /* Variants for the owner to choose (review finding 5). Both show the night house in an app set to the
-     light theme. a: as specified, the sheet and the floating buttons follow the theme. b: they follow the
-     house like the ground does; the theme then decides pages, menu and dialogs only. */
+  /* The night house in an app set to the light theme: the sheet and the floating buttons follow the theme, the
+     ground follows the house (variant a, chosen 2026-11-30; spec 11.6). */
   const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, color: v('text') };
   TH.board('layouts', 'ly-home-mixed-night-a', {
-    title: 'Variant a: light theme at night, card follows the theme', covers: 'shared', size: TH.SIZE.phone, bg: 'canvas', house: 'night',
+    title: 'Light theme at night: the card follows the theme', covers: 'shared', size: TH.SIZE.phone, bg: 'canvas', house: 'night',
     render: () => <div data-theme="light" style={whole}><HomePhone time="night" /></div>
-  });
-  TH.board('layouts', 'ly-home-mixed-night-b', {
-    title: 'Variant b: light theme at night, card follows the house', covers: 'shared', size: TH.SIZE.phone, bg: 'canvas', house: 'night',
-    render: () => <div data-theme="dark" style={whole}><HomePhone time="night" /></div>
   });
   TH.board('layouts', 'ly-menu-open', {
     title: 'Menu, phone', covers: 'shared', size: TH.SIZE.phone, bg: 'surface',

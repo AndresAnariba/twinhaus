@@ -193,7 +193,7 @@ the model keeps a strip. The head stays; longer content goes on under the lower 
 content leaves `surface`. The editor has no mic and keeps the same height, so a screen does not
 change height between the room's panel and its scene.
 The cut of the pulled-up sheet leaves its top open, as the `Sheet`'s cut at rest does: a head in
-light (`PanelHead light`) runs up to the sheet's top edge, the handle on it in `on-light` at
+light (`PanelHead light`, its lights in the top zone) runs up to the sheet's top edge, the handle on it in `on-light` at
 `opacity-disabled`, so the head keeps its shape when the sheet is pulled (design review round 2,
 finding 1).
 
@@ -271,7 +271,7 @@ Shared changes asked for (nothing shared was edited; of another feature's file o
 | `ColorPicker pins` (a list of `{ x, y, color }`), passed on by `LampPanel` | the pins are laid over the field from outside, by the rule that a device panel ends `space-6` under its last part; it breaks if the panel changes |
 | `Swatch lights` exposed from `shared-ui.jsx` | `SceneTile` draws the disc inside; the list needs it alone (second use) |
 | the block "Scenes" (`SceneGrid`) shared | rooms, zones, house-view and scenes now compose the same grid (zones asked too) |
-| `PanelHead light` with a button on it (`Button over="light"`) | the editor's head could then lie on the scene's lights like a room's head; today a primary button has no ink for light, so the head is plain |
+| `PanelHead light` in the editor | since 2026-11-30 a lit head keeps its words and its button on `surface` (the lights in the top zone, foundation 11.12), so the editor's head could show the scene's lights without a `Button over="light"`; not drawn, the head stays plain |
 | `rooms.jsx`, `zones.jsx`: "Add scene" disabled with the note for a user who is not an administrator | R-33.2; `rm-room-limited` and `zn-zone-limited-night` show the tile enabled |
 | `device-control.jsx`, `house-view.jsx`: the room's panel takes the scene grid of section 2; the home panel the groups of section 3 | their room and home boards show no scenes yet (R-11, R-12) |
 | one height for a pulled-up phone sheet in `Sheet` (6.4), instead of a wrapper per feature | zones (`Pulled`) and scenes each hold it locally, from different measures |

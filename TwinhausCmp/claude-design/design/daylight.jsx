@@ -12,8 +12,6 @@
  *   dy-home-dusk            twilight, the sun at 1 degree: day ink on the ground (R-3.1, R-3.3)
  *   dy-home-turn-a          twilight, the sun at -2 degrees: just before the ink turns (R-3.3, R-9.3)
  *   dy-home-turned-night-a  twilight, the sun at -2.5 degrees: just after the ink has turned (R-3.3)
- *   dy-home-turn-b          variant for the owner: the same moment, the ground passing the middle faster (R-3.3)
- *   dy-home-turned-night-b  variant for the owner: just after the turn, the ground passing the middle faster (R-3.3)
  *   dy-home-dusk-night      twilight, the sun at -5 degrees: night ink on the ground (R-2.1, R-3.3)
  *   dy-home-rest-night      night: the sun below -7 degrees (R-1.2, R-1.3, R-4.1, R-9.2, R-13.1)
  *   dy-home-turn-tablet     twilight on a tablet, the panel beside the model, no text on the ground (R-3.3)
@@ -33,9 +31,6 @@
   const SUN = { day: 4, night: -7, sunrise: '07:42', sunset: '16:24' };
   /* The sun's height on each still, in degrees. */
   const STILL = { day: 21, dusk: 1, turn: -2, turned: -2.5, late: -5, night: -18 };
-  /* Variant b (spec section 4): the ground runs through its middle faster than the model. middle: the night share
-     at which the ink turns; rate: how many times faster than the model the ground changes around it. */
-  const FAST = { middle: 0.57, rate: 3 };
   /* The words and values of weather.jsx (11-weather-spec.md, section 3), for the shared Now. */
   const WEATHER = { temperature: '7°', condition: 'rainy', word: 'Rainy', detail: 'Wind 14 km/h' };
   const HOME = { title: 'Home', off: 'Lights off, heating off', lit: '3 lights on, heating in 4 rooms', stale: 'Last known states' };
@@ -68,7 +63,6 @@
   /* How much of the night stands in a still: 0 by day, 1 at night, straight between the two heights.
      The viewer has its own curve (setDaylight); this one only places the stills. */
   const nightShare = (sun) => Math.min(1, Math.max(0, (SUN.day - sun) / (SUN.day - SUN.night)));
-  const fastShare = (share) => Math.min(1, Math.max(0, FAST.middle + (share - FAST.middle) * FAST.rate));
   const percent = (share) => Math.round(share * 100) + '%';
   /* The ground of a still: the night ground mixed into the day ground. */
   const mixed = (share) => 'color-mix(in srgb, ' + v('canvas-night') + ' ' + percent(share) + ', ' + v('canvas-day') + ')';
@@ -116,11 +110,9 @@
   /* ---- The frame of every board ---------------------------------------------------------------- */
   /* sun: the sun's height on the still. ink: 'day' | 'night', which ink the ground carries (the board's
      house axis). view: a camera. theme: a mode the board holds whatever the gallery shows (R-14).
-     fast: variant b, the ground passes the middle faster than the model. The render brings its own ground, so the
-     stand-in cannot give ground and model two shares: a b still takes the ground's share for both (spec section 3).
      frame: what else HouseScreen takes (no rest pattern: Babel's helper for it is one global per page). */
-  function Screen({ sun, ink, view, theme, frame, fast, children }) {
-    const share = fast ? fastShare(nightShare(sun)) : nightShare(sun);
+  function Screen({ sun, ink, view, theme, frame, children }) {
+    const share = nightShare(sun);
     const between = share > 0 && share < 1;
     const screen = (
       <HouseScreen
@@ -137,8 +129,8 @@
 
   const board = (title, covers, ink, size, render) => ({ title: title, covers: covers, size: size, bg: 'canvas', house: ink, render: render });
   const phone = (title, covers, ink, render) => board(title, covers, ink, TH.SIZE.phone, render);
-  const home = (sun, ink, summary, frame, theme, fast) => () => (
-    <Screen sun={sun} ink={ink} frame={frame} theme={theme} fast={fast}><HomePanel summary={summary} stale={frame && frame.stale} /></Screen>
+  const home = (sun, ink, summary, frame, theme) => () => (
+    <Screen sun={sun} ink={ink} frame={frame} theme={theme}><HomePanel summary={summary} stale={frame && frame.stale} /></Screen>
   );
 
   /* ---- Boards: one evening at home level, as six stills (spec section 2 and 5) ------------------- */
@@ -148,10 +140,6 @@
   TH.board('daylight', 'dy-home-turned-night-a', phone('Twilight, the sun at -2.5°: the ink has turned', 'R-3.3', 'night', home(STILL.turned, 'night', HOME.lit)));
   TH.board('daylight', 'dy-home-dusk-night', phone('Twilight, the sun at -5°', 'R-2.1, R-3.3', 'night', home(STILL.late, 'night', HOME.lit)));
   TH.board('daylight', 'dy-home-rest-night', phone('Night', 'R-1.2, R-1.3, R-4.1, R-9.2, R-13.1', 'night', home(STILL.night, 'night', HOME.lit)));
-
-  /* ---- Boards: variant b for the owner's choice (spec 10.2): the same two moments, the ground faster ---- */
-  TH.board('daylight', 'dy-home-turn-b', phone('Variant b, the sun at -2°: the ground passes the middle faster', 'R-3.3', 'day', home(STILL.turn, 'day', HOME.lit, null, null, true)));
-  TH.board('daylight', 'dy-home-turned-night-b', phone('Variant b, the sun at -2.5°: the ink has turned', 'R-3.3', 'night', home(STILL.turned, 'night', HOME.lit, null, null, true)));
 
   /* ---- Boards: tablet, and a level where the model runs under the status bar ----------------------- */
   TH.board('daylight', 'dy-home-turn-tablet', board('Twilight, tablet', 'R-3.3', 'day', TH.SIZE.tablet, () => (

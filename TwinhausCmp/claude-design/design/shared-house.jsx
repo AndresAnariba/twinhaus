@@ -173,35 +173,31 @@
       </div>
     );
   }
-  const allRound = v('radius-lg');
   const bottomRound = '0 0 ' + v('radius-lg') + ' ' + v('radius-lg');
   const topRound = v('radius-lg') + ' ' + v('radius-lg') + ' 0 0';
 
   /* The head of a sheet or panel: the name of the place and one line about it.
-     light: the light of the place's lamps that are on (data, in the order of the lamps). The head is then
-     tinted with it (LightBands) from the panel's top edge to space-4 under the summary, its bottom corners
-     rounded: the words in on-light (a trailing button is passed in with over="light"), and space-4 before
-     what follows. No lamp on, or not connected: no light is passed and the
-     head keeps its normal look. band="top": the lights only in the panel's top zone; the
-     words stay on surface in their own ink (variant -b, for the owner's choice). */
-  function PanelHead({ title, summary, trailing, light, band }) {
-    const top = band === 'top';
-    const tint = lightOf(light) && !top;
+     light: the light of the place's lamps that are on (data, in the order of the lamps). The lights then fill
+     the panel's top zone (the handle's zone of the sheet, the top padding of the side panel: space-6 above the
+     head) as LightBands, its top corners rounded, and the words start space-4 under it, on surface in their own
+     ink; the trailing button keeps its plain look. No lamp on, or not connected: no light is passed and the
+     head keeps its normal look (chosen 2026-11-30: dc-room-colour-night-b). */
+  function PanelHead({ title, summary, trailing, light }) {
+    const tint = lightOf(light);
     const up = 'calc(-1 * ' + v('space-6') + ')';
-    const words = (
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <Text role="headline" tone={tint ? 'on-light' : 'text'}>{title}</Text>
-        {summary ? <Text role="caption" tone={tint ? 'on-light' : 'text-secondary'} style={{ marginTop: v('space-1') }}>{summary}</Text> : null}
-      </div>
-    );
     return (
       <div style={{
-        display: 'flex', alignItems: 'flex-start', gap: v('space-4'), padding: (top && lightOf(light) ? v('space-4') : '0') + ' ' + v('space-6') + ' ' + v('space-4'),
-        position: 'relative', marginBottom: tint ? v('space-4') : 0
+        display: 'flex', alignItems: 'flex-start', gap: v('space-4'), padding: (tint ? v('space-4') : '0') + ' ' + v('space-6') + ' ' + v('space-4'),
+        position: 'relative'
       }}>
-        {top && lightOf(light) ? <LightBands lights={light} style={{ top: up, bottom: 'auto', height: v('space-6'), borderRadius: topRound }} /> : null}
-        {tint ? <LightBands lights={light} style={{ top: up, borderRadius: allRound }} /> : null}
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: v('space-4'), flex: 1, minWidth: 0 }}>{words}{trailing}</div>
+        {tint ? <LightBands lights={light} style={{ top: up, bottom: 'auto', height: v('space-6'), borderRadius: topRound }} /> : null}
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: v('space-4'), flex: 1, minWidth: 0 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Text role="headline" tone="text">{title}</Text>
+            {summary ? <Text role="caption" tone="text-secondary" style={{ marginTop: v('space-1') }}>{summary}</Text> : null}
+          </div>
+          {trailing}
+        </div>
       </div>
     );
   }

@@ -501,7 +501,7 @@
     ),
     room: (time, stale, all) => (
       <div>
-        <PanelHead title={ROOM.name} summary={ROOM.summary} light={ROOM.lights} trailing={<IconButton icon="close" kind="fill" over="light" />} />
+        <PanelHead title={ROOM.name} summary={ROOM.summary} light={ROOM.lights} trailing={<IconButton icon="close" kind="fill" />} />
         <DeviceList devices={all ? DEVICES : DEVICES.slice(0, AT_REST)} lamps="tiles" />
       </div>
     ),

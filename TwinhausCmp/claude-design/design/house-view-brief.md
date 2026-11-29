@@ -31,7 +31,7 @@ gestures on it, and what is shown while the house loads or when it can't be show
 - While loading, menu, weather, panel and mic already work; there is no skeleton.
 - The error keeps the plan on the ground and says its sentence in one snackbar with "Try again".
 - Leaving a room or a device is a close button in the panel's head; the menu button stays put.
-- The reset button is hidden at home level while the view is the default one.
+- The reset button shows, at every level, only while the user has moved the camera by hand.
 - Tablet in portrait uses the sheet; a phone in landscape uses the panel beside the model.
 
 ## Not drawn

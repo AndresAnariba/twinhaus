@@ -3,7 +3,7 @@
  * Spec: 10-quick-actions-spec.md. Brief: quick-actions-brief.md.
  * Uses the shared components of window.TH: the frame of a house screen (HouseScreen), the head of a
  * panel (PanelHead), the one-tap tile (ActionTile), the device rows (DeviceList), Row, SectionTitle,
- * Snackbar. Local compositions (spec section 8): Actions, HomePanel, RoomPanel.
+ * Snackbar, the weather now in the tablet panel's head (NowHead). Local compositions (spec section 8): Actions, HomePanel, RoomPanel.
  * These boards replace the sample actions on hv-home-* and add the actions to the room panel of dc-room-*.
  *
  * Boards (requirement ids)
@@ -16,7 +16,7 @@
  *   qa-home-mixed-night           some radiators have an off mode; a home without a robot vacuum (R-18, R-23.3)
  *   qa-home-failed-night          some commands failed: still switched, one message with the count (R-13.2, R-24.1, R-24.2)
  *   qa-home-offline-night         not connected: the actions are disabled (R-14.1)
- *   qa-home-rest-tablet           the panel beside the model (R-15.1)
+ *   qa-home-rest-tablet           the panel beside the model, the weather in its head (R-15.1)
  *   qa-home-switched-night-tablet the same with two actions switched (R-15.1, R-9.1)
  *   qa-room-rest                  room panel at rest: the first row of actions and one device (R-2.1, R-17.3, R-23.4)
  *   qa-room-rest-night            the same over the night house
@@ -31,7 +31,7 @@
  */
 (function () {
   const v = TH.v;
-  const { IconButton, Row, SectionTitle, ActionTile, Snackbar, PanelHead, HouseScreen, DeviceList } = TH;
+  const { IconButton, Row, SectionTitle, ActionTile, Snackbar, PanelHead, HouseScreen, DeviceList, NowHead } = TH;
 
   /* ---- The words (R-8, R-23). scope: house | room. A room action drops "All". ------------------ */
   const WORDS = {
@@ -65,6 +65,12 @@
     day: 'Lights off, heating in 4 rooms', night: '6 lights on, heating in 4 rooms, 3 speakers playing',
     quiet: '6 lights on, heating off, speakers paused', partly: '6 lights on, heating in 2 rooms, 3 speakers playing',
     gone: 'Lights off, heating off, speakers paused'
+  };
+  /* The weather now in the head of the tablet's panel: the words and values of weather.jsx (11-weather-spec.md,
+     section 3), the same as house-view and layouts. On a phone it stands on the ground (not on these boards). */
+  const WEATHER = {
+    day: { temperature: '7°', condition: 'rainy', word: 'Rainy', detail: 'Wind 14 km/h', line: 'Rainy, wind 14 km/h' },
+    night: { temperature: '4°', condition: 'clear-night', word: 'Clear', detail: 'Wind 9 km/h', line: 'Clear, wind 9 km/h' }
   };
   /* The rooms under the actions on a tablet (the list is house-view's; the lines follow the actions). */
   const ROOM_LIST = [
@@ -148,11 +154,11 @@
   }
 
   /* Home level. state: which line and which room lines of the sample data. rooms: the list under the
-     actions (tablet; house-view's content). */
-  function HomePanel({ state, actions = HOME.actions, switched, stale, rooms }) {
+     actions (tablet; house-view's content). now: the weather in the head (tablet). */
+  function HomePanel({ state, actions = HOME.actions, switched, stale, rooms, now }) {
     return (
       <div>
-        <PanelHead title={HOME.title} summary={stale ? COPY.stale : HOME[state]} />
+        <PanelHead title={HOME.title} summary={stale ? COPY.stale : HOME[state]} trailing={now ? <NowHead now={now} stale={stale} /> : null} />
         <Actions scope="house" kinds={actions} switched={switched} stale={stale} />
         {rooms ? <SectionTitle>{COPY.rooms}</SectionTitle> : null}
         {rooms ? ROOM_LIST.map((room, i) => (
@@ -192,7 +198,7 @@
 
   /* Home level */
   const homePhone = (time, panel, frame) => () => <HouseScreen time={time} {...frame}><HomePanel state={time} {...panel} /></HouseScreen>;
-  const homeTablet = (time, panel) => () => <HouseScreen tablet time={time}><HomePanel state={time} rooms {...panel} /></HouseScreen>;
+  const homeTablet = (time, panel) => () => <HouseScreen tablet time={time}><HomePanel state={time} rooms now={WEATHER[time]} {...panel} /></HouseScreen>;
   TH.board('quick-actions', 'qa-home-rest', phone('Home level: whole-house actions', 'R-1.1, R-3.1, R-8.1, R-23.1', 'day', homePhone('day')));
   TH.board('quick-actions', 'qa-home-rest-night', phone('Home level, night', 'R-1.1, R-8.1, R-23.1', 'night', homePhone('night')));
   TH.board('quick-actions', 'qa-home-switched', phone('Home level: "All lights off" switched, nothing was on', 'R-19.1', 'day', homePhone('day', { switched: ['lights'] })));

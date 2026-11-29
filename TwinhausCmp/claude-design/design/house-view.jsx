@@ -2,19 +2,20 @@
  * twinhaus feature boards: house-view. Section "house-view", prefix hv.
  * Spec: 02-house-view-spec.md. Brief: house-view-brief.md.
  * Uses the shared components of window.TH: the frame is HouseScreen, the device rows and the
- * lamp's panel are DeviceList and LampPanel. Local compositions (spec section 9): Plan (the
- * loading drawing), Weather, HomePanel with Place (a room or a zone in the home panel), ZonePanel,
+ * lamp's panel are DeviceList and LampPanel, the weather now is Now (ground) and NowHead (panel head).
+ * The entries of the home panel are the shared Place (a room or a zone on its light).
+ * Local compositions (spec section 9): Plan (the loading drawing), HomePanel, ZonePanel,
  * Highlight, RoomPanel. The actions, the devices and a zone's content are sample content:
  * device-control, quick-actions, weather, scenes and zones draw their own boards.
  *
  * Boards (requirement ids)
- *   hv-home-rest               home level, default view (R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1)
+ *   hv-home-rest               home level, default view; the weather text opens the next 24 hours (R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1, R-21.1)
  *   hv-home-rest-night         the same over the night house
- *   hv-home-pulled             the home panel pulled up: zones, then rooms A to Z, no lamp on (R-11.4, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20)
+ *   hv-home-pulled             the home panel pulled up: zones, then rooms A to Z, no lamp on, no weather page (R-11.4, R-11.5, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20)
  *   hv-home-pulled-night       the same with lamps on: entries on their light, a switch per room (R-15.1, R-15.2, R-16.1, R-19.2, R-19.3, R-20)
  *   hv-home-nozones-night      no zone made: the rooms only (R-15.3, R-16.1, R-20.3)
  *   hv-home-offline-night      the home panel while not connected: grey entries, switches disabled (R-15.1, R-16.1, ha-connection R-11)
- *   hv-home-rest-tablet        the panel beside the model, with the zones and the rooms (R-11.3, R-15.1, R-16.1, R-19.1, R-19.4, R-20)
+ *   hv-home-rest-tablet        the panel beside the model, the weather in its head, the zones and the rooms (R-21.1, R-11.3, R-15.1, R-16.1, R-19.1, R-19.4, R-20)
  *   hv-home-rest-night-tablet  the same over the night house, lamps on (R-11.3, R-19.2, R-19.3)
  *   hv-home-zoomed             zoomed in at home level: the reset-camera button appears (R-6.1, R-6.4, R-7.1, R-7.2, R-7.3)
  *   hv-home-micoff             the assistant is off: no microphone button (R-12.4)
@@ -45,13 +46,17 @@
 (function () {
   const v = TH.v;
   const {
-    Icon, Text, IconButton, Switch, LightBands, SectionTitle, ActionTile, SceneTile, Snackbar, StatusBar, House, CanvasText, PanelHead, Scrim, Menu,
-    HouseScreen, DeviceList, LampPanel
+    Icon, Text, IconButton, Switch, LightBands, SectionTitle, ActionTile, SceneTile, Place, Snackbar, StatusBar, House, CanvasText, PanelHead, Scrim, Menu,
+    HouseScreen, DeviceList, LampPanel, Now, NowHead
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home, all invented) ---------- */
   const LIGHT = { warm: '#FFD9A8', neutral: '#FFF4E8', amber: '#FF9A6B' };
-  const WEATHER = { temperature: '7°', conditions: 'Light rain', detail: 'Sunset at 16:24' };
+  /* The words and values of weather.jsx (11-weather-spec.md, section 3), for the shared Now and NowHead. */
+  const WEATHER = {
+    day: { temperature: '7°', condition: 'rainy', word: 'Rainy', detail: 'Wind 14 km/h', line: 'Rainy, wind 14 km/h' },
+    night: { temperature: '4°', condition: 'clear-night', word: 'Clear', detail: 'Wind 9 km/h', line: 'Clear, wind 9 km/h' }
+  };
   const HOME = { title: 'Home', day: 'Lights off, heating off', night: '3 lights on, heating in 4 rooms', stale: 'Last known states' };
   const ACTIONS = [
     { icon: 'lamp', label: 'All lights off' },
@@ -224,52 +229,23 @@
   }
 
   /* ---- What stands on the ground and in the panels (sample content) --------------------------- */
-  function Weather() {
-    return (
-      <div style={{ position: 'absolute', left: v('space-6'), top: 'calc(' + underControls + ' + ' + v('space-4') + ')' }}>
-        <CanvasText role="display">{WEATHER.temperature}</CanvasText>
-        <CanvasText role="label" style={{ marginTop: v('space-2') }}>{WEATHER.conditions}</CanvasText>
-        <CanvasText role="caption" secondary>{WEATHER.detail}</CanvasText>
-      </div>
-    );
-  }
+  /* The weather text opens the next 24 hours (R-21). Phone: on the ground under the menu button (Now). */
+  const Weather = ({ time }) => (
+    <div style={{ position: 'absolute', left: v('space-6'), top: 'calc(' + underControls + ' + ' + v('space-4') + ')' }}><Now now={WEATHER[time]} /></div>
+  );
 
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') };
   const lightsOf = (keys, time) => (time === 'night' ? ROOMS.filter((room) => keys.indexOf(room.key) >= 0).reduce((all, room) => all.concat(room.lights), []) : []);
   const close = (lights) => <IconButton icon="close" kind="fill" over={lights.length ? 'light' : null} />;
 
-  /* An entry of the home panel: a room or a zone by its name, on the light of its lamps that are on; no lamp
-     on: a grey tile. lamps: the entry is a room and ends in the one switch for all its lamps. No icon, no
-     brightness (R-19.4). A tap outside the switch opens the room, or the zone in the panel. */
-  /* The name stands on the first light (LightBands); the other lights share the rest of the tile. A zone ends
-     in the chevron: it opens, where an action tile acts. state: default | pressed | stale (not connected:
-     grey, the switch disabled; no last known light is shown as light). */
-  function Place({ name, lights, lamps, state = 'default' }) {
-    const stale = state === 'stale';
-    const tint = stale ? null : TH.light(lights);
-    const label = <Text role="label" tone={tint ? 'on-light' : 'text'} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</Text>;
-    return (
-      <div style={{
-        height: v('size-tile'), borderRadius: v('radius-sm'), display: 'flex', alignItems: 'center', gap: v('space-3'), position: 'relative', overflow: 'hidden',
-        padding: '0 ' + v('space-3') + ' 0 ' + v('space-4'), background: v(state === 'pressed' ? 'fill-pressed' : 'fill'),
-        boxShadow: tint ? 'inset 0 0 0 ' + v('border') + ' ' + v('hairline') : 'none'
-      }}>
-        {tint ? <LightBands lights={lights} style={{ top: 0 }} lead={<div style={{ visibility: 'hidden', padding: '0 ' + v('space-4') }}>{label}</div>} /> : null}
-        <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>{label}</div>
-        <span style={{ position: 'relative', display: 'flex' }}>
-          {lamps ? <Switch on={Boolean(TH.light(lights))} over={tint ? 'light' : null} state={stale ? 'disabled' : 'default'} /> : <Icon name="chevron" tone={tint ? 'on-light' : 'text-tertiary'} />}
-        </span>
-      </div>
-    );
-  }
-
   /* places: the zones and the rooms under the actions (the sheet pulled up, the tablet's panel).
      zones: the zones the user made; none: the rooms only (R-15.3). */
-  function HomePanel({ time, places, zones = ZONES, stale }) {
+  /* tablet: the weather stands at the end of the head (R-21). */
+  function HomePanel({ time, places, zones = ZONES, stale, tablet }) {
     const look = stale ? 'stale' : 'default';
     return (
       <div style={{ paddingBottom: places ? v('space-4') : 0 }}>
-        <PanelHead title={HOME.title} summary={stale ? HOME.stale : HOME[time]} />
+        <PanelHead title={HOME.title} summary={stale ? HOME.stale : HOME[time]} trailing={tablet ? <NowHead now={WEATHER[time]} /> : null} />
         <div style={grid}>
           {ACTIONS.map((action) => <ActionTile key={action.label} icon={action.icon} label={action.label} state={stale ? 'disabled' : 'default'} />)}
         </div>
@@ -342,9 +318,10 @@
   }
 
   /* ---- Boards ------------------------------------------------------------------------------------ */
-  /* The frame is the shared HouseScreen: the weather stands on the ground at home level only; the plan
+  /* The frame is the shared HouseScreen: the weather stands on the ground of a phone at home level only (in the
+     tablet's panel head); the plan
      stands in the model's place while loading and when the 3D house can't be shown. */
-  const weather = <Weather />;
+  const weather = (time) => <Weather time={time} />;
   const error = <Snackbar text={COPY.error} action={COPY.retry} over="canvas" />;
   const plan = (frame) => (box) => <Plan box={box} frame={frame} />;
   const board = (title, covers, time, size, render) => ({ title: title, covers: covers, size: size, bg: 'canvas', house: time, render: render });
@@ -355,22 +332,22 @@
   /* pulled: the sheet pulled up to the zones and the rooms. zones: the zones the user made. */
   const homePhone = (time, extra) => () => (
     <HouseScreen
-      time={time} view={extra && extra.view} onCanvas={extra && (extra.view || extra.pulled) ? null : weather} reset={extra && extra.reset}
+      time={time} view={extra && extra.view} onCanvas={extra && (extra.view || extra.pulled) ? null : weather(time)} reset={extra && extra.reset}
       mic={extra && extra.micOff ? false : 'idle'} peek={!(extra && extra.pulled)}
     >
       <HomePanel time={time} places={Boolean(extra && extra.pulled)} zones={extra && extra.zones} />
     </HouseScreen>
   );
-  const homeTablet = (extra, time = 'day') => () => <HouseScreen tablet time={time} onCanvas={weather} {...extra}><HomePanel time={time} places /></HouseScreen>;
-  TH.board('house-view', 'hv-home-rest', phone('Home level', 'R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1', 'day', homePhone('day')));
+  const homeTablet = (extra, time = 'day') => () => <HouseScreen tablet time={time} {...extra}><HomePanel time={time} places tablet /></HouseScreen>;
+  TH.board('house-view', 'hv-home-rest', phone('Home level', 'R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1, R-21.1', 'day', homePhone('day')));
   TH.board('house-view', 'hv-home-rest-night', phone('Home level, night', 'R-1.1, R-1.2, R-12.1, R-13.1', 'night', homePhone('night')));
-  TH.board('house-view', 'hv-home-pulled', phone('Home panel pulled up: zones and rooms', 'R-11.4, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20', 'day', homePhone('day', { pulled: true })));
+  TH.board('house-view', 'hv-home-pulled', phone('Home panel pulled up: zones and rooms', 'R-11.4, R-11.5, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20', 'day', homePhone('day', { pulled: true })));
   TH.board('house-view', 'hv-home-pulled-night', phone('Home panel pulled up, lamps on', 'R-15.1, R-15.2, R-16.1, R-19.2, R-19.3, R-20', 'night', homePhone('night', { pulled: true })));
   TH.board('house-view', 'hv-home-nozones-night', phone('Home panel, no zone made: the rooms only', 'R-15.3, R-16.1, R-20.3', 'night', homePhone('night', { pulled: true, zones: [] })));
   TH.board('house-view', 'hv-home-offline-night', phone('Home panel, not connected', 'R-15.1, R-16.1, ha-connection R-11', 'night', () => (
     <HouseScreen time="night" stale banner="offline" mic="disabled" peek={false}><HomePanel time="night" places stale /></HouseScreen>
   )));
-  TH.board('house-view', 'hv-home-rest-tablet', tablet('Home level, tablet', 'R-1.1, R-11.3, R-15.1, R-16.1, R-19.1, R-19.4, R-20', 'day', homeTablet()));
+  TH.board('house-view', 'hv-home-rest-tablet', tablet('Home level, tablet', 'R-1.1, R-21.1, R-11.3, R-15.1, R-16.1, R-19.1, R-19.4, R-20', 'day', homeTablet()));
   TH.board('house-view', 'hv-home-rest-night-tablet', tablet('Home level, tablet, night', 'R-11.3, R-15.1, R-16.1, R-19.2, R-19.3, R-20', 'night', homeTablet(null, 'night')));
   TH.board('house-view', 'hv-home-zoomed', phone('Home level, zoomed in: reset camera', 'R-6.1, R-6.4, R-7.1, R-7.2, R-7.3', 'day', homePhone('day', { view: VIEW.zoomed, reset: true })));
   TH.board('house-view', 'hv-home-micoff', phone('Home level, assistant off', 'R-12.4', 'night', homePhone('night', { micOff: true })));
@@ -380,13 +357,13 @@
   const zoneMarks = (box) => <Highlight box={box} rooms={ZONES[0].rooms} />;
   const zoneLights = (time) => lightsOf(ZONES[0].rooms, time);
   const zonePhone = (time, pulled) => () => (
-    <HouseScreen time={time} marks={zoneMarks} onCanvas={pulled ? null : weather} peek={!pulled} light={zoneLights(time)}><ZonePanel time={time} rest={!pulled} /></HouseScreen>
+    <HouseScreen time={time} marks={zoneMarks} onCanvas={pulled ? null : weather(time)} peek={!pulled} light={zoneLights(time)}><ZonePanel time={time} rest={!pulled} /></HouseScreen>
   );
   TH.board('house-view', 'hv-zone-rest', phone('A zone open in the home panel', 'R-18.1, R-18.3, R-18.4, R-18.5, R-18.6', 'day', zonePhone('day')));
   TH.board('house-view', 'hv-zone-rest-night', phone('A zone open, night', 'R-18.1, R-18.3, R-18.4', 'night', zonePhone('night')));
   TH.board('house-view', 'hv-zone-pulled-night', phone('A zone open, the devices of its rooms', 'R-18.1, R-18.2', 'night', zonePhone('night', true)));
   TH.board('house-view', 'hv-zone-rest-night-tablet', tablet('A zone open, tablet', 'R-18.1 to R-18.4, R-11.3', 'night', () => (
-    <HouseScreen tablet time="night" marks={zoneMarks} onCanvas={weather} light={zoneLights('night')}><ZonePanel time="night" /></HouseScreen>
+    <HouseScreen tablet time="night" marks={zoneMarks} light={zoneLights('night')}><ZonePanel time="night" /></HouseScreen>
   )));
 
   /* ---- Boards: room level ---------------------------------------------------------------------- */
@@ -419,7 +396,7 @@
   /* ---- Boards: the loading animation, as still frames (spec section 6 has the motion) ------------- */
   const loadingPhone = (time, frame) => () => (
     <HouseScreen
-      time={time} onCanvas={weather}
+      time={time} onCanvas={weather(time)}
       ground={(box) => (
         <div style={whole}>
           {frame === FRAME.reveal ? <House time={time} box={box} opacity={frame.model} /> : null}
@@ -438,7 +415,7 @@
 
   /* ---- Boards: the 3D house can't be shown ----------------------------------------------------- */
   const errorPhone = (time) => () => (
-    <HouseScreen time={time} ground={plan(FRAME.error)} onCanvas={weather} notice={error}><HomePanel time={time} /></HouseScreen>
+    <HouseScreen time={time} ground={plan(FRAME.error)} onCanvas={weather(time)} notice={error}><HomePanel time={time} /></HouseScreen>
   );
   TH.board('house-view', 'hv-error-shown', phone('The 3D house can\'t be shown', 'R-9.1, R-9.2, R-9.3, R-9.4', 'day', errorPhone('day')));
   TH.board('house-view', 'hv-error-shown-night', phone('The 3D house can\'t be shown, night', 'R-9.1, R-9.3', 'night', errorPhone('night')));

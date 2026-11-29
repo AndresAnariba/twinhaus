@@ -229,6 +229,9 @@ Shared changes asked for (nothing shared was edited):
     `Reason` of a room; (6) the tablet's list runs under the panel's edge; (7) the notice's
     place is the shared `Sheet notice`, written down in section 3, nothing redrawn; (8)
     "Discard" is `danger`.
+12. The scenes of "Whole home" and "Living area" hold the same lights as in `scenes.jsx`
+    (`SCENES.whole`, `SCENES.zone`), light for light, so one scene has one swatch on every board
+    (scenes design review round 2, finding 5).
 
 ## 9 Raw values
 
@@ -239,3 +242,5 @@ Sample lights of lamps (device data, not design values), as in `rooms.jsx`:
 | `#FFD9A8` | `zones.jsx` | warm white |
 | `#FFF4E8` | `zones.jsx` | neutral white |
 | `#FF9A6B` | `zones.jsx` | amber |
+| `#B79CFF` | `zones.jsx` | violet |
+| `#FFB46B` | `zones.jsx` | ember, the warm end of `gradient-kelvin` |

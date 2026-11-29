@@ -85,10 +85,12 @@ follow under the caption "Rooms" (R-15.1).
 | `qa-home-lowest` | "All radiators / to lowest" on two balanced lines | R-8.2, R-23.2 |
 | `qa-home-mixed-night` | "Turn radiators down"; a home without a robot vacuum: three tiles | R-18, R-23.3 |
 | `qa-home-failed-night`, `qa-home-offline-night` | section 5 | R-13, R-14, R-24 |
-| `qa-home-rest-tablet`, `qa-home-switched-night-tablet` | the panel beside the model, the rooms under the actions | R-15.1, R-9.1 |
+| `qa-home-rest-tablet`, `qa-home-switched-night-tablet` | the panel beside the model, the weather now in its head (`NowHead`), the rooms under the actions | R-15.1, R-9.1 |
 
 The line under "Home" follows the state of the house, so it is the second place that shows
-an action has acted. The weather on the ground (house-view, weather) is not on these boards.
+an action has acted. On a tablet the weather stands in the panel's head, as on every home
+panel (`11-weather-spec.md`, sections 6 and 9; the values of `WEATHER` are weather's). The
+weather on the ground of a phone (house-view, weather) is not on these boards.
 
 ## 4 Room panel (`qa-room-*`)
 

@@ -1,6 +1,6 @@
 Verdict: pass
 
-The first line is the verdict of the newest round: round 4 (second round of the owner change), at the end of this file. Round 2 was `pass`, round 3 was `fix`; both are kept below as the record.
+The first line is the verdict of the newest round: "Owner update (hourly forecast), round 1", at the end of this file. Round 2 was `pass`, round 3 was `fix`, round 4 was `pass`; all are kept below as the record.
 
 Unit: house-view, round 2 (2026-11-29), replaces round 1. All 24 `hv-*` boards rendered again in light and dark (48 renders, scale 1); `check.py` passes. Looked at again: every board a round-1 finding named (room, device, `hv-loading-reveal`, `hv-error-shown-tablet`), 14 renders; the home, loading-plan, error-phone and menu boards have no change in their source and were judged in round 1. `harness/verify.conf` does not exist (only `verify.conf.example`); the render command of the dispatch was used. This file is a record, not an approval: the owner approves by looking at the gallery.
 
@@ -79,5 +79,24 @@ Round 3 had 7 findings; all 7 are fixed. Nothing blocks.
 Seen new, no finding: because the first band follows the words, the band edges of the entries in the home list stand at different x ("Day rooms", "Living room"). It reads as what it is, a name on its light, and a fixed width would bring finding 1 back with a long name. On `hv-home-offline-night` a room's switch keeps its last position in the disabled look, the same rule as the lamp tiles.
 
 For the owner, unchanged from round 3: how loud the tint may be beside the night house (`hv-home-rest-night-tablet`; 11.13); the switch of a room without a lamp (11.12); the order of the pulled-up home sheet across features (11.11). With device-control: the choice between `dc-room-colour-night` and `dc-room-colour-night-b` decides the head of `hv-room-*` and `hv-zone-*` too. The round-2 points (reset button, 11.5) stay open.
+
+Template check: passes.
+
+## Owner update (hourly forecast), round 1
+
+Verdict: pass
+
+Unit: house-view after the spec update of 2026-11-29 (R-11.5, R-21; notes `delivery/Phase_1_Spec/notes/owner-review-update.md`; design record `02-house-view-spec.md`, section 2b and point 15). Rendered in light and dark: the 10 `hv-home-*` boards, `hv-menu-open-tablet` and `hv-zone-rest-night-tablet` (to `claude-design/preview/out/ou1/`, none failed); `check.py` says "design folder: ok". Looked at: `hv-home-rest-night` (light), `hv-home-pulled` (light), `hv-home-rest-tablet` (light), `hv-home-rest-night-tablet` (dark), `hv-zone-rest-night-tablet` (dark), and the weather boards the tap opens (`wt-forecast-*`, judged in the weather review). The other boards have no change but the shared weather text and were judged before. This is a record, not an approval.
+
+Nothing blocks.
+
+- R-11.5: `hv-home-pulled` ends with the rooms; no weather page, no hours. The pulled-up sheet is shorter than the one the owner called "too much".
+- R-21: the weather on the ground is the shared `Now` with the condition icon and one chevron in `on-canvas-secondary`; it reads over the day and the night house and says "this opens" with the app's own row sign, nothing louder. On the tablet the weather moved from the ground into the panel's head (`NowHead`), figure in `headline` under the size of "Home", its chevron in `text-tertiary` on the right edge with the zone tiles' and rows' chevrons below it. With a zone open the panel is the zone's and the weather is not there (`hv-zone-rest-night-tablet`), as R-16 asks.
+- The old local `Weather` (figure, a `label` word, "Sunset at 16:24") is gone; house-view and weather now draw one weather text with one set of words.
+- 11.11 is updated: the hours are out of the proposed order of the home sheet.
+
+Seen, no finding: on `hv-home-rest-night-tablet` the head's summary ("3 lights on, heating in 4 rooms") and the weather's line share the summary's line and both fit; with a longer summary it wraps beside the weather (weather review, round 2 open note; weather's sample panel shows it). The touch target of the head's weather is the whole two-line block, at least `size-touch` high.
+
+For the owner, unchanged: the points of rounds 2 to 4 above. With weather: its tablet boards still draw an older home panel than `hv-home-rest-tablet` (weather review, finding 2 of this round).
 
 Template check: passes.

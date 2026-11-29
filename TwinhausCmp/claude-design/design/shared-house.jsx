@@ -7,7 +7,7 @@
  *
  * Exposes on window.TH:
  *   StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, Mic, Scrim,
- *   AppBar, Menu, PanelHead, Page, HouseScreen,
+ *   AppBar, Menu, PanelHead, Page, HouseScreen, Now, NowHead (the weather now),
  *   DeviceControl, DeviceList, LampTile, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
  *
  * The house is the committed render of the invented example home, by path. Nothing is
@@ -17,7 +17,7 @@
 (function () {
   const v = TH.v;
   const {
-    Icon, Text, Spinner, Button, IconButton, Switch, Segmented, LabeledSlider, ControlLabel, ColorPicker, Row, DeviceRow,
+    Icon, Text, Button, IconButton, Switch, Segmented, LabeledSlider, ControlLabel, ColorPicker, Row, DeviceRow,
     LightDot, Banner
   } = TH;
   /* The light of the lamps that are on, as a fill (shared-ui.jsx); null when there is none. */
@@ -73,12 +73,7 @@
      device cameras, not a design value; the zoomed model runs on under the buttons and the panel.
      opacity: a still of a cross-fade (the loading animation). */
   function House({ time = 'day', box, stale, view, opacity = 1 }) {
-    const image = (
-      <img
-        src={HOUSE_IMAGE[time]} alt=""
-        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', opacity: stale ? v('opacity-stale') : opacity }}
-      />
-    );
+    const image = <img src={HOUSE_IMAGE[time]} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', opacity: stale ? v('opacity-stale') : opacity }} />;
     if (!view) { return <div style={{ position: 'absolute', ...box }}>{image}</div>; }
     const shift = 'translate(' + (50 - view.x * 100) + '%, ' + (50 - view.y * 100) + '%)';
     return (
@@ -106,9 +101,7 @@
   }
 
   /* Text on the ground around the model, never on the model. */
-  function CanvasText({ role, secondary, children, style }) {
-    return <Text role={role} tone={secondary ? 'on-canvas-secondary' : 'on-canvas'} style={style}>{children}</Text>;
-  }
+  const CanvasText = ({ role, secondary, children, style }) => <Text role={role} tone={secondary ? 'on-canvas-secondary' : 'on-canvas'} style={style}>{children}</Text>;
 
   /* Phone: the panel is a sheet at the bottom. It ends under the navigation bar.
      handle={false}: a sheet with one height cannot be dragged and shows no handle.
@@ -134,12 +127,7 @@
         paddingBottom: nav ? 'calc(' + v('board-nav') + ' + ' + v('space-2') + ')' : v('space-2'), isolation: tint ? 'isolate' : 'auto'
       }}>
         <div style={{ height: v('space-6'), display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: tint ? 1 : 'auto' }}>
-          {handle ? (
-            <div style={{
-              width: v('size-handle-w'), height: v('size-handle-h'), borderRadius: v('radius-full'),
-              background: v(tint ? 'on-light' : 'track'), opacity: tint ? v('opacity-disabled') : 1
-            }} />
-          ) : null}
+          {handle ? <div style={{ width: v('size-handle-w'), height: v('size-handle-h'), borderRadius: v('radius-full'), background: v(tint ? 'on-light' : 'track'), opacity: tint ? v('opacity-disabled') : 1 }} /> : null}
         </div>
         {/* at rest nothing is drawn under the navigation handle: the content ends space-1 above its zone. A panel
             gives the sheet at rest whole blocks only (head and two rows fit); this cut is the guard. */}
@@ -148,10 +136,7 @@
         ) : children}
         {nav ? <NavHandle /> : null}
         {mic || notice ? (
-          <div style={{
-            position: 'absolute', left: v('space-4'), right: v('space-4'), bottom: 'calc(100% + ' + v('space-4') + ')',
-            display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: v('space-2')
-          }}>
+          <div style={{ position: 'absolute', left: v('space-4'), right: v('space-4'), bottom: 'calc(100% + ' + v('space-4') + ')', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: v('space-2') }}>
             {notice ? <div style={{ flex: 1, minWidth: 0 }}>{notice}</div> : null}
             {mic ? <Mic state={mic} /> : null}
           </div>
@@ -174,29 +159,30 @@
     );
   }
 
-  /* The flat bands of light behind words (PanelHead, AppBar, a place's tile): words stand on one light. The
-     first light is as wide as the words need (lead: a node of that width), the other lights share the rest.
-     style: the layer's own box. An edge of border in hairline ends the band below, so a white light on
-     surface has an end. */
-  function LightBands({ lights, lead, style }) {
-    const each = TH.lights(lights);
+  /* The light behind words (PanelHead, AppBar, a place's tile): bright at the top, the deeper shade at the
+     bottom. Several lights stand side by side and blend softly (TH.light part 'top'); their deeper shades
+     lie over them and fade in downwards (the mask is alpha only: on-light stands for an opaque colour). No
+     hard line between lights. style: the layer's own box; a head rounds its corners (radius-lg), so the
+     light ends softly on the page. */
+  function LightBands({ lights, style }) {
+    const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 'inherit' };
     return (
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'flex', overflow: 'hidden', ...style }}>
-        <div style={{ flex: each.length > 1 ? 'none' : 1, maxWidth: '100%', background: each[0] }}>{lead}</div>
-        {each.slice(1).map((one) => <div key={one} style={{ flex: 1, background: one }} />)}
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: v('border'), background: v('hairline') }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, ...style }}>
+        <div style={{ ...fill, background: TH.light(lights, 'top') }} />
+        <div style={{ ...fill, background: TH.light(lights, 'deep'), maskImage: 'linear-gradient(180deg, transparent 0%, ' + v('on-light') + ' 100%)' }} />
       </div>
     );
   }
+  const allRound = v('radius-lg');
+  const bottomRound = '0 0 ' + v('radius-lg') + ' ' + v('radius-lg');
   const topRound = v('radius-lg') + ' ' + v('radius-lg') + ' 0 0';
-  const ghost = { visibility: 'hidden', whiteSpace: 'nowrap' };
 
   /* The head of a sheet or panel: the name of the place and one line about it.
      light: the light of the place's lamps that are on (data, in the order of the lamps). The head is then
-     tinted with it (LightBands) from the panel's top edge to under the summary: the name and the summary
-     stand on the first light plus space-4, the words in on-light (a trailing button is passed in with
-     over="light"), and space-4 before what follows. No lamp on, or not connected: no light is passed and the
-     head keeps its normal look. band="top": the lights only in the panel's top zone, as equal bands; the
+     tinted with it (LightBands) from the panel's top edge to space-4 under the summary, its bottom corners
+     rounded: the words in on-light (a trailing button is passed in with over="light"), and space-4 before
+     what follows. No lamp on, or not connected: no light is passed and the
+     head keeps its normal look. band="top": the lights only in the panel's top zone; the
      words stay on surface in their own ink (variant -b, for the owner's choice). */
   function PanelHead({ title, summary, trailing, light, band }) {
     const top = band === 'top';
@@ -213,58 +199,47 @@
         display: 'flex', alignItems: 'flex-start', gap: v('space-4'), padding: (top && lightOf(light) ? v('space-4') : '0') + ' ' + v('space-6') + ' ' + v('space-4'),
         position: 'relative', marginBottom: tint ? v('space-4') : 0
       }}>
-        {top && lightOf(light) ? <LightBands lights={[lightOf(light)]} style={{ top: up, bottom: 'auto', height: v('space-6'), borderRadius: topRound }} /> : null}
-        {tint ? (
-          <LightBands
-            lights={light} style={{ top: up, borderRadius: topRound }}
-            lead={<div style={{ ...ghost, padding: '0 ' + v('space-4') + ' 0 ' + v('space-6') }}><Text role="headline">{title}</Text><Text role="caption">{summary}</Text></div>}
-          />
-        ) : null}
+        {top && lightOf(light) ? <LightBands lights={light} style={{ top: up, bottom: 'auto', height: v('space-6'), borderRadius: topRound }} /> : null}
+        {tint ? <LightBands lights={light} style={{ top: up, borderRadius: allRound }} /> : null}
         <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: v('space-4'), flex: 1, minWidth: 0 }}>{words}{trailing}</div>
       </div>
     );
   }
 
-  /* The assistant's button. It stands on the ground, so its ink follows the house, not the theme.
-     state: idle | listening | thinking | off (a piece of card: the assistant is not switched on) |
+  /* The assistant's button. It stands on the ground, so its ink follows the house, not the theme. state: idle |
+     listening (a still ring of on-canvas-fill inside size-mic, the disc steps in by space-2: every gap stays) |
+     thinking (TH.Mark being drawn, in the button's ink) | off (a piece of card: the assistant is not switched on) |
      disabled (the idle look, stepped back: not connected) */
   function Mic({ state = 'idle' }) {
-    const quiet = state === 'off';
-    const ring = '0 0 0 ' + v('space-2') + ' ' + v('on-canvas-fill');
+    const quiet = state === 'off', ring = state === 'listening';
+    const disc = ring ? 'calc(' + v('size-mic') + ' - 2 * ' + v('space-2') + ')' : v('size-mic');
     return (
-      <div style={{
-        width: v('size-mic'), height: v('size-mic'), borderRadius: v('radius-full'), flex: 'none',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: quiet ? v('surface') : v('on-canvas'), color: quiet ? v('text-secondary') : v('canvas'),
-        border: quiet ? v('border') + ' solid ' + v('hairline') : 'none',
-        boxShadow: state === 'listening' ? v('shadow-2') + ', ' + ring : quiet ? v('shadow-1') : v('shadow-2'),
-        opacity: state === 'disabled' ? v('opacity-disabled') : 1
-      }}>
-        {state === 'thinking' ? <Spinner size="icon" /> : <Icon name={state === 'listening' ? 'wave' : 'mic'} />}
+      <div style={{ width: v('size-mic'), height: v('size-mic'), borderRadius: v('radius-full'), flex: 'none', display: 'flex',
+        alignItems: 'center', justifyContent: 'center', background: ring ? v('on-canvas-fill') : 'none' }}>
+        <div style={{
+          width: disc, height: disc, borderRadius: v('radius-full'), flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: quiet ? v('surface') : v('on-canvas'), color: quiet ? v('text-secondary') : v('canvas'),
+          border: quiet ? v('border') + ' solid ' + v('hairline') : 'none',
+          boxShadow: quiet ? v('shadow-1') : v('shadow-2'), opacity: state === 'disabled' ? v('opacity-disabled') : 1
+        }}>
+          {state === 'thinking' ? <TH.Mark drawing on="ink" /> : <Icon name={ring ? 'wave' : 'mic'} />}
+        </div>
       </div>
     );
   }
 
-  function Scrim() {
-    return <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: v('scrim') }} />;
-  }
+  const Scrim = () => <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: v('scrim') }} />;
 
   /* The top of a page that is not the house: back, then the name of the page in large type.
      compact: the name beside the back button, for a page that has scrolled. */
-  /* light: the head of a room's page is tinted like PanelHead, from the top of the screen to under the name;
-     the name and the back arrow in on-light, space-2 before what follows. */
+  /* light: the head of a room's page is tinted like PanelHead, from the top of the screen to under the name,
+     its bottom corners rounded; the name and the back arrow in on-light, space-2 before what follows. */
   function AppBar({ title, compact, back = true, trailing, light }) {
     const tint = lightOf(light);
     const ink = tint ? 'on-light' : 'text';
-    /* the name stands on the first light: as wide as the name where it stands, plus space-4 */
-    const lead = (
-      <div style={{ ...ghost, padding: '0 ' + v('space-4') + ' 0 ' + (compact ? 'calc(' + v('space-3') + ' + ' + v('size-control') + ' + ' + v('space-1') + ')' : v('space-6')) }}>
-        <Text role={compact ? 'title' : 'headline'}>{title}</Text>
-      </div>
-    );
     return (
       <div style={{ paddingTop: v('board-status'), position: 'relative', marginBottom: tint ? v('space-2') : 0 }}>
-        {tint ? <LightBands lights={light} lead={lead} style={{ top: 0 }} /> : null}
+        {tint ? <LightBands lights={light} style={{ top: 0, borderRadius: bottomRound }} /> : null}
         <div style={{ display: 'flex', alignItems: 'center', gap: v('space-1'), height: v('size-row'), padding: '0 ' + v('space-3'), position: 'relative' }}>
           {back ? <IconButton icon="back" over={tint ? 'light' : null} /> : null}
           <div style={{ flex: 1, minWidth: 0 }}>{compact ? <Text role="title" tone={ink}>{title}</Text> : null}</div>
@@ -275,17 +250,12 @@
     );
   }
 
-  /* The menu: words only. The dot marks where the user is. */
-  /* full: the whole screen (phone). Otherwise a panel of menu-width over a scrim (tablet). */
+  /* The menu: words only. The dot marks where the user is. full: the whole screen (phone); otherwise a panel of
+     menu-width over a scrim (tablet). */
   function Menu({ entries, current, footer, full }) {
     const line = (entry) => (
       <div key={entry} style={{ display: 'flex', alignItems: 'center', height: v('size-control'), position: 'relative' }}>
-        {entry === current ? (
-          <span style={{
-            position: 'absolute', left: 'calc(-1 * ' + v('space-6') + ')', width: v('size-dot'), height: v('size-dot'),
-            borderRadius: v('radius-full'), background: v('inverse'), transform: 'translateX(-50%)'
-          }} />
-        ) : null}
+        {entry === current ? <span style={{ position: 'absolute', left: 'calc(-1 * ' + v('space-6') + ')', width: v('size-dot'), height: v('size-dot'), borderRadius: v('radius-full'), background: v('inverse'), transform: 'translateX(-50%)' }} /> : null}
         <Text role="headline" tone={entry === current ? 'text' : 'text-secondary'}>{entry}</Text>
       </div>
     );
@@ -311,12 +281,7 @@
      a compact quiet Button). over: a dialog, centred above the page on a scrim.
      light: the AppBar's (a room's page); the status bar's ink is then on-light. */
   function Page({ title, banner, trailing, tablet, back = true, compact, over, light, children }) {
-    const end = banner || trailing ? (
-      <div style={{ display: 'flex', alignItems: 'center', gap: v('space-1'), flex: 'none' }}>
-        {banner ? <Banner kind={banner} /> : null}
-        {trailing}
-      </div>
-    ) : null;
+    const end = banner || trailing ? <div style={{ display: 'flex', alignItems: 'center', gap: v('space-1'), flex: 'none' }}>{banner ? <Banner kind={banner} /> : null}{trailing}</div> : null;
     return (
       <div style={whole}>
         <div style={{ maxWidth: v('content-max'), margin: '0 auto' }}>
@@ -342,14 +307,15 @@
      draws on the model. Both are a node or a function of the free area's box.
      left: 'menu' | 'back' | null (a setup step without a way back: the model starts under the status bar).
      reset: the reset-camera button. banner: a kind of the connection banner, or a node for the banner's line.
-     onCanvas: text on the ground. mic: a state of Mic, or false. notice: a snackbar in the line of the mic.
+     onCanvas: text on the ground. mic: a state of Mic, or false. notice: a snackbar in the line of the mic; on a
+     tablet at the bottom left of the model's area, or with beside right next to the mic, panel-width wide.
      peek, handle, narrow: the Sheet's. fit: the panel is as tall as its content; on a phone the model then
      takes what the sheet leaves (the board measures the sheet the way the app does before setPadding).
      bottom: where the screen ends when something stands under it (the keyboard's height).
      over: what lies on top of everything (a scrim with a dialog or the menu).
      light: the lights of the panel's tinted head (the same list its PanelHead gets), for the panel's top zone. */
   function HouseScreen({
-    time = 'day', view, stale, tablet, ground, marks, left = 'menu', reset, banner, onCanvas, mic = 'idle', notice,
+    time = 'day', view, stale, tablet, ground, marks, left = 'menu', reset, banner, onCanvas, mic = 'idle', notice, beside,
     peek = true, handle = true, narrow, fit, bottom, over, light, children
   }) {
     const holder = React.useRef(null);
@@ -383,11 +349,8 @@
         ) : null}
         {onCanvas}
         {tablet && (mic || notice) ? (
-          <div style={{
-            position: 'absolute', left: v('space-6'), right: end, bottom: v('space-6'),
-            display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: v('space-4')
-          }}>
-            <div style={{ minWidth: v('panel-width'), maxWidth: v('content-max') }}>{notice}</div>
+          <div style={{ position: 'absolute', left: v('space-6'), right: end, bottom: v('space-6'), display: 'flex', alignItems: 'flex-end', justifyContent: beside ? 'flex-end' : 'space-between', gap: v('space-4') }}>
+            <div style={beside ? { width: v('panel-width') } : { minWidth: v('panel-width'), maxWidth: v('content-max') }}>{notice}</div>
             {mic ? <Mic state={mic} /> : null}
           </div>
         ) : null}
@@ -397,6 +360,46 @@
           </div>
         )}
         {over}
+      </div>
+    );
+  }
+
+  /* ---- The weather now (11-weather-spec.md, section 3) ------------------------------------------- */
+  /* now: { temperature, condition (a name of TH.CONDITIONS), word, detail ("Wind 14 km/h"), line ("Rainy, wind 14 km/h") }.
+     It opens the next 24 hours: its one sign is the chevron after the words. stale: last known values, the
+     words in the secondary ink, the icon at opacity-disabled. */
+  const inline = (gap) => ({ display: 'flex', alignItems: 'center', gap: v(gap) });
+  const opens = (tone) => <span style={{ display: 'flex', color: v(tone) }}><Icon name="chevron" size="icon-sm" /></span>;
+  const condition = (now, size, stale) => <span style={{ display: 'flex', opacity: stale ? v('opacity-disabled') : 1 }}><Icon name={now.condition} size={size} /></span>;
+  /* On the ground of a phone: the figure, and beside it the condition over the wind. Ink on-canvas: it follows the
+     house. plain: only the first ink, for the ground between day and night (12-daylight-spec.md, section 4). */
+  function Now({ now, stale, plain }) {
+    const main = stale ? 'on-canvas-secondary' : 'on-canvas';
+    const second = plain ? 'on-canvas' : 'on-canvas-secondary';
+    return (
+      <div style={inline('space-4')}>
+        <Text role="display" tone={main}>{now.temperature}</Text>
+        <div style={inline('space-2')}>
+          <div>
+            <div style={{ ...inline('space-2'), color: v(main) }}>{condition(now, 'icon-sm', stale)}<Text role="body" tone={main}>{now.word}</Text></div>
+            <Text role="caption" tone={second} style={{ marginTop: v('space-1') }}>{now.detail}</Text>
+          </div>
+          {opens(second)}
+        </div>
+      </div>
+    );
+  }
+  /* In the head of the tablet's panel (PanelHead trailing): icon and figure on the line of "Home", the condition
+     and the wind on the summary's line, the chevron after both. The home stays the largest thing in its panel. */
+  function NowHead({ now, stale }) {
+    const main = stale ? 'text-secondary' : 'text';
+    return (
+      <div style={{ flex: 'none', ...inline('space-2') }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+          <div style={{ ...inline('space-2'), color: v(main) }}>{condition(now, 'icon', stale)}<Text role="headline" tone={main}>{now.temperature}</Text></div>
+          <Text role="caption" tone="text-secondary" style={{ marginTop: v('space-1'), whiteSpace: 'nowrap' }}>{now.line}</Text>
+        </div>
+        {opens('text-tertiary')}
       </div>
     );
   }
@@ -437,7 +440,7 @@
     return (
       <div style={{
         borderRadius: v('radius-sm'), padding: v('space-3'), minWidth: 0, display: 'flex', flexDirection: 'column', gap: v('space-2'),
-        background: lit ? lamp : v(state === 'pressed' ? 'fill-pressed' : 'fill'),
+        background: lit ? TH.light([lamp]) : v(state === 'pressed' ? 'fill-pressed' : 'fill'),
         boxShadow: lit ? 'inset 0 0 0 ' + v('border') + ' ' + v('hairline') : 'none'
       }}>
         <Text role="label" tone={lit ? 'on-light' : 'text'} style={clip}>{name}</Text>
@@ -461,10 +464,7 @@
     const tiled = lamps === 'tiles' ? devices.filter((device) => device.kind === 'lamp') : [];
     const rows = tiled.length ? devices.filter((device) => device.kind !== 'lamp') : devices;
     const grid = tiled.length ? (
-      <div key="lamps" style={{
-        display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'),
-        padding: '0 ' + v(pad), marginBottom: rows.length ? v('space-2') : 0
-      }}>
+      <div key="lamps" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v(pad), marginBottom: rows.length ? v('space-2') : 0 }}>
         {tiled.map((device) => (
           <LampTile
             key={device.name} name={device.name} summary={device.level || device.summary} light={device.dot && device.dot.color}
@@ -593,7 +593,7 @@
   }
 
   Object.assign(TH, {
-    StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar, Menu, Page, HouseScreen,
+    StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar, Menu, Page, HouseScreen, Now, NowHead,
     DeviceControl, DeviceList, LampTile, LightBands, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
   });
 })();

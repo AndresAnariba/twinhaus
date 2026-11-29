@@ -7,9 +7,9 @@
  * the panel and the pages is sample content: the features draw their own boards.
  *
  * Boards (all cover: shared)
- *   ly-home-rest           house, floating buttons, text on the ground, sheet at rest, mic
+ *   ly-home-rest           house, floating buttons, text on the ground (the weather now, Now), sheet at rest, mic
  *   ly-home-rest-night     the same over the night house
- *   ly-home-rest-tablet          the panel beside the model
+ *   ly-home-rest-tablet          the panel beside the model, the weather in its head (NowHead), nothing on the ground
  *   ly-home-rest-night-tablet    the same over the night house
  *   ly-home-mixed-night-a   variant a for the owner: light theme at night, card follows the theme
  *   ly-home-mixed-night-b   variant b: the card follows the house, like the ground
@@ -21,12 +21,16 @@
 (function () {
   const v = TH.v;
   const {
-    StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, AppBar, Menu,
-    IconButton, ActionTile, Row, SectionTitle, Banner
+    StatusBar, NavHandle, House, TopControls, Sheet, SidePanel, PanelHead, Mic, AppBar, Menu,
+    IconButton, ActionTile, Row, SectionTitle, Banner, Now, NowHead
   } = TH;
 
   /* ---- Sample data (fixtures use the same values) ---------------------------------------- */
-  const WEATHER = { temperature: '7°', conditions: 'Light rain', detail: 'Sunset at 16:24' };
+  /* The words and values of weather.jsx (11-weather-spec.md, section 3). */
+  const WEATHER = {
+    day: { temperature: '7°', condition: 'rainy', word: 'Rainy', detail: 'Wind 14 km/h', line: 'Rainy, wind 14 km/h' },
+    night: { temperature: '4°', condition: 'clear-night', word: 'Clear', detail: 'Wind 9 km/h', line: 'Clear, wind 9 km/h' }
+  };
   const HOME = { title: 'Home', summary: '5 lights on, heating in 2 rooms', stale: 'Last known states' };
   const ACTIONS = [
     { icon: 'lamp', label: 'All lights off' },
@@ -58,18 +62,13 @@
   const PHONE_BOX = { top: underControls, left: 0, right: 0, bottom: v('sheet-peek') };
   const TABLET_BOX = { top: v('board-status'), left: 0, right: besidePanel, bottom: 0 };
 
-  /* lower: a banner stands on the line above, so the text starts under it */
-  function Weather({ lower }) {
+  /* The weather now on the ground of a phone (Now). lower: a banner stands on the line above, so the text starts
+     under it; stale: the last known values. On a tablet it stands in the panel's head (NowHead), not on the ground. */
+  function Weather({ time, lower, stale }) {
     const top = lower
       ? 'calc(' + underControls + ' + ' + v('space-2') + ' + ' + v('size-touch') + ' + ' + v('space-2') + ')'
       : 'calc(' + underControls + ' + ' + v('space-4') + ')';
-    return (
-      <div style={{ position: 'absolute', left: v('space-6'), top: top }}>
-        <CanvasText role="display">{WEATHER.temperature}</CanvasText>
-        <CanvasText role="label" style={{ marginTop: v('space-2') }}>{WEATHER.conditions}</CanvasText>
-        <CanvasText role="caption" secondary>{WEATHER.detail}</CanvasText>
-      </div>
-    );
+    return <div style={{ position: 'absolute', left: v('space-6'), top: top }}><Now now={WEATHER[time]} stale={stale} /></div>;
   }
 
   function Actions({ state }) {
@@ -90,7 +89,7 @@
           banner={banner ? <Banner kind={banner} over="canvas" /> : null}
           right={<IconButton icon="reset" kind="float" />}
         />
-        <Weather lower={Boolean(banner)} />
+        <Weather time={time} lower={Boolean(banner)} stale={stale} />
         <div style={{ position: 'absolute', right: v('space-4'), bottom: 'calc(' + v('sheet-peek') + ' + ' + v('space-4') + ')' }}>
           <Mic state={stale ? 'disabled' : 'idle'} />
         </div>
@@ -112,12 +111,11 @@
           left={<IconButton icon="menu" kind="float" />}
           right={<IconButton icon="reset" kind="float" />}
         />
-        <Weather />
         <div style={{ position: 'absolute', right: 'calc(' + besidePanel + ' + ' + v('space-2') + ')', bottom: v('space-6') }}>
           <Mic />
         </div>
         <SidePanel>
-          <PanelHead title={HOME.title} summary={HOME.summary} />
+          <PanelHead title={HOME.title} summary={HOME.summary} trailing={<NowHead now={WEATHER[time]} />} />
           <Actions />
           <SectionTitle>Rooms</SectionTitle>
           {ROOMS.map((room, i) => (

@@ -6,7 +6,7 @@
  *   fd-color-roles   ground by day and night, theme surfaces and text, state colours, warnings
  *   fd-type-scale    the six type roles in Jost
  *   fd-space-scale   spacing, radii, elevation, control sizes, motion
- *   fd-icons-set   the icon set
+ *   fd-icons-set   the icon set, and the weather conditions
  */
 (function () {
   const v = TH.v;
@@ -206,20 +206,22 @@
   });
 
   /* ---- fd-icons-set --------------------------------------------------------------------------- */
+  const iconGrid = (names) => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gap: v('space-6') + ' ' + v('space-3') }}>
+      {names.map((name) => (
+        <div key={name} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: v('space-2') }}>
+          <Icon name={name} />
+          <Text role="caption" tone="text-secondary">{name}</Text>
+        </div>
+      ))}
+    </div>
+  );
   TH.board('foundations', 'fd-icons-set', {
     title: 'Icons', covers: 'shared', size: TH.SIZE.wide,
     render: () => (
-      <div style={{ padding: v('space-8') }}>
-        <Specimen label="One set: line, 24 grid, one stroke, the colour of the text beside it">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gap: v('space-6') + ' ' + v('space-3') }}>
-            {TH.ICONS.map((name) => (
-              <div key={name} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: v('space-2') }}>
-                <Icon name={name} />
-                <Text role="caption" tone="text-secondary">{name}</Text>
-              </div>
-            ))}
-          </div>
-        </Specimen>
+      <div style={{ padding: v('space-8'), display: 'flex', flexDirection: 'column', gap: v('space-8') }}>
+        <Specimen label="One set: line, 24 grid, one stroke, the colour of the text beside it">{iconGrid(TH.ICONS)}</Specimen>
+        <Specimen label="Weather conditions, by Home Assistant's name (11-weather-spec.md, section 2)">{iconGrid(TH.CONDITIONS)}</Specimen>
       </div>
     )
   });

@@ -349,7 +349,7 @@
         <Specimen label="A long name is cut; the switch keeps its place">
           <div style={pair}><LampTile name="Reading lamp by the window" summary="100%" light={LIGHT.neutral} on /></div>
         </Specimen>
-        <Specimen label="PanelHead light, DeviceList lamps=&quot;tiles&quot;: the head on the light of the lamps that are on, one band per light">
+        <Specimen label="PanelHead light, DeviceList lamps=&quot;tiles&quot;: the head on the light of the lamps that are on, blending softly">
           <div style={{ ...card, paddingTop: v('space-6'), paddingBottom: v('space-4') }}>
             <PanelHead title={ROOM.name} summary={ROOM.summary} light={TILE_LIGHTS} trailing={<IconButton icon="close" kind="fill" over="light" />} />
             <DeviceList devices={TILE_LAMPS.concat(DEVICES.slice(3, 4))} lamps="tiles" />

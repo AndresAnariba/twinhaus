@@ -1,6 +1,6 @@
 # Spec notes: house-view
-OpenSpec-Change: update-house-view
-Spec (draft): openspec/changes/update-house-view/specs/house-view/spec.md (delta on the archived spec)
+OpenSpec-Change: update-house-view-forecast
+Spec (draft): openspec/changes/update-house-view-forecast/specs/house-view/spec.md (delta on the archived spec)
 Spec (after approval): openspec/specs/house-view/spec.md
 
 ## Summary
@@ -15,16 +15,21 @@ zones (R-15, without "Whole home") and lists the rooms (R-16), "something simila
 app's home; a room opens from it (R-17), a zone opens in the panel (R-18); entries show name,
 tint and a room's lamp switch (R-19); zones first, then rooms A-Z (R-20); on a phone the home
 panel is a bottom sheet (R-11.4).
-Requirements: 20   Scenarios: 76   openspec validate --strict: PASS (change update-house-view)
+Update 2026-11-29 (owner review, reopened, not a change request): the home bottom sheet keeps
+rooms and zones and has no weather page (R-11, R-11.5: "I think this is too much for the
+hourly weather"); the weather text on the home view is tappable and opens the next 24 hours
+(R-21, weather R-19).
+Requirements: 21   Scenarios: 78   openspec validate --strict: PASS (change update-house-view-forecast)
 
 ## Notes
 - notes/house-view.md (and the parts of notes/_app.md and BRIDGE.md it hands over)
 - notes/home-panel-update.md (2026-11-29: zones in the home panel; the lamp app's recording)
+- notes/owner-review-update.md (2026-11-29: no weather page in the home bottom sheet; the weather text opens the hourly weather)
 
 ## Screens
 | Screen | Purpose | Design board(s) | States (loading / empty / error / content) |
 |---|---|---|---|
-| Home level | The 3D house, all rooms; menu, reset camera, microphone button once the assistant is on; on a tablet the panel beside the model (on a phone the designer decides where weather and whole-house actions appear, app OQ-14); the home panel displays the zones (R-15) and the rooms (R-16) | not named | loading animation / - / error + "try again" / house; no zone created: rooms only (R-15.3, R-16); a zone open in the panel (R-18) |
+| Home level | The 3D house, all rooms; menu, reset camera, microphone button once the assistant is on; on a tablet the panel beside the model (on a phone the designer decides where weather and whole-house actions appear, app OQ-14); the home panel displays the zones (R-15) and the rooms (R-16); on a phone the home bottom sheet has no weather page (R-11.5); the weather text is tappable (R-21) | not named | loading animation / - / error + "try again" / house; no zone created: rooms only (R-15.3, R-16); a zone open in the panel (R-18) |
 | Room level | The opened room; room panel (bottom sheet on a phone, beside the model on a tablet in landscape; tablet portrait: designer) | not named | - / - / - / room |
 | Device level | Close-up of one device, limited; its controls (content: `device-control`) | not named | - / - / - / device |
 | Loading animation | "original and creative", at app start and on "try again"; the rest of the screen meanwhile is the designer's choice ("Maybe a skeleton?") | not named (designer) | shown / hidden |
@@ -76,3 +81,7 @@ Update 2026-11-29 (notes/home-panel-update.md; the owner delegated open decision
 - OQ-23 [resolved]: What does a room or zone entry in the home panel show besides its name (the recording has an icon, an on/off switch for all its lamps and a brightness bar)? Proposed: its name, tinted with the colours of its lamps that are on, and one switch for all its lamps (the lights quick action, quick-actions R-2); no brightness bar and no icons in the first version.
 - OQ-24 [resolved]: In which order? Proposed: zones first in the order they were created (zones R-1.4), then rooms alphabetically (rooms R-14).
 - OQ-25 [resolved]: On a phone, where is the home panel? Proposed: the same bottom sheet that can be pulled up as the room panel (R-11), with weather and whole-house actions where the designer puts them (app OQ-14).
+
+Update 2026-11-29 (notes/owner-review-update.md). Proposed answers, not yet in the spec:
+- OQ-26 [non-blocking]: The home bottom sheet "keeps rooms and zones": do the whole-house actions stay where the designer put them (R-11)? Proposed: yes, unchanged; only the weather page leaves the sheet.
+- OQ-27 [non-blocking]: Does a tap on the weather text move the camera or change the home bottom sheet? Proposed: no; the camera stays at home level and the sheet stays as it was.

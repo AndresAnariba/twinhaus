@@ -45,6 +45,23 @@
      themes, because the light is the surface there. 4.5:1 or more on every light the picker offers. */
   --on-light: var(--slate-800);
   --on-light-fill: rgb(30 32 40 / 0.10);   /* a quiet round button on light */
+  /* A lamp's light drawn as a surface (TH.light, LampTile, the tinted heads, swatches, the dot): the colour
+     the lamp reports, made rich in OKLCH with its hue kept, from a bright top to a deeper shade of the same
+     hue. Never flat bands, never pastel. top: L - light-top-l (at least light-top-l-min), C x light-top-c;
+     deep: L - light-deep-l (at least light-deep-l-min), C x light-deep-c; C between light-c-min (a white
+     lamp keeps a warm body instead of going grey) and light-c-max (sRGB).
+     Both floors keep on-light at 4.5:1 or more on all of the surface (measured over the sample lights: lowest 4.79:1, the deep tone of a rose light; foundation spec, section 8). */
+  --light-top-l: 0.12;      /* a white comes down to L 0.85: a warm apricot top, not a near-white pastel */
+  --light-top-l-min: 0.74;
+  --light-top-c: 2.2;
+  --light-deep-l: 0.24;
+  --light-deep-l-min: 0.66;
+  --light-deep-c: 2.6;
+  --light-c-min: 0.11;      /* a white keeps a body of its own hue (honey deep), never khaki or greige */
+  --light-c-max: 0.17;
+  /* A round swatch is a glossy disc: a highlight up left, a soft rim. No text stands on it. */
+  --light-gloss: rgb(255 255 255 / 0.55);
+  --light-rim: rgb(30 32 40 / 0.22);
 
   /* --- Typography -------------------------------------------------------------------- */
   --font: "Jost", system-ui, sans-serif;

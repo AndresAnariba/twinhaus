@@ -38,7 +38,8 @@ user tries or applies it.
 - The editor is a house screen. At rest it shows the scene's name, "Save" and two lamps, and
   leaves the screen to the model.
 - One lamp of a scene is set in the lamp's own panel; the colour field carries a pin for
-  every other lamp in colour.
+  every other spot a lamp in colour has (lamps on one spot share a pin). Its close button is
+  the one way back to the scene.
 - The name is asked at the first save, in a sheet over the house.
 - The gallery is five scenes on the "New scene" page: Bright, Relax, Read, Night light, Sunset.
 - The list behind "Edit" opens scenes and applies nothing, so a tap never means two things.

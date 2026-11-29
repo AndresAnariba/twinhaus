@@ -24,8 +24,10 @@ the microphone button over the house, where the assistant knows what the user is
 - Before a hard-to-undo action it shows what it is about to do and waits for OK (R-11).
 - Every action is listed with an undo button that works as long as it is shown (R-12).
 - The 3D view moves to what the assistant changes, and shows the change at once (R-13, R-14).
-- Conversations stay on the phone, also those held with the microphone button; there is a
-  list with "New conversation" (R-15, R-24).
+- One conversation only, kept on the phone; what is said with the microphone button goes
+  into it too. No list of conversations, no "New conversation" (R-15, R-27).
+- A date above the first message of each day, a time on every message in the format of
+  Settings > Units (R-28, R-29). A small waiting state until the answer comes (R-30).
 - Not connected to Home Assistant it still answers and changes nothing (R-19). "Couldn't
   reach the assistant" keeps the message (R-20). A note for a denied microphone; "Didn't
   catch that" (R-21).
@@ -33,18 +35,23 @@ the microphone button over the house, where the assistant knows what the user is
 
 ## Design decisions added here
 
-- A conversation is words on paper: the user's in a block of fill at the right, the
-  assistant's directly on the page. No bubbles in two colours, no figure, no sparkle.
+- A conversation is a log of the home, words on paper: each exchange is headed by the
+  user's words in a larger type, the assistant answers under its mark directly on the page.
+  No bubbles, no block at the right, no figure, no sparkle.
 - What the assistant did is a card under its answer, one row per action in the app's own
   words, each with "Undo". The card is the record: undone, cancelled and failed are rows too.
-- The only colour is the home's: a made scene shows its lights as a swatch, a changed lamp
-  its light as a dot.
+- The only colour is the home's: every action that touched lights is led by them as a
+  swatch (one lamp's light, the lamps that were on, a scene's lamps); a device without a
+  light by its kind's icon.
 - Over the house live mode is one card beside the microphone button with the last words of
   each side; the model and the panel stay in use.
 - The live card says what the assistant is looking at when it starts to listen.
 - The button that gives OK is named by what it does.
-- A new conversation says what can be asked, what the two voice buttons do, and where the
-  words go.
+- The empty conversation says what can be asked, what the two voice buttons do, and where the
+  words go; it stands at the foot, beside the buttons, as a conversation does.
+- The assistant's mark is the model of a house as a line drawing; it heads every answer with
+  its time. Waiting is that mark being drawn, the way the plan is drawn while the house loads:
+  small, in place of the answer, no dots and no word.
 - The words: "assistant", "conversation", "record", "talk live", "Undo"; never "AI", "bot",
   "prompt", "session".
 

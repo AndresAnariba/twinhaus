@@ -209,7 +209,7 @@ Asked of the shared files (not made: other features were drawn at the same time)
 | Change | Why |
 |---|---|
 | `tokens.css`: `canvas-veil` built from `canvas` (`color-mix` of the ground at 92%, fading out) instead of two fixed colours | the veil must be the ground's colour also between day and night; today the board overrides the variable for its twilight stills |
-| `shared-house.jsx`: the weather line of `weather.jsx` (`Now`) as a shared component | daylight is the second feature that shows it on the ground (rule of two). Until then `Weather` here is a plain stack of the same words without the condition's icon |
+| `shared-house.jsx`: the weather line of `weather.jsx` (`Now`) as a shared component | made 2026-11-29: `Weather` here places the shared `Now`; in the twilight it passes `plain`, so its second line and chevron take the first ink (section 4) |
 | `shared-house.jsx`: a clock for `HouseScreen` (`FRAME.time` is fixed at 9:30) | the stills of one evening could then read their own time instead of all 9:30 (section 2) |
 | `02-house-view-spec.md`: the house screen has no Day/Night button; `ly-*`, `hv-*` boards show none already | says in the frame's own spec what R-5 removes from today's app |
 

@@ -31,6 +31,8 @@ gestures on it, and what is shown while the house loads or when it can't be show
   model, the camera stays; back or a tap on the ground returns (R-17, R-18).
 - An entry shows its name, tinted with the light of its lamps that are on; a room has one
   switch for all its lamps; no icon and no brightness bar in the first version (R-19).
+- Spec update 2026-11-29: the home bottom sheet keeps the rooms and zones and has no weather
+  page (R-11.5); a tap on the weather text on the home view opens the next 24 hours (R-21).
 
 ## Design decisions added here
 
@@ -44,6 +46,8 @@ gestures on it, and what is shown while the house loads or when it can't be show
 - The owner likes how a lamp app shows rooms, lamps and scenes in their colours. The idea is
   taken, not the look: a place lies on the light of its lamps as flat bands, one per
   different light, with one ink on it; nothing is blended and nothing glows.
+- The weather text says it opens with one quiet chevron after its words, as a row does; on a
+  tablet it stands at the end of the home panel's head.
 - Zones are small tiles in two columns, rooms a list of wide tiles with their switch; the
   phone's sheet at rest stays as it was and shows them when pulled up.
 
@@ -53,4 +57,6 @@ gestures on it, and what is shown while the house loads or when it can't be show
   stands for "the view differs from the default".
 - The camera's moves between levels and the gestures: motion, described in the spec.
 - The real content of the panels: `device-control`, `quick-actions`, `weather`.
+- The next 24 hours of the weather: `weather` draws them (`wt-forecast-*`); here the weather
+  text only opens them.
 - What the mic does: `assistant`. The menu's screens: their own features.

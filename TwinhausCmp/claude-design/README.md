@@ -1,26 +1,21 @@
 # twinhaus design
 The design of the app as text: tokens, shared components and one board per screen and state. Agents read this index, then the head of one file, then the section they need.
 ## Design direction
-
 - **Product:** a smart-home app whose main screen is an interactive 3D model of the home.
-- **Character:** an architect's model on a studio table. Calm, exact, a little warm; an
-  object you own, not a dashboard and not a game.
+- **Character:** an architect's model on a studio table. Calm, exact, a little warm; an object you own, not a dashboard and not a game.
 - **World:** paper and slate. The ground under the model is paper by day and slate at
   night; panels are card lying on it, and each material is the other's ink.
-- **The one rich element:** the house. Everything else is flat, matt and quiet.
-- **Signature detail:** the light dot. The only colour on a screen is the state of the
-  home: a lamp's own light in its row and in its slider thumb, heat, sound, cleaning.
-  There is no brand colour.
-- **Type:** Jost, one family; large light figures for the one value that matters.
-
-Full rules: `design/00-foundation-spec.md`.
+- **The one rich element:** the house. Everything else is flat, matt and quiet, except a lamp's light.
+- **Signature detail:** the light. The only colour on a screen is the state of the home: a lamp's own
+  light, rich and soft (a deeper shade of its hue, glossy discs), heat, sound, cleaning. No brand colour.
+- **Type:** Jost, one family; large light figures for the one value that matters. Full rules: `design/00-foundation-spec.md`.
 ## What is here
 | Path | What |
 |---|---|
 | `design/tokens.css` | every colour, size, font and duration (theme light and dark, house day and night) |
-| `design/th-core.js` | board registry and gallery (plain JS, no boards) |
+| `design/th-core.js`, `design/light.js` | board registry and gallery; the tones of a lamp's light (plain JS, no boards) |
 | `design/icons.jsx`, `design/shared-ui.jsx`, `design/shared-house.jsx` | shared components on `window.TH`; used, never copied |
-| `design/index.html` | the gallery; the script order is load-bearing |
+| `design/index.html` | the gallery: one section per topic, sticky light/dark, phone/tablet, zoom and jump links; script order is load-bearing |
 | `design/NN-<feature>-spec.md`, `design/<feature>-brief.md` | visual spec and product decisions per feature |
 | `preview/shot.py`, `preview/check.py`, `preview/fetch_vendor.py`, `preview/requirements.txt` | render tool, folder check, download of Babel |
 | `preview/out/` | renders and `vendor/` with the downloaded Babel, git-ignored |
@@ -32,7 +27,7 @@ Full rules: `design/00-foundation-spec.md`.
 | components | cp | `design/components.jsx` | `design/00-foundation-spec.md` | none | shared |
 | layouts | ly | `design/layouts.jsx` | `design/00-foundation-spec.md` | none | shared |
 | ha-connection | hc | `design/ha-connection.jsx` | `design/01-ha-connection-spec.md` | `design/ha-connection-brief.md` | R-1 to R-20 of ha-connection |
-| house-view | hv | `design/house-view.jsx` | `design/02-house-view-spec.md` | `design/house-view-brief.md` | R-1 to R-20 of house-view |
+| house-view | hv | `design/house-view.jsx` | `design/02-house-view-spec.md` | `design/house-view-brief.md` | R-1 to R-21 of house-view |
 | settings | set | `design/settings.jsx` | `design/03-settings-spec.md` | `design/settings-brief.md` | R-1 to R-20 of settings |
 | device-linking | dl | `design/device-linking.jsx` | `design/04-device-linking-spec.md` | `design/device-linking-brief.md` | R-1 to R-28 of device-linking |
 | device-control | dc | `design/device-control.jsx` | `design/05-device-control-spec.md` | `design/device-control-brief.md` | R-1 to R-25 of device-control |
@@ -41,11 +36,11 @@ Full rules: `design/00-foundation-spec.md`.
 | speakers | sp | `design/speakers.jsx` | `design/08-speakers-spec.md` | `design/speakers-brief.md` | R-1 to R-17 of speakers |
 | quick-actions | qa | `design/quick-actions.jsx` | `design/10-quick-actions-spec.md` | `design/quick-actions-brief.md` | R-1 to R-27 of quick-actions |
 | vacuum | vc | `design/vacuum.jsx` | `design/09-vacuum-spec.md` | `design/vacuum-brief.md` | R-1 to R-20 of vacuum |
-| weather | wt | `design/weather.jsx` | `design/11-weather-spec.md` | `design/weather-brief.md` | R-1 to R-18 of weather |
+| weather | wt | `design/weather.jsx` | `design/11-weather-spec.md` | `design/weather-brief.md` | R-1 to R-19 of weather |
 | daylight | dy | `design/daylight.jsx` | `design/12-daylight-spec.md` | `design/daylight-brief.md` | R-1 to R-15 of daylight |
 | automations | au | `design/automations.jsx` | `design/15-automations-spec.md` | `design/automations-brief.md` | R-1 to R-20 of automations |
 | zones | zn | `design/zones.jsx` | `design/13-zones-spec.md` | `design/zones-brief.md` | R-1 to R-19 of zones |
-| assistant | as | `design/assistant.jsx` | `design/16-assistant-spec.md` | `design/assistant-brief.md` | R-1 to R-26 of assistant |
+| assistant | as | `design/assistant.jsx` | `design/16-assistant-spec.md` | `design/assistant-brief.md` | R-1 to R-30 of assistant |
 | scenes | sc | `design/scenes.jsx` | `design/14-scenes-spec.md` | `design/scenes-brief.md` | R-1 to R-37 of scenes |
 
 Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is `<section>/<board id>`. Approved ids are never renamed.
@@ -55,7 +50,7 @@ pip install -r claude-design/preview/requirements.txt && python -m playwright in
 python claude-design/preview/fetch_vendor.py      # once: Babel 7.29.16, SHA-256 pinned (shot.py does it when missing)
 python claude-design/preview/shot.py --list
 python claude-design/preview/shot.py --board layouts/ly-home-rest-night --theme dark --scale 2
-python claude-design/preview/shot.py --serve      # the gallery in a browser
+python claude-design/preview/shot.py --serve      # then open http://127.0.0.1:8765/TwinhausCmp/claude-design/design/index.html
 python claude-design/preview/check.py             # before every report
 ```
 The house on a board is the committed render of the invented example home (`/docs/images/test-house-home.png`, `test-house-night.png`), by path. No image is stored here.
@@ -63,8 +58,12 @@ The house on a board is the committed render of the invented example home (`/doc
 1. `design/<feature>.jsx` with a head that lists its boards and requirement ids, sample data in constants at the top, `TH.board('<section>', '<id>', {...})` per screen and state.
 2. `design/NN-<feature>-spec.md` and `design/<feature>-brief.md`. One script line in `design/index.html` after the existing features, one row in the table above, one changelog line below. Run `check.py`.
 ## Changelog
-- 2026-11-29 assistant: Menu > Chat as words on the page with a card of actions and "Undo" under each answer, the bar with the two voice buttons (record, live), asking first, Conversations, off, no provider, unreachable, microphone not allowed; live mode over the house as one card beside the microphone button at home, room and device level, 38 boards (`design/16-assistant-spec.md`)
-- 2026-11-29 scenes: swatch tiles in the room's panel and at home level (applied, failed, not connected), the list behind "Edit", "New scene" with the gallery, the editor as a house screen (lamps as tiles in their light, scene brightness, heating, try, one lamp with a pin per other lamp on the colour field), the name step, leave and delete, 39 boards (`design/14-scenes-spec.md`)
+- 2026-11-29 gallery: a new page (`design/index.html`): one numbered section per topic, a sticky bar with light/dark, phone/tablet and zoom for every board, jump links; `?board=<ref>` shows one board for `shot.py`
+- 2026-11-29 shared: `Place` (a room or a zone in the home panel on its lamps' light) to `shared-ui.jsx`, used by house-view and weather; `TH.Mark` (the assistant's house mark) to `icons.jsx`, drawn by `Mic thinking` and the assistant; `Now`/`NowHead` and the condition icons to the shared files, used by weather, house-view (now with the icon), layouts, daylight, quick-actions (`qa-home-*-tablet`: the weather in the panel head); `Mic listening` ring inside `size-mic`; `HouseScreen beside` (`design/11-weather-spec.md`, 9; `design/16-assistant-spec.md`, 9)
+- 2026-11-29 system: richer lamp colours (owner): `TH.light` works each light out in OKLCH from new `light-*` tokens (`design/light.js`), rich top to deeper shade, close hues blend, distant hues meet through the colourless axis, no hard bands; `TH.swatch` glossy discs for scenes and dots; tinted heads rounded; `on-light` lowest 4.79:1 (`design/00-foundation-spec.md`, section 8)
+- 2026-11-29 assistant: the chat redrawn (Menu > Chat: words on the page, a card of actions with "Undo", the bar with record and live) and live mode as one card beside the microphone button, on a tablet too; review round 1 and the spec update worked in: one conversation (Conversations and "New conversation" gone), a date above each day, a time on every message, the waiting state as the house mark being drawn, the conversation at the foot, 37 boards (`design/16-assistant-spec.md`, 5)
+- 2026-11-29 weather, house-view: spec update (R-1.4, R-19; R-11.5, R-21): the hourly forecast now sits behind the weather text: the hours left the home sheet, the text carries a quiet chevron and opens them in a sheet (phone) or a panel in the home panel's place (tablet), on a tablet the weather in the home panel's head; `wt-forecast-*` 11 boards with `-loading-tablet`, `-nohourly-tablet`, `-offline-night-tablet`; `wt-pulled-*`, `wt-home-nohourly-tablet`, `wt-hours-content-tablet` removed (`design/11-weather-spec.md`, 11.10, 11.11; `design/02-house-view-spec.md`, 2b)
+- 2026-11-29 scenes: swatch tiles in the room's panel and at home level (applied, failed, not connected), the list behind "Edit", "New scene" with the gallery, the editor as a house screen (lamps as tiles in their light, scene brightness, heating, try, one lamp with a pin per other lamp on the colour field), the name step, leave and delete, 40 boards; review round 1 worked in (one height for the pulled-up sheet, one pin per spot: `sc-editor-pins-night`) (`design/14-scenes-spec.md`)
 - 2026-11-29 spec update (home panel, shared data in Home Assistant), shared and six features: light as a surface (`LampTile`, tinted heads, `SceneTile` as a swatch, tokens `on-light`, `on-light-fill`, board `cp-light-states`); house-view: zones and rooms in the home panel, a zone open in the panel, 8 boards; device-control: lamp tiles and the tinted head, `dc-room-colour-night`; rooms redrawn in place; device-linking: not an administrator and not connected, 3 boards; settings: privacy words; ha-connection: switch home without the question, `hc-switch-delete` removed; design review round 3 worked in (words stand on one light, `hv-home-offline-night`, variant `dc-room-colour-night-b` for the owner's choice) (`design/00-foundation-spec.md`, 8 "Light as a surface")
 - 2026-11-29 zones: Menu > Zones with a plan per zone, a zone as a house screen (its rooms marked in ink, its scenes at rest, its rooms' devices by room, edit and delete), making one by tapping rooms with the name form and the rooms as choice rows, name used, shared area, no area, not connected, not an administrator, 31 boards (`design/13-zones-spec.md`)
 - 2026-11-29 automations: Menu > Automations with the holiday switch and a switch per automation, the heating schedule as a line of levels in a chart (a thumb on the picked change, lines by days, the radiators that share it), holiday, presence simulation, lighting schedule, timer, the blank "when... then..." and the pages their rows open, failed, changed in Home Assistant, not connected, 36 boards (`design/15-automations-spec.md`)

@@ -47,7 +47,8 @@
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home in the evening, all invented) ---- */
-  const LIGHT = { warm: '#FFD9A8', neutral: '#FFF4E8', amber: '#FF9A6B' };
+  /* Lights of lamps: device data, as in scenes.jsx (warm, neutral, amber, violet, ember). */
+  const LIGHT = { warm: '#FFD9A8', neutral: '#FFF4E8', amber: '#FF9A6B', violet: '#B79CFF', ember: '#FFB46B' };
   const USER = { limited: 'Sam' };
   /* The rooms of the model in the order of Menu > Rooms (by name). */
   const ROOMS = { bathroom: 'Bathroom', bedroom: 'Bedroom', hall: 'Hall', living: 'Living room', office: 'Office' };
@@ -98,22 +99,23 @@
   };
   /* A zone: its name and rooms (in the order of ROOMS); builtIn: "Whole home", not stored, never edited.
      scenes: its own, name and the lights of their lamps, in the order made; active: the one applied last (shown
-     on the night boards, where the lamps are on). */
+     on the night boards, where the lamps are on). The scenes are the ones of scenes.jsx (SCENES.whole and
+     SCENES.zone), light for light, so a scene's swatch is the same on both boards. */
   const ZONES = {
     whole: {
       name: 'Whole home', builtIn: true, rooms: ALL, active: 'Dusk',
       scenes: [
         { name: 'Morning', lights: [LIGHT.neutral, LIGHT.neutral, LIGHT.warm] },
-        { name: 'Dusk', lights: [LIGHT.warm, LIGHT.neutral, LIGHT.warm] },
-        { name: 'Good night', lights: [LIGHT.amber] }
+        { name: 'Dusk', lights: [LIGHT.warm, LIGHT.amber, LIGHT.warm] },
+        { name: 'Good night', lights: [LIGHT.ember] }
       ]
     },
     living: {
       name: 'Living area', rooms: ['hall', 'living'], active: 'Guests',
       scenes: [
-        { name: 'Movie night', lights: [LIGHT.amber, LIGHT.warm] },
-        { name: 'Guests', lights: [LIGHT.warm, LIGHT.neutral, LIGHT.neutral] },
-        { name: 'Tidy up', lights: [LIGHT.neutral, LIGHT.neutral, LIGHT.neutral] }
+        { name: 'Movie night', lights: [LIGHT.violet, LIGHT.amber] },
+        { name: 'Guests', lights: [LIGHT.neutral, LIGHT.warm, LIGHT.amber, LIGHT.violet] },
+        { name: 'Tidy up', lights: [LIGHT.neutral] }
       ]
     },
     quiet: { name: 'Quiet side', rooms: ['bathroom', 'bedroom', 'office'], scenes: [] },

@@ -1,17 +1,20 @@
 # 02 house-view: home, room and device level, loading, 3D error
 
 Boards: `hv-*` (33, `house-view.jsx`): home 10, zone 4, room 7, device 3, loading 5, error 3, menu 1.
-Requirement ids: R-1 to R-20 of `house-view` (R-2.3 to R-2.6, R-3.4, R-3.5, R-4.3 to R-4.5,
+Requirement ids: R-1 to R-21 of `house-view` (R-2.3 to R-2.6, R-3.4, R-3.5, R-4.3 to R-4.5,
 R-6.2, R-6.3, R-6.5 to R-6.10 are gestures and camera moves with nothing still to draw; they
 are in the Interactions lines).
 New tokens: `on-light`, `on-light-fill` (shared, `00-foundation-spec.md`, section 8, "Light as a surface").
-New components: shared `LampTile`, `TH.light`, `PanelHead light` (same section). Local: `Place`
-(a room or a zone in the home panel), `ZonePanel`, `Highlight` (section 9).
+New components: shared `LampTile`, `TH.light`, `PanelHead light` (same section), and `Place`
+(a room or a zone in the home panel, shared since 2026-11-29). Local: `ZonePanel`, `Highlight` (section 9).
 Status: drawn 2026-11-29; design review round 1 worked in. Spec update 2026-11-29 (home
 panel, R-15 to R-20, R-11.4): sections 2, 2a and 3 redrawn, 9 boards added, no id changed;
-design review round 3 worked in, all 7 findings (point 14); waits for the owner.
+design review round 3 worked in, all 7 findings (point 14). Spec update 2026-11-29 (R-11.5,
+R-21): no weather page in the home sheet, the weather text opens the next 24 hours (section
+2b, point 15), no id changed; waits for the owner.
 
-Sections: 1 Frame at every level, 2 Home level, 2a A zone open in the home panel, 3 Room
+Sections: 1 Frame at every level, 2 Home level, 2a A zone open in the home panel, 2b The
+weather text, 3 Room
 level, 4 Device level, 5 Phone and tablet, both ways, 6 Loading animation (with its motion),
 7 The 3D house can't be shown, 8 Motion, 9 Local compositions and gaps, 10 Raw values,
 11 Decisions and open points.
@@ -43,12 +46,12 @@ The frame is the foundation's (`00-foundation-spec.md`, section 9). What this fe
 
 | Board | What is shown | Scenario |
 |---|---|---|
-| `hv-home-rest`, `-night` | the whole house in the default view, weather as text on the ground, sheet at rest with "Home" and the whole-house actions, mic, no reset button | R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1 |
-| `hv-home-pulled` | the sheet pulled up: under the actions the zones, then the rooms; no lamp is on, every entry is grey | R-11.4, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20 |
+| `hv-home-rest`, `-night` | the whole house in the default view, weather as text on the ground with its chevron (section 2b), sheet at rest with "Home" and the whole-house actions, mic, no reset button | R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1, R-21.1 |
+| `hv-home-pulled` | the sheet pulled up: under the actions the zones, then the rooms, and nothing after them: no weather page; no lamp is on, every entry is grey | R-11.4, R-11.5, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20 |
 | `hv-home-pulled-night` | the same with lamps on: an entry lies on the light of its lamps, a room's switch is on | R-15.1, R-15.2, R-16.1, R-19.2, R-19.3, R-20 |
 | `hv-home-nozones-night` | no zone made: no "Zones" group, the rooms only | R-15.3, R-16.1, R-20.3 |
 | `hv-home-offline-night` | not connected, pulled up: grey entries, disabled switches and actions, the banner | R-15.1, R-16.1, ha-connection R-11 |
-| `hv-home-rest-tablet`, `-night-tablet` | the panel beside the model: actions, zones, rooms, all in view | R-11.3, R-15.1, R-16.1, R-19, R-20 |
+| `hv-home-rest-tablet`, `-night-tablet` | the panel beside the model: the weather at the end of its head (section 2b), actions, zones, rooms, all in view | R-21.1, R-11.3, R-15.1, R-16.1, R-19, R-20 |
 | `hv-home-zoomed` | pinched in: the model runs under the buttons and the sheet, the reset button is there; the weather has left, because text never stands on the model (it is back with the default framing, cross-fade in `dur-state`). The button looks and stands the same at room and device level | R-6.1, R-6.4, R-7.1, R-7.2, R-7.3 |
 | `hv-home-micoff` | assistant off | R-12.4 |
 
@@ -77,6 +80,8 @@ pulled up, and always on a tablet, the places follow:
   state and are disabled, the actions are disabled, the head says "Last known states".
 - Pulled up, the sheet reaches the weather on the ground; the weather leaves in `dur-state`
   when the sheet's edge meets it and is back when the sheet is at rest.
+- The pulled-up sheet ends with the rooms. It has no page for the weather and the next 24
+  hours are not in it (R-11.5): they open from the weather text (section 2b).
 
 Interactions:
 - A tap on a room's tile outside its switch opens the room at room level, as a tap on the
@@ -119,6 +124,25 @@ Interactions: the close button, back, or a tap on the empty ground returns to th
 (R-18.5, R-18.6); the highlight leaves with it. A tap on a room in the model opens that room
 (R-2.1). A scene tile applies the scene; a lamp's switch and a device row act as in a room's panel.
 The content is sample content: `zones` and `scenes` draw their own boards.
+
+## 2b The weather text (R-21)
+
+The weather is the `weather` feature's (`11-weather-spec.md`); this feature gives it its
+place and makes it a way in. A tap on the weather text opens the next 24 hours (R-21.1) in a
+sheet of their own over the home view, drawn as `wt-forecast-*`; the home sheet stays as it
+was under the scrim, and close, back or a tap on the scrim return to it.
+
+- The sign that it opens: the shared `chevron` at `size-icon-sm`, `space-2` after the words,
+  centred on them; `on-canvas-secondary` on the ground of a phone, `text-tertiary` at the end
+  of the tablet's panel head (as on a zone's tile). Nothing else changes: no pill, no
+  underline, no button. The weather stays text, the chevron says the same as on a row.
+- Touch target: the whole weather block, at least `size-touch` high (on the ground it is
+  `size-row`). Pressed: the block scales to `press-scale` in `dur-press`.
+- On a tablet the weather is in the head of the home panel, at the end of the line of
+  "Home" (weather R-5), no longer on the ground; with a zone open the panel is the zone's
+  and the weather is not there (`hv-zone-rest-night-tablet`).
+- The weather is the shared `Now` (ground) and `NowHead` (panel head), with the condition icon,
+  on the words and values of `weather.jsx` (section 9).
 
 ## 3 Room level (`hv-room-*`)
 
@@ -280,10 +304,10 @@ behind the status bar, off dots are flat. The table is kept as the record.
 |---|---|---|
 | `Model` | `House` inside a scaled box | `House` gets a `view` (a camera): room-level boards of every later feature need it |
 | `Plan` | inline SVG lines from tokens | never; it belongs to this feature |
-| `Weather` | `CanvasText` | the weather feature draws it (the foundation's `layouts.jsx` has the same lines) |
+| `Weather` | the shared `Now`, placed on the ground of a phone; the tablet's head takes the shared `NowHead` | moved 2026-11-29: `Now`, `NowHead` in `shared-house.jsx`, the condition icons in `icons.jsx`. Text on the ground is the phone's; on a tablet the weather is in the panel's head |
 | `Phone`, `Tablet` | the frame parts, with the mic on the sheet's edge | a second feature draws a house screen: a shared frame with a `Sheet` that carries the mic and a notice |
 | `HomePanel`, `RoomPanel`, `DevicePanel` | `PanelHead`, `ActionTile`, `Row`, `DeviceRow`, `Switch`, `LabeledSlider` | never; sample content of other features |
-| `Place` (2026-11-29) | `Text`, `Switch`, `TH.light` | a second feature lists rooms or zones on their light (zones may): then it moves to the shared file |
+| `Place` (2026-11-29) | `Text`, `Switch`, `TH.light`, `LightBands` | moved 2026-11-29: weather's tablet boards draw the home panel's entries too (rule of two). Now `Place` in `shared-ui.jsx` beside the other tiles (`00-foundation-spec.md`, section 8); the look of section 2 did not change |
 | `ZonePanel` (2026-11-29) | `PanelHead light`, `SceneTile`, `SectionTitle`, `DeviceList lamps="tiles"` | never; sample content of zones and scenes |
 | `Highlight` (2026-11-29) | inline SVG over the render, from `PLAN` | never; a stand-in for the viewer |
 
@@ -342,8 +366,8 @@ the app takes both from the manifest), `FRAME` (how far the drawing is on a stil
 11. Open (cross-feature, 2026-11-29): the pulled-up home sheet now holds the zones and the
     rooms (R-11.4); `weather` put the next 24 hours into the same pulled-up sheet and
     `quick-actions` its actions, and `scenes` will add the whole-home scenes (scenes R-12).
-    Proposed order, top to bottom: actions, scenes, zones, rooms, then the weather's hours.
-    Their boards were not changed here.
+    Proposed order, top to bottom: actions, scenes, zones, rooms. Their boards were not
+    changed here. The weather's hours left the sheet (2026-11-29, point 15).
 12. Spec gap (2026-11-29): a room without a lamp has a switch too on the boards (R-19.3 says
     every room entry has one); whether it is hidden or disabled there is not in the spec.
 13. The spec and the foundation pull apart here, and the spec was followed: R-19.2 asks for
@@ -357,3 +381,7 @@ the app takes both from the manifest), `FRAME` (how far the drawing is on a stil
     `hv-home-offline-night` and the pressed look (section 2); 6 the zone's scene "Evening"
     sets the lights its lamps show; 7 speaker summaries read "Playing, 30%" as in device-control.
     The room head's variant with the lights in the top zone only is `dc-room-colour-night-b`.
+15. Spec update 2026-11-29 (R-11.5, R-21, owner: "too much for the hourly weather"): the
+    home sheet keeps the zones and the rooms and has no weather page; the weather text
+    carries a quiet chevron and opens the next 24 hours (section 2b, `wt-forecast-*`). On a
+    tablet the weather moved from the ground into the panel's head, as weather R-5 draws it.

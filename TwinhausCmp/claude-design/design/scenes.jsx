@@ -31,6 +31,7 @@
  *   sc-editor-pulled-night     every lamp, scene brightness, heating, try, rename, delete (R-3, R-4.2, R-10.1, R-19, R-20, R-23.1)
  *   sc-editor-unsaved              a gallery scene spread over the room's lamps, not saved yet (R-5.1, R-7.2, R-9.1)
  *   sc-editor-lamp-night       one lamp: brightness, colour, a pin for every other lamp in colour (R-3.1, R-3.2, R-9.1)
+ *   sc-editor-pins-night       Uplight open; Floor lamp and Shelf light share a spot: one pin, edged in hairline-strong (R-3.2)
  *   sc-editor-white-night      a lamp with white only: warmth, no colour (R-21.1)
  *   sc-editor-dim-night        a lamp with brightness only (R-21.2)
  *   sc-editor-radiator-night   a radiator's temperature in the scene (R-4.1, R-6.3)
@@ -53,7 +54,7 @@
   const v = TH.v;
   const {
     Text, Button, IconButton, Switch, Field, Row, SectionTitle, Reason, LabeledSlider, ActionTile, SceneTile, StateBlock,
-    Snackbar, Dialog, Scrim, PanelHead, Page, HouseScreen, DeviceList, LampPanel
+    Snackbar, Dialog, Scrim, PanelHead, Page, HouseScreen, DeviceList, DeviceRow, DeviceControl, LampPanel
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home in the evening, all invented) ---- */
@@ -83,7 +84,8 @@
     { key: 'coat', name: 'Coat rack light', on: true, color: LIGHT.warm, level: 0.3, levelText: '30%', modes: [] }
   ];
   /* Scenes in the order made. lights: the light of each lamp that is on in the scene, in the order of the
-     lamps (the swatch). line: what the scene holds, in the list behind "Edit". */
+     lamps (the swatch). line: what the scene holds, in the list behind "Edit". whole and zone are the scenes
+     of zones.jsx (ZONES.whole, ZONES.living), light for light: one swatch for one scene on every board. */
   const SCENES = {
     room: [
       { name: 'Evening', lights: [LIGHT.amber, LIGHT.warm, LIGHT.warm, LIGHT.violet], line: '4 lamps on' },
@@ -135,7 +137,9 @@
     guests: {
       title: 'New scene', place: PLACE.zone, brightness: 0.7, radiators: [{ name: 'Radiator', target: '21.0°' }],
       groups: [{ room: 'Hall', lamps: HALL }, { room: 'Living room', lamps: EVENING }]
-    }
+    },
+    /* "Evening" with Shelf light on as well: it and Floor lamp share one spot of the colour field. */
+    shared: { title: 'Evening', place: PLACE.room, saved: true, lamps: patch(EVENING, { shelf: { on: true }, all: {} }), brightness: 0.6, radiators: [{ name: 'Radiator' }] }
   };
   const HEAT = { name: 'Radiator', target: '21.0°' };
   /* One entry per state of the name step. value: what is in the field. error: in place of the help line. */
@@ -158,7 +162,7 @@
   const COPY = {
     add: 'Add scene', none: 'No scenes yet', devices: 'Devices', stale: 'Last known states',
     listRoom: 'Living room scenes', listZone: 'Whole home scenes',
-    emptyTitle: 'No scenes yet', emptyBody: 'A scene sets the lamps of Living room with one tap',
+    emptyTitle: 'No scenes yet', emptyBody: 'One tap sets the lamps in Living room',
     /* One sentence under a row or a field: no period at its end (as in rooms). */
     limitedTitle: 'Add or change scenes',
     limited: USER.limited + ' is not an administrator in Home Assistant, so scenes can\'t be added or changed from the app',
@@ -182,6 +186,19 @@
 
   const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
   const gutter = '0 ' + v('space-6');
+  /* The pulled-up phone sheet has one height on every board of this file (spec 6.4): its edge stands under
+     the row of the floating button and the line of the mic (or of the banner) under it, so nothing on the
+     ground is cut and the model keeps a strip. Longer content goes on under the lower edge, shorter content
+     leaves surface. The content's height is what the sheet leaves after its handle zone, edge and foot. */
+  const SHEET_TOP = 'calc(' + v('board-status') + ' + ' + v('space-2') + ' + ' + v('size-control') + ' + ' + v('space-2') + ' + ' + v('size-mic') + ' + ' + v('space-4') + ')';
+  const PULLED = 'calc(' + TH.SIZE.phone.h + 'px - ' + SHEET_TOP + ' - ' + v('space-6') + ' - ' + v('border') + ' - ' + v('board-nav') + ' - ' + v('space-2') + ')';
+  /* The cut leaves the top open (as the Sheet's at rest does), so a head in light runs up to the sheet's
+     edge under the handle instead of starting with a hard line under it. */
+  function Pulled({ on, children }) {
+    return on ? <div style={{ height: PULLED, clipPath: 'inset(calc(-1 * ' + v('space-6') + ') 0 0 0)' }}>{children}</div> : children;
+  }
+  /* The hairline under a row, for a Reason that stands in a row's place. */
+  const rule = <div style={{ position: 'absolute', left: v('space-6'), right: v('space-6'), bottom: 0, height: v('border'), background: v('hairline') }} />;
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), alignItems: 'center', padding: gutter };
   const lit = (lamps) => lamps.filter((lamp) => lamp.on && !lamp.blocked).map((lamp) => lamp.color);
   /* A lamp in the shape of the shared DeviceList: its tile shows the level, "Off" or "Unreachable". */
@@ -193,10 +210,11 @@
   /* ---- Scene tiles in a panel ----------------------------------------------------------------------- */
   /* The scenes as swatch tiles in two columns, a tap applies one; then "Add scene", which leads to Rooms or
      Zones (R-28). count: the phone sheet at rest holds the first two lines. active: the scene applied last. */
-  function SceneGrid({ scenes, active, stale, count }) {
+  /* add={false}: no "Add scene" tile (home level, a group that has scenes; spec 10.4). */
+  function SceneGrid({ scenes, active, stale, count, add = true }) {
     const tiles = scenes.map((scene) => (
       <SceneTile key={scene.name} name={scene.name} lights={scene.lights} state={stale ? 'disabled' : scene.name === active ? 'active' : 'default'} />
-    )).concat(<ActionTile key="add" icon="plus" label={COPY.add} />);
+    )).concat(add ? [<ActionTile key="add" icon="plus" label={COPY.add} />] : []);
     return (
       <div style={grid}>
         {count ? tiles.slice(0, count) : tiles}
@@ -218,6 +236,9 @@
           title={PLACE.room} summary={stale ? COPY.stale : room.summary} light={lights}
           trailing={<IconButton icon="close" kind="fill" over={lights.length ? 'light' : null} />}
         />
+        {/* a plain head keeps the room of a head in light (its space-4 after the tint), so the tiles stay
+            under the finger when a tap lights the head or the connection is lost */}
+        {lights.length ? null : <div style={{ height: v('space-4') }} />}
         <SceneGrid scenes={scenes} active={stale ? null : room.active} stale={stale} count={part === 'rest' ? 4 : 0} />
         {part === 'rest' ? null : <SectionTitle>{COPY.devices}</SectionTitle>}
         {part === 'rest' ? null : <DeviceList devices={room.lamps.map(tile).concat(OTHERS)} stale={stale} lamps="tiles" />}
@@ -235,7 +256,7 @@
         {groups.map(([place, scenes]) => (
           <div key={place}>
             <SectionTitle>{place}</SectionTitle>
-            <SceneGrid scenes={scenes} active={time === 'night' && place === PLACE.whole ? HOME.active : null} stale={stale} />
+            <SceneGrid scenes={scenes} active={time === 'night' && place === PLACE.whole ? HOME.active : null} stale={stale} add={!scenes.length} />
           </div>
         ))}
       </div>
@@ -249,7 +270,7 @@
     return (
       <span style={{
         width: v('size-swatch'), height: v('size-swatch'), borderRadius: v('radius-full'), flex: 'none', boxSizing: 'border-box',
-        background: TH.light(lights), border: v('border') + ' solid ' + v('hairline-strong')
+        background: TH.swatch(lights), border: v('border') + ' solid ' + v('hairline-strong')
       }} />
     );
   }
@@ -274,7 +295,7 @@
     return (
       <div>
         {offline
-          ? <div style={{ minHeight: v('size-row'), display: 'flex', alignItems: 'center' }}><Reason title={COPY.current} body={COPY.currentOffline} /></div>
+          ? <div style={{ minHeight: v('size-row'), display: 'flex', alignItems: 'center', position: 'relative' }}><Reason title={COPY.current} body={COPY.currentOffline} />{rule}</div>
           : <Row title={COPY.current} subtitle={COPY.currentLine} trailing="chevron" />}
         <Row title={COPY.custom} subtitle={COPY.customLine} trailing="chevron" />
         <Row title={COPY.assistant} subtitle={COPY.assistantLine} trailing="chevron" divider={false} />
@@ -290,12 +311,20 @@
   function Editor({ scene, part = 'rest', state }) {
     const offline = state === 'offline';
     const all = scene.lamps ? (state === 'gone' ? scene.lamps.slice(0, -1) : scene.lamps) : [];
-    const heat = (radiator) => ({
-      kind: 'radiator', name: radiator.name, summary: radiator.target ? COPY.set : COPY.left,
-      dot: radiator.target ? { tone: 'heat' } : { off: true }, target: radiator.target
-    });
-    const lamps = scene.groups ? scene.groups.map((group) => (
-      <div key={group.room}><SectionTitle>{group.room}</SectionTitle><DeviceList devices={group.lamps.map(tile)} lamps="tiles" /></div>
+    /* A radiator's row opens the radiator (6.2): set, its temperature at the end; left as it is, the chevron. */
+    const heat = (radiator, i) => (
+      <DeviceRow
+        key={radiator.name} kind="radiator" name={radiator.name} summary={radiator.target ? COPY.set : COPY.left}
+        dot={radiator.target ? { tone: 'heat' } : { off: true }} divider={i < scene.radiators.length - 1}
+        trailing={radiator.target ? <DeviceControl device={radiator} /> : 'chevron'}
+      />
+    );
+    /* A zone's lamps by room: the first room's title follows the head as the tiles do, without its own upper
+       space; between rooms the title keeps it. */
+    const lamps = scene.groups ? scene.groups.map((group, i) => (
+      <div key={group.room} style={{ marginTop: i ? 0 : 'calc(-1 * ' + v('space-6') + ')' }}>
+        <SectionTitle>{group.room}</SectionTitle><DeviceList devices={group.lamps.map(tile)} lamps="tiles" />
+      </div>
     )) : <DeviceList devices={(part === 'rest' ? all.slice(0, 2) : all).map(tile)} lamps="tiles" />;
     return (
       <div>
@@ -311,7 +340,7 @@
               <LabeledSlider label={COPY.brightness} valueText={Math.round(scene.brightness * 100) + '%'} value={scene.brightness} />
             </div>
             <SectionTitle>{COPY.heating}</SectionTitle>
-            <DeviceList devices={scene.radiators.map(heat)} />
+            {scene.radiators.map(heat)}
             <div style={{ padding: gutter, marginTop: v('space-4') }}>
               <Button kind="secondary" full state={offline ? 'disabled' : 'default'}>{COPY.tryIt}</Button>
               <Text role="caption" tone="text-secondary" style={{ marginTop: v('space-2') }}>
@@ -335,7 +364,15 @@
      goes to that lamp. The pins lie over the field, which ends the panel space-6 above its edge. */
   function LampLevel({ scene, id }) {
     const lamp = scene.lamps.filter((one) => one.key === id)[0];
-    const pins = lamp.mode === 'Colour' ? scene.lamps.filter((one) => one !== lamp && one.on && one.mode === 'Colour') : [];
+    const spot = (one) => one.x + ',' + one.y;
+    /* Lamps on one spot are one pin; a spot under the open lamp's thumb has none (spec 6.2). */
+    const pins = [];
+    if (lamp.mode === 'Colour') {
+      scene.lamps.forEach((one) => {
+        const free = one !== lamp && one.on && one.mode === 'Colour' && spot(one) !== spot(lamp);
+        if (free && !pins.some((pin) => spot(pin) === spot(one))) { pins.push(one); }
+      });
+    }
     return (
       <div style={{ position: 'relative' }}>
         <LampPanel lamp={{ ...lamp, room: scene.title }} on />
@@ -343,8 +380,8 @@
           {pins.map((pin) => (
             <span key={pin.key} style={{
               position: 'absolute', left: Math.round(pin.x * 100) + '%', top: Math.round(pin.y * 100) + '%', transform: 'translate(-50%, -50%)',
-              width: v('size-icon-sm'), height: v('size-icon-sm'), borderRadius: v('radius-full'), background: pin.color,
-              border: v('border-focus') + ' solid ' + v('light-white'), boxShadow: v('shadow-1')
+              width: v('size-icon-sm'), height: v('size-icon-sm'), borderRadius: v('radius-full'), background: pin.color, boxSizing: 'border-box',
+              border: v('border') + ' solid ' + v('hairline-strong'), boxShadow: v('shadow-1')
             }} />
           ))}
         </div>
@@ -370,8 +407,9 @@
      help, an error, or the limit; the button never moves. */
   function NamePanel({ state }) {
     const n = NAME[state];
+    /* on the keyboard the sheet has no navigation foot: space-2 more, so space-4 stand under the button */
     return (
-      <div>
+      <div style={{ paddingBottom: n.keyboard ? v('space-2') : 0 }}>
         <PanelHead title={n.title || COPY.nameTitle} summary={PLACE.room} />
         <div style={{ padding: gutter }}>
           <Field label={COPY.name} value={n.value} state={n.field || 'focus'} />
@@ -406,7 +444,7 @@
         time={time} view={VIEW.living} stale={stale} peek={!e.part} light={roomLights(state)} tablet={e.tablet}
         banner={stale ? 'offline' : null} mic={stale ? 'disabled' : 'idle'} notice={notice(roomNow(state).notice)}
       >
-        <RoomPanel state={state} part={e.part} scenes={e.scenes} />
+        <Pulled on={e.part === 'pulled' && !e.tablet}><RoomPanel state={state} part={e.part} scenes={e.scenes} /></Pulled>
       </HouseScreen>
     );
   };
@@ -424,7 +462,7 @@
     const e = extra || {};
     return (
       <HouseScreen time={time} stale={e.stale} peek={false} tablet={e.tablet} banner={e.stale ? 'offline' : null} mic={e.stale ? 'disabled' : 'idle'}>
-        <HomePanel time={time} groups={HOME_GROUPS[groups]} stale={e.stale} />
+        <Pulled on={!e.tablet}><HomePanel time={time} groups={HOME_GROUPS[groups]} stale={e.stale} /></Pulled>
       </HouseScreen>
     );
   };
@@ -458,18 +496,20 @@
         time={time} view={EDIT[key].groups ? null : VIEW.living} left="back" mic={false} peek={!e.part} tablet={e.tablet}
         stale={e.state === 'offline'} banner={e.state === 'offline' ? 'offline' : null} over={e.over}
       >
-        <Editor scene={EDIT[key]} part={e.part} state={e.state} />
+        <Pulled on={e.part === 'pulled' && !e.tablet}><Editor scene={EDIT[key]} part={e.part} state={e.state} /></Pulled>
       </HouseScreen>
     );
   };
+  /* One lamp or the radiator: one way out, the head's close, which returns to the scene (spec 6.2). */
   const level = (view, panel, isTablet) => () => (
-    <HouseScreen time="night" view={VIEW[view]} left="back" mic={false} fit tablet={isTablet}>{panel}</HouseScreen>
+    <HouseScreen time="night" view={VIEW[view]} left={null} mic={false} fit tablet={isTablet}>{panel}</HouseScreen>
   );
-  const lamp = (id, isTablet) => level(VIEW[id] ? id : 'living', <LampLevel scene={EDIT.evening} id={id} />, isTablet);
+  const lamp = (id, isTablet, scene) => level(VIEW[id] ? id : 'living', <LampLevel scene={EDIT[scene || 'evening']} id={id} />, isTablet);
   TH.board('scenes', 'sc-editor-rest-night', phone('Editor: the model previews the scene', 'R-9.1, R-9.2, R-18.1', 'night', editor('night', 'evening')));
   TH.board('scenes', 'sc-editor-pulled-night', phone('Editor: everything a scene holds', 'R-3, R-4.2, R-10.1, R-19, R-20, R-23.1', 'night', editor('night', 'evening', { part: 'pulled' })));
   TH.board('scenes', 'sc-editor-unsaved', phone('Editor: a gallery scene, not saved yet', 'R-5.1, R-7.2, R-9.1', 'day', editor('day', 'read')));
   TH.board('scenes', 'sc-editor-lamp-night', phone('Editor: one lamp, colour', 'R-3.1, R-3.2, R-9.1', 'night', lamp('floor')));
+  TH.board('scenes', 'sc-editor-pins-night', phone('Editor: two lamps on one spot are one pin', 'R-3.2', 'night', lamp('uplight', false, 'shared')));
   TH.board('scenes', 'sc-editor-white-night', phone('Editor: a lamp with white only', 'R-21.1', 'night', lamp('pendant')));
   TH.board('scenes', 'sc-editor-dim-night', phone('Editor: a lamp with brightness only', 'R-21.2', 'night', lamp('spots')));
   TH.board('scenes', 'sc-editor-radiator-night', phone('Editor: a radiator\'s temperature', 'R-4.1, R-6.3', 'night', level('living', <RadiatorLevel scene={EDIT.evening} />)));
@@ -477,7 +517,7 @@
   TH.board('scenes', 'sc-editor-offline-night', phone('Editor: not connected', 'R-24.1, R-24.2, R-24.4', 'night', editor('night', 'evening', { part: 'pulled', state: 'offline' })));
   TH.board('scenes', 'sc-editor-gone-night', phone('Editor: a lamp is no longer linked', 'R-30.2', 'night', editor('night', 'evening', { part: 'pulled', state: 'gone' })));
   TH.board('scenes', 'sc-editor-leave', phone('Editor: leaving asks first', 'R-25.1, R-25.2', 'day', editor('day', 'read', {
-    over: ask(<Dialog title={COPY.leaveTitle} body={COPY.leaveBody} confirm={COPY.discard} cancel={COPY.keep} />)
+    over: ask(<Dialog title={COPY.leaveTitle} body={COPY.leaveBody} confirm={COPY.discard} cancel={COPY.keep} danger />)
   })));
   TH.board('scenes', 'sc-editor-delete-night', phone('Editor: delete asks first', 'R-20.2, R-1.4', 'night', editor('night', 'evening', {
     part: 'pulled', over: ask(<Dialog title={COPY.deleteTitle} body={COPY.deleteBody} confirm={COPY.deleteScene} danger />)

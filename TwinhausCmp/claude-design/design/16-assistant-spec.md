@@ -1,71 +1,99 @@
 # 16 assistant: Chat, and live voice over the house
 
-Boards: `as-*` (38, `assistant.jsx`): Chat 20, Conversations 1, tablet pages 2, the
-microphone button over the house 13, tablet house 2.
-Requirement ids: R-1 to R-26 of `assistant` (R-3.1, R-4.1, R-13.2, R-13.4, R-18, R-25 and
+Boards: `as-*` (37, `assistant.jsx`): Chat 21, tablet page 1, the microphone button over the
+house 13, tablet house 2.
+Requirement ids: R-1 to R-30 of `assistant` (R-3.1, R-4.1, R-13.2, R-13.4, R-18, R-25 and
 R-26 have no board of their own: they are behaviour, section 7).
 New tokens: none.
-New components: none shared. Local: `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`,
-`LiveCard`. Shared changes asked for: section 9.
-Status: drawn 2026-11-29; waits for the design review and the owner.
+New components: shared `Mark` (`icons.jsx`, 2026-11-29: also the `Mic`'s `thinking`). Local:
+`Head`, `Day`, `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`, `LiveCard`. Shared changes
+asked for and made: section 9.
+Status: drawn 2026-11-29; design review rounds 1 and 2 and the spec update (one conversation,
+dates, times, the waiting state) worked in; round 2 redrew the body of the conversation (the
+user's words as the heading of an exchange, actions led by the home's light); waits for the
+design review and the owner.
 
-Sections: 1 Chat, 2 A conversation, 3 The bar, 4 Asking first, 5 Conversations, 6 Live mode
-over the house, 7 Interactions, 8 Motion, 9 Local compositions and gaps, 10 Decisions and
+Sections: 1 Chat, 2 A conversation, 3 The bar, 4 Asking first, 5 The waiting state, 6 Live
+mode over the house, 7 Interactions, 8 Motion, 9 Local compositions and gaps, 10 Decisions and
 open points, 11 Raw values.
 
-Chat and Conversations are pages; live mode is drawn on house screens
-(`00-foundation-spec.md`, section 9). Page boards are rendered in both themes; house boards
-in the light theme by day and the dark theme at night.
+Chat is a page; live mode is drawn on house screens (`00-foundation-spec.md`, section 9). Page
+boards are rendered in both themes; house boards in the light theme by day and the dark theme
+at night.
 
 ## 1 Chat (`as-chat-*`)
 
-`Page` "Chat" with one action at the end of the AppBar's row, the quiet `control-sm` button
-"Conversations". The conversation stands in the page's column; the bar (section 3) stands at
-the foot, above the navigation bar, on `page`. A conversation shorter than the page starts
-under the headline; a longer one stands at its end under the compact AppBar
-(`as-chat-scrolled`) and scrolls under the bar's upper edge.
+`Page` "Chat" with no action in the AppBar: there is one conversation (R-27), no list and no
+"New conversation". The conversation stands at the foot of the page's column, `space-6` above
+the bar (section 3), and grows upwards, as a conversation does; a longer one runs under the
+compact AppBar (`as-chat-scrolled`). The bar stands at the foot, above the navigation bar.
 
 | Board | State | Scenario |
 |---|---|---|
-| `as-chat-empty` | a new conversation: "Ask for anything the app can do" in `title`, three of the owner's examples in `body` `text-secondary`, two rows that say what the voice buttons do (they start the same thing), and in `caption` where the words go, naming the provider in use | R-1, R-4, R-8.1, R-24.2 |
-| `as-chat-typing` | text in the field (focus), "Send" in place of the two voice buttons, the page on the keyboard | R-1.1, R-8.2 |
-| `as-chat-waiting` | the message, then a `Spinner` and "Thinking" in `caption` where the answer will stand | R-1.1 |
-| `as-chat-content` | three answers, each with its action and "Undo": lights off, a scene from a description, an automation | R-1.2, R-2.1 to R-2.3, R-12.1, R-22.1, R-22.4 |
+| `as-chat-empty` | the conversation is empty (first use, or deleted in Settings > Privacy), at the foot: the mark (`Mark`, `size-icon`), "Ask for lights, scenes, heating or an automation" in `title`, three of the owner's examples one per line in `body` `text-secondary`, `space-2` apart; two rows that say what the two voice buttons under them do; in `caption` where the words go (naming the provider in use) and where the conversation is kept | R-1, R-4, R-8.1, R-15.3 |
+| `as-chat-typing` | text in the field (focus), "Send" in place of the two voice buttons, the page on the keyboard under the compact AppBar | R-1.1, R-8.2 |
+| `as-chat-waiting` | the message with its time, then the waiting state where the answer will stand (section 5) | R-1.1, R-30.1 |
+| `as-chat-content` | the one conversation: the date, two exchanges, each message with its time; a plain command is answered by its card only, a scene by a sentence that adds what the card does not | R-1.2, R-2.1, R-2.3, R-12.1, R-22.1, R-22.4, R-27, R-28.1, R-28.2, R-29.1, R-29.2, R-29.4, R-30.2 |
+| `as-chat-days` | two days: a date above the first message of each, times in 12-hour format; an automation from the evening before | R-2.2, R-28.1 to R-28.3, R-29.3 |
 | `as-chat-undone` | the first action undone: its row in `text-secondary`, "Undone, the 3 lamps are on again", no button; the later ones keep "Undo" | R-12.2, R-12.3, R-12.5, R-12.7 |
-| `as-chat-scrolled` | the end of a long conversation; one answer with two actions, each with its own "Undo" | R-12.1, R-12.7, R-24.1 |
+| `as-chat-scrolled` | the end of a long conversation, no date in sight; one answer with two actions, each with its own "Undo" | R-12.1, R-12.7, R-27.1, R-28.2 |
 | `as-chat-asks` | "Which room or zone is it for?"; and "I can only help with the home and the app." | R-7.3, R-22.3, R-23.1 |
 | `as-chat-confirm`, `as-chat-confirmed` | section 4 | R-11, R-12.4, R-12.6 |
 | `as-chat-recording` | the bar while recording | R-8.1, R-9.1 |
-| `as-chat-recorded` | the transcript as the user's words with the `mic` icon, a written answer | R-9.1 to R-9.3 |
-| `as-chat-live` | live mode: both sides as text, the words being said in `text-secondary`, the bar "Listening" and "End" | R-6.2 to R-6.4, R-8.3, R-10.3 |
-| `as-chat-spoken` | a conversation held with the microphone button: a line "By voice, at Living room" in `caption`, the words with the `mic` icon, the action with "Undo" | R-15.2 |
+| `as-chat-recorded` | the transcript as the user's words with the `mic` icon before the time, a written answer | R-9.1 to R-9.3 |
+| `as-chat-live` | live mode: both sides as text, the words being said in `text-secondary` with the `mic` icon and without a time yet, the bar "Listening" and "End" | R-6.2 to R-6.4, R-8.3, R-10.3 |
+| `as-chat-spoken` | what was said with the microphone button, in the one conversation: over the words the `mic` icon and "In Living room, 9:24"; the action, led by the lamp's light, with "Undo" | R-15.2 |
 | `as-chat-unreachable` | the message stays; under it a `Note` in `danger` "Couldn't reach the assistant", "This message was not sent", button "Send again" | R-20.1 to R-20.3 |
-| `as-chat-permission` | over the bar a card: "twinhaus can't use the microphone", "Recording and talking live need it. Typing works without.", button "Phone settings" with `external` | R-21.1, R-21.2 |
+| `as-chat-permission` | over the bar a card (`radius-md`, on the bar's `space-4` edge, padding `space-4` top and bottom and `space-2` at the sides, as the rows of `Deeds`, so its words stand on the gutter): "twinhaus can't use the microphone", "Recording and talking live need it. Typing works without.", button "Phone settings" with `external` | R-21.1, R-21.2 |
 | `as-chat-unheard` | a `Snackbar` "Didn't catch that" over the bar; nothing is added to the conversation | R-21.3 |
-| `as-chat-offline` | the quiet banner in the AppBar; the assistant answers "I can't change devices until Home Assistant reconnects." and lists no action | R-19.1 |
-| `as-chat-failed` | the answer, then a row led by `alert` in `danger`: "Couldn't turn on Desk lamp", no "Undo" | R-14.3 |
-| `as-chat-off` | `StateBlock` "The assistant is off", "While it is off, nothing is sent to a provider.", button "Assistant settings"; no bar, no "Conversations" | R-3.1, R-16.1, R-16.2 |
+| `as-chat-offline` | the quiet banner at the end of the AppBar's row, as on every page; the assistant answers "I can't change devices until Home Assistant reconnects." and lists no action | R-19.1 |
+| `as-chat-failed` | the card alone, its row led by `alert` in `danger`: "Couldn't turn on Desk lamp", no "Undo", no sentence that repeats it | R-14.3 |
+| `as-chat-off` | `StateBlock` "The assistant is off", "While it is off, nothing is sent to a provider.", button "Assistant settings"; no bar | R-3.1, R-16.1, R-16.2 |
 | `as-chat-noprovider` | `StateBlock` "Set up a provider in Settings" with the reason and the same button | R-17.2 |
+| `as-chat-content-tablet` | the conversation in the column of `content-max`, the bar under it as wide as the column | R-1, R-12.1, R-29 |
 
 ## 2 A conversation (`Talk`)
 
-No bubbles in two colours, no pictures of who speaks, no name over a line.
+A conversation here is a log of the home, not a chat: one exchange after another, each headed
+by what the user asked, answered by what the home did. No bubbles, no block at the right, no
+picture of who speaks, no name over a line: who speaks is told by type (the user's words in
+`title`, the assistant's in `body` under its mark) and by the mark. Two edges only: every
+block (a card, a notice, the bar) stands on `space-4` from the page's edge; every text stands
+on the gutter, `space-6`.
 
-- The user's words (`Said`): a block of `fill`, `radius-sm`, padding `space-3` and `space-4`,
-  at the right, `space-2` from the page's edge and at most 80% wide; `body`. Spoken words
-  start with the icon `mic` (`icon-sm`, `text-secondary`); words still being said are
-  `text-secondary`.
-- The assistant's words: `body` in `text` directly on the page, on the gutter (`space-6`).
-- Its actions (`Deeds`): a card (`surface`, `hairline` edge, `radius-md`, no shadow)
-  `space-2` inside the page's edges, one `Row` (`pad="space-4"`) per action with a hairline
-  between them, so the card's content stands on the gutter. A row is led by the kind of
-  device (`lamp`, `radiator`, `speaker`, `vacuum`) in `text-secondary`, or for a scene by
-  `Swatch`: the lights of its lamps as flat bands in a round of `size-icon` with a
-  `hairline-strong` edge (`TH.light`). Title: what was done, in the app's words; second line:
-  what it touched, with a `LightDot` in a lamp's light where one lamp changed. At the end the
-  `secondary` `control-sm` button "Undo".
-- Space says who follows whom: `space-6` before the user's words, `space-4` before an
-  answer, `space-3` before the card or note that belongs to it.
+- The date (`Day`), above the first message of each day (R-28): the date in `caption`
+  `text-secondary` on the gutter ("Friday 27 November"), then a `hairline` to the block edge,
+  `space-3` after the words. Never above a later message of the same day.
+- The user's words (`Said`): the heading of an exchange, `title` in `text`, on the gutter, as
+  wide as the column. Over them, on a line `size-icon` high (the height of the answer's
+  `Head`, so the two lines keep one rhythm) and `space-1` above the words, the time it was
+  sent in `caption` `text-secondary` (R-29.1). Spoken words have the `mic` icon (`icon-sm`,
+  `text-secondary`) first, `space-2` before the time, and, when held with the microphone
+  button, the place looked at ("In Living room, 9:24"). Words still being said are
+  `text-secondary`, with the `mic` icon and no time yet.
+- The assistant's answer starts with its head (`Head`): the mark (`Mark`, `size-icon`,
+  `text-secondary`), `space-2`, the time it arrived in `caption` `text-secondary` (R-29.2), on
+  the gutter; `space-1` under it, the answer.
+- The answer's words: `body` in `text` directly on the page, on the gutter. A plain command
+  has no sentence, only its card; a sentence says what the card does not.
+- Its actions (`Deeds`): a card (`surface`, `hairline` edge, no shadow) on the block edge,
+  `radius-sm` while it holds one row, `radius-md` from two rows or with buttons (section 4),
+  one `Row` (`pad="space-2"`) per action, so the lead and the text stand on the gutter, a
+  hairline between rows. A row is led by what it changed in the home, as the live card is:
+  the lights it touched as `Swatch`, the glossy disc of `SceneTile` (`TH.swatch`) at
+  `size-icon` with a `hairline-strong` edge: one lamp by its light, several lamps by the
+  lights of the lamps that were on (for "All lights off" the lights that "Undo" brings
+  back), a scene by its lamps' lights. Only a device without a light (`radiator`, `speaker`,
+  `vacuum`), or a lamp whose light the action did not touch (a rename), is led by the kind's
+  icon in `text-secondary`. Title: what was done, in the app's words; second line: what it
+  touched, in `caption`, no dot (the lead is the light). At the end the `secondary`
+  `control-sm` button "Undo".
+- Times follow Settings > Units (R-29.3, R-29.4): "9:12" or "21:40" in 24-hour, "9:12 AM" or
+  "9:40 PM" in 12-hour. Times inside the content follow the same setting: in an answer ("at
+  9:00 AM") and in a row ("weekdays 7:00 AM").
+- Space says who follows whom: `space-8` before a date and before the user's words (a new
+  exchange), `space-4` after a date and before an answer, `space-3` before the card or note
+  that belongs to it.
 
 | Row | Look |
 |---|---|
@@ -74,12 +102,14 @@ No bubbles in two colours, no pictures of who speaks, no name over a line.
 | OK not given | title `text-secondary`, second line "Cancelled", no button |
 | failed | `alert` in `danger`, the short message as title, no second line, no button |
 
-The only colour in a conversation is the home's: a scene's lights, a lamp's light, a
-warning.
+The only colour in a conversation is the home's: the lights an action touched, a warning.
+The page stays quiet around them, so they are what the eye finds first when the
+conversation is scrolled.
 
 ## 3 The bar (`Bar`)
 
-One line, gap `space-2`, `space-4` from the page's edges, every part `size-control` high.
+One line, gap `space-2`, `space-4` from the page's edges (on a tablet the column's), every
+part `size-control` high, `space-2` above the navigation bar.
 
 | Mode | Parts |
 |---|---|
@@ -96,40 +126,66 @@ grows with its text up to four lines; then it scrolls.
 Before deleting an automation, a scene or a zone, removing a device link, or renaming a
 device or a room, the assistant asks in one sentence and shows the card with the one action
 it is about to take: the same row as a done action, worded as what will happen ("Delete the
-scene Evening", "Living room, 3 lamps"), and under it, at the right, the quiet `Button`
+scene Evening", "Living room, 3 lamps"), then `space-2`, and at the right the quiet `Button`
 "Cancel" and the button that does it, named by the action ("Delete" in `danger`; "Rename",
-"Remove" as primary). Nothing has happened yet. Typing or saying OK or no answers it too.
+"Remove" as primary), `space-2` from the card's edges. Nothing has happened yet. Typing or
+saying OK or no answers it too.
+
+The two buttons of the decision are `size-control`; the "Undo" that stands in a row
+afterwards is `control-sm`. The difference is meant: a decision is the one thing to do on the
+card, "Undo" is one of many rows that can stay for a long time.
 
 Afterwards the card is a record: OK given, the row of the done action with "Undo" ("Scene
 Evening deleted"); OK not given, the row in `text-secondary` with "Cancelled".
 
-## 5 Conversations (`as-list-content`, `-tablet`)
+Over the house the live card asks the same way: its first line is the action it is about,
+`Swatch` (or the light dot, or the kind's icon) at `icon-sm` and "Living room, 3 lamps" in
+`caption` `text-secondary`; `space-1` under it the question in `body`; `space-3` under that
+the two buttons at the right.
 
-`Page` "Conversations" (back returns to Chat) with the page's one action "New conversation".
-Rows, newest first: the first words of the conversation on one line; under them when, "by
-voice at" and the place for one held with the microphone button, and how many actions. A tap
-opens it. Last a line in `caption`: "Conversations are kept on this phone. Settings > Privacy
-deletes them." Chat opens with the newest conversation (R-24.1).
+## 5 The waiting state (`as-chat-waiting`)
+
+While the answer has not come (R-30.1), the head of the answer already stands where the answer
+will be: the mark alone, without a time, being drawn. Nothing else: no word, no dots, no
+bubble.
+
+- The mark is the model of a house as a line drawing in the box of an icon (`size-icon`): its
+  outline, and the three lines inside that make it a building.
+- Waiting, the whole drawing is faint (`hairline-strong`) and a stretch of the outline, a
+  third of its length, is drawn in `text` and runs round the outline, the way the plan of the
+  house is drawn while the model loads (house-view, `hv-loading-plan`). The board shows one
+  frame: the stretch on the left wall and the back of the roof.
+- When the answer comes (R-30.2) the drawing is complete: the whole mark turns
+  `text-secondary`, the time appears beside it, and the answer comes in under it. The mark
+  stays as the head of that answer; nothing moves.
+- A screen reader hears "The assistant is answering".
+
+The mark is the same in every answer's head and over the empty conversation, so the waiting
+state is that mark not yet finished, not a separate thing.
 
 ## 6 Live mode over the house (`as-mic-*`)
 
 The house screen stays as it is: the model, the panel of the level, the microphone button on
-the sheet's edge. Live mode adds one thing, the live card (`LiveCard`), in the line of the
-button: on a phone left of it, `space-4` apart, both standing on one bottom line `space-4`
-above the sheet; on a tablet at the bottom left of the model's area (the notice's place), the
-button at the bottom right.
+the sheet's edge. Live mode adds one thing, the live card (`LiveCard`), left of the button,
+both on one bottom line: on a phone in the sheet's notice line `space-4` above the sheet, on a
+tablet at the bottom right of the model's area where the button is, the card `panel-width`
+wide (`HouseScreen beside`). The card stands `space-4` from the button's edge; the `listening`
+ring lies inside `size-mic`, so the gap is the same in every state.
 
-The live card: `surface`, `hairline` edge, `radius-md`, `shadow-1`, padding `space-3` and
-`space-4`, at least `size-mic` high. It holds the last thing each side said, never a list:
-the full conversation is in Chat (R-15.2).
+The live card: `surface`, `hairline` edge, `shadow-1`, padding `space-3` and `space-4`, at
+least `size-mic` high; `radius-sm` while it shows one state or one line, `radius-md` when it
+holds more (an answer and an action, a question with buttons, a state with a button). It holds
+the last thing each side said, never a list: the conversation is in Chat (R-15.2).
 
 | Content | Look |
 |---|---|
 | a state | `label`, with one line in `caption` `text-secondary`: "Listening" and what it looks at ("Looking at the whole house", "Looking at Living room", "Looking at Floor lamp") |
-| the user's words | `text-secondary`: `body` until the answer comes, then `caption` above it |
+| a failure | the state led by `alert` at `icon-sm` in `danger`, `space-2` apart; the line under the words |
+| the user's words | `text-secondary`, `body`, until the answer comes; when the answer has no action, `caption` above it |
 | the answer | `body` in `text`; it is also spoken |
-| an action | one line, `space-2` lower: a lamp's `LightDot`, a scene's `Swatch` or the device's icon (`icon-sm`), the action in `label`, "Undo" |
-| asking first | the question as the answer, then "Cancel" and the button that does it |
+| an action | one line, `space-2` lower: one lamp's `LightDot`; the `Swatch` of several lamps' lights (the lamps that were on) or of a scene's; or the icon of a device without a light (`icon-sm`), the action in `label`, "Undo". The user's words are left out then: the answer and the action say it |
+| asking first | section 4 |
+| a state with a way out | the state, then `space-3` lower the `secondary` `control-sm` button with `external` ("Phone settings") |
 
 The microphone button: `idle` when live mode is off, `listening` while it runs, `thinking`
 while the answer is on its way (turn by turn with the Claude API, R-10).
@@ -144,16 +200,21 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
 | `as-mic-scene-night` | a scene described at room level is saved for that room | R-2.3, R-22.2, R-22.4 |
 | `as-mic-confirm-night` | asking first | R-11.2, R-11.5, R-11.6 |
 | `as-mic-unheard` | "Didn't catch that", "Still listening" | R-21.3 |
-| `as-mic-permission` | the button `idle`, a `Snackbar over="canvas"` "Voice needs the microphone" with "Phone settings" | R-21.1 |
-| `as-mic-unreachable` | live mode has ended: "Couldn't reach the assistant", "Tap the microphone to try again" | R-20.1, R-20.2 |
-| `as-mic-offline-night` | not connected: the model stale, the banner, the button still works; "I can't change devices until Home Assistant reconnects." | R-19.1 |
+| `as-mic-permission` | the button `idle`, the live card: "Voice needs the microphone", "twinhaus is not allowed to use it", "Phone settings" | R-21.1 |
+| `as-mic-unreachable` | live mode has ended, the button `idle`: "Couldn't reach the assistant" led by `alert`, "Tap the microphone to try again" | R-20.1, R-20.2 |
+| `as-mic-offline-night` | not connected: the model stale, the banner, the button still works; the user's words and "I can't change devices until Home Assistant reconnects." | R-19.1 |
 | `as-mic-failed-night` | the command failed: the panel is back at the old level, the card says so with `alert` in `danger` | R-14.3 |
 
 ## 7 Interactions
 
-- Menu > Chat opens the newest conversation (R-24.1). "Send" adds the words to the
-  conversation and sends them to the provider in use, and to no other (R-1.1, R-4.1,
-  R-18). While the assistant is off nothing is sent (R-3.1).
+- Menu > Chat opens the one conversation with its stored messages, at its end (R-27.1).
+  "Send" adds the words to the conversation and sends them to the provider in use, and to no
+  other (R-1.1, R-4.1, R-18). While the assistant is off nothing is sent (R-3.1).
+- A message gets its time when it is sent, an answer when it arrives (R-29.1, R-29.2); the
+  format follows Settings > Units (R-29.3, R-29.4). The first message on a new day gets the
+  date above it (R-28.3).
+- The waiting state stands from "Send" until the answer arrives (R-30); for a recording, from
+  "Send"; in live mode in Chat, from the end of the user's words.
 - The two voice buttons show only while the field is empty (R-8.1, R-8.2). `mic` records:
   "Send" turns the recording into the user's words and sends them; the answer is written and
   not read aloud (R-9). `wave` starts live mode: answers are spoken, both sides are written
@@ -162,7 +223,8 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
   by the phone (R-10).
 - The microphone button starts live mode at the level the user is at; the assistant is told
   the room or the device, at home level the whole house (R-7). A second tap, or leaving the
-  screen, ends it; the live card leaves with it. Chat knows no place and asks (R-7.3).
+  screen, ends it; the live card leaves with it. What was said goes into the one conversation
+  in Chat (R-15.2). Chat knows no place and asks (R-7.3).
 - An action shows in the model at once and is then confirmed by Home Assistant; when it
   fails the model goes back and the row or the card says so (R-14).
 - While the model is on screen it moves to what the assistant changes: to a device (its
@@ -170,46 +232,61 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
   Chat nothing moves (R-13.4).
 - "Undo" brings back the state from before: devices as they were, a deleted thing back, a
   created thing gone, an old name back (R-12.3 to R-12.6). It works as long as the action is
-  shown, also in an earlier conversation (R-12.7). The row then says "Undone".
+  shown in the conversation (R-12.7). The row then says "Undone".
 - "Cancel" or "no" leaves everything as it is; the button of the action, "OK" or "yes" does
   it (R-11.5, R-11.6).
 - "Send again" sends the message that did not get through (R-20.3). "Phone settings" opens
   the app's page in the system settings (R-21.1). "Assistant settings" opens Settings >
-  Assistant (R-16.2, R-17.2).
-- "New conversation" starts an empty one and shows it; the others stay in the list (R-24.2).
+  Assistant (R-16.2, R-17.2). Settings > Privacy deletes the conversation; Chat is then empty
+  (R-15.3).
 - The mock build shows the same screens on the example home (R-25). Answers are in English
   (R-26).
 
 ## 8 Motion
 
+- The waiting state (section 5): the stretch in `text` runs round the outline without
+  stopping, at an even speed, one round in two `dur-camera` (`calc(2 * var(--dur-camera))`),
+  linear; it starts `dur-state` after "Send", so a quick answer never shows it. When the
+  answer comes the stretch runs to the end of its round, the drawing turns `text-secondary` in
+  `dur-state`, the time cross-fades in beside it.
 - New words come in with a cross-fade in `dur-state`; the conversation moves up by their
   height in the same time. An answer is written as it arrives, without a typing effect of
-  its own.
+  its own. A new date comes in with the message under it.
 - The bar changes mode by cross-fading its parts in `dur-state`; the box and the buttons do
   not move. The time of a recording counts; nothing pulses.
 - The live card comes and goes in `dur-state` and grows by cross-fading its content; the
-  microphone button keeps its place. Its `listening` ring is still; the spinner of
-  `thinking` turns.
+  microphone button keeps its place. Its `listening` ring is still; in `thinking` the mark
+  on the button is drawn as in the waiting state (section 5, the same round and the same
+  reduced motion).
 - The model moves in `dur-camera`, the panel cross-fades with it (foundation, section 7).
 - "Undo": the row cross-fades to "Undone" in `dur-state`.
-- Reduced motion: cross-fades only.
+- Reduced motion: cross-fades only. The waiting mark stands still, faint, with the stretch in
+  `text` where the board shows it; it turns `text-secondary` when the answer comes.
 
 ## 9 Local compositions and gaps
 
-Local in `assistant.jsx`: `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`, `LiveCard`. The
-panels under the house (`PANEL`) are sample content.
+Local in `assistant.jsx`: `Head`, `Day`, `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`,
+`LiveCard`. The panels under the house (`PANEL`) are sample content. Shared: `Mark`
+(`icons.jsx`, `TH.Mark drawing size on`), moved there 2026-11-29 for the `Mic`.
 
-Shared changes asked for (not made: the shared files were not edited in this pass):
+Shared changes made (2026-11-29, `00-foundation-spec.md`, section 8):
+
+| Change | Now |
+|---|---|
+| `Mic state="thinking"`: the waiting mark of section 5 in place of the `Spinner` | `Mark drawing on="ink"`: the button's own ink (white on ink by day, ink on white at night), the faint drawing at `opacity-disabled` of it (`as-mic-heard-night`, `cp-floating-states`) |
+| `Mic` `listening`: the ring inside `size-mic` | the disc steps in by `space-2` and the ring of `on-canvas-fill` fills the rest; every gap round the button is the same in every state, and the live card stands `space-4` from it |
+| `HouseScreen beside`: on a tablet the notice beside the mic, `panel-width` wide, `space-4` before it | the tablet boards pass the live card as the notice; the board-local placement (`onCanvas`) is gone |
+
+Shared changes still asked for (not made in this pass):
 
 | Change | Why |
 |---|---|
 | `Sheet notice` and the mic on one bottom line (`alignItems: flex-end`) | a notice taller than the mic lifts the mic, which is centred on it; the phone boards pass the mic inside the notice to keep it in place |
 | `Page nav={false}` (or `bottom`) | a page on the keyboard; `as-chat-typing` passes `tablet` to take the navigation handle away |
 | `Field` without a label | the bar's field has none; the empty label still takes `space-1` |
-| a page's content with a foot that stays (the bar) and a list that ends on it | drawn here with absolute parts |
+| a page with a foot that stays (the bar) and content that stands on it | drawn here with absolute parts |
 | `Mic state="speaking"` | while an answer is read aloud the button shows `listening` |
 | a card on a page as a shared part | also asked for by speakers; `Deeds` and the permission card are the third use |
-| the list-and-detail panes of `rooms.jsx` and `heating.jsx` on `TH` | Conversations beside the conversation on a tablet; without them the tablet keeps one column |
 | `SceneTile`'s swatch as a part with a size | `Swatch` is the same drawing at `size-icon` |
 | foundation, section 8, `Mic` "disabled: not connected" | R-19 keeps the assistant answering while Home Assistant is not connected, so the button stays `idle` |
 
@@ -217,34 +294,41 @@ Shared changes asked for (not made: the shared files were not edited in this pas
 
 1. For the owner: over the house, live mode is one card beside the button with the last
    words of each side, not a transcript over the model and not a second sheet. The house and
-   the panel stay in use; the whole conversation is in Chat.
+   the panel stay in use; the conversation is in Chat.
 2. For the owner: the button that gives OK is named by the action ("Delete", "Rename"), not
    "OK"; "OK" can be typed or said.
-3. For the owner: "New conversation" is on the Conversations page, two taps from a
-   conversation, because a page has one action and Chat's is the list.
-4. For the owner: the two voice buttons are icons (`mic`, `wave`); a new conversation says
-   in words what each does.
+3. For the owner: the waiting state is the assistant's mark being drawn (section 5), the
+   same motif as the loading of the house. It is the head of the answer that is coming, so
+   nothing jumps when the answer arrives.
+4. For the owner: the two voice buttons are icons (`mic`, `wave`); the empty conversation
+   says in words what each does.
 5. R-20.3 is drawn as: the message stays in the conversation with "Send again", not back in
    the field.
 6. The live card names what the assistant looks at when live mode starts, so R-7 can be
    seen.
-7. Spec gap: what the microphone button does while a zone is open in the home panel (the
+7. The date is written out ("Friday 27 November"), never "Today": the spec asks for the date.
+   The year is added when it is not the current year.
+8. Spec gap: what the microphone button does while a zone is open in the home panel (the
    zone as the place looked at would fit R-22). Not drawn.
-8. Spec gap: undoing an action whose device is unreachable or while not connected. Not
+9. Spec gap: undoing an action whose device is unreachable or while not connected. Not
    drawn; the failed row of section 2 would fit.
-9. Open: with the compact AppBar, the banner and "Conversations" leave no room for the name
-   "Chat" at 360 wide. Not drawn.
-10. Added copy, not in the spec: everything in `COPY` of `assistant.jsx` except "The
-    assistant is off", "Set up a provider in Settings", "Couldn't reach the assistant",
-    "Didn't catch that" and "New conversation".
-11. Not drawn: "Speaking" in the bar; live mode at device level before an answer; the
-    weather on the ground at home level (weather's boards); a quick-action tile shown as
-    switched after the assistant's "All lights off"; Chat by day and night makes no
-    difference (no house).
+10. The offline banner stands at the end of the AppBar's row as on every page: with no action
+    in Chat's AppBar it has the room (the cause of review finding 13 is gone). Not moved to a
+    line of its own, which no other page has.
+11. Added copy, not in the spec: everything in `COPY` of `assistant.jsx` except "The
+    assistant is off", "Set up a provider in Settings", "Couldn't reach the assistant" and
+    "Didn't catch that".
+12. Not drawn: "Speaking" in the bar; live mode at device level before an answer; the
+    waiting state in live mode in Chat (the same head); the weather on the ground at home
+    level (weather's boards); a quick-action tile shown as switched after the assistant's
+    "All lights off"; Chat by day and night makes no difference (no house).
+13. The round of the waiting state has no token of its own; it is two `dur-camera`. A token
+    `dur-wait` would name it; not added (draw mode adds no tokens).
 
 ## 11 Raw values
 
-Sample lamp lights (device data, the same values as `components.jsx`).
+Sample lamp lights (device data, the same values as `components.jsx`), and the frame of the
+waiting state.
 
 | Value | File | What |
 |---|---|---|
@@ -252,3 +336,4 @@ Sample lamp lights (device data, the same values as `components.jsx`).
 | `#FFF4E8` | `assistant.jsx` | sample lamp light, neutral white |
 | `#FF9A6B` | `assistant.jsx` | sample lamp light, amber |
 | `#B79CFF` | `assistant.jsx` | sample lamp light, violet |
+| `pathLength="100"`, `strokeDasharray="32 68"`, `strokeDashoffset="-16"` | `icons.jsx` (`Mark`) | the waiting mark: the stretch in ink is a third of the outline; the board's frame starts it at the left wall |

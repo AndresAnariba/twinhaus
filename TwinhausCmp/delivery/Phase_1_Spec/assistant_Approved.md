@@ -1,6 +1,6 @@
 # Spec notes: assistant
-OpenSpec-Change: assistant
-Spec (draft): openspec/changes/assistant/specs/assistant/spec.md
+OpenSpec-Change: update-assistant-chat
+Spec (draft): openspec/changes/update-assistant-chat/specs/assistant/spec.md (delta on the archived spec)
 Spec (after approval): openspec/specs/assistant/spec.md
 
 ## Summary
@@ -12,15 +12,22 @@ API, speech becomes text on the phone and the phone reads the answer aloud. The 
 off until switched on, asks first before hard-to-undo actions, lists every action with an undo
 button, and moves the 3D view to what it changes. For everyone who uses the app and switches
 the assistant on.
-Requirements: 26   Scenarios: 76   openspec validate: PASS
+Update 2026-11-29 (owner review, reopened, not a change request): one conversation only (R-27,
+R-24 removed: "there should only be one conversation"), microphone conversations go into it
+(R-15.2), Settings > Privacy delete still clears it (R-15.3); a date above the first message of
+each day (R-28); every message shows its time in the 12/24-hour format (R-29); a small waiting
+state while the assistant has not answered (R-30). "The chat could look more modern" is a
+design change only.
+Requirements: 29   Scenarios: 86   openspec validate --strict: PASS (change update-assistant-chat)
 
 ## Notes
 - notes/assistant.md (Handed over: notes/_app.md, the feature map row, wiki concepts/assistant.md and app-design.md, notes/house-view.md OQ-17, notes/settings.md)
+- notes/owner-review-update.md (2026-11-29: one conversation, dates, message times, waiting state, a more modern chat)
 
 ## Screens
 | Screen | Purpose | Design board(s) | States (loading / empty / error / content) |
 |---|---|---|---|
-| Chat (Menu > Chat) | Typed chat, two voice buttons while the field is empty, transcripts, written answers, action list with undo, OK before hard-to-undo actions (R-1, R-8 to R-12) | not named | empty / content / conversation list (R-24) / waiting for an answer / waiting for OK / recording / live / "Couldn't reach the assistant" (R-20) / microphone permission note, "Didn't catch that" (R-21) / Home Assistant not connected (R-19) / "The assistant is off" (R-16) / "Set up a provider in Settings" (R-17) |
+| Chat (Menu > Chat) | One conversation (R-27); typed chat, two voice buttons while the field is empty, transcripts, written answers, action list with undo, OK before hard-to-undo actions (R-1, R-8 to R-12); a date above the first message of each day (R-28), a time on every message (R-29); "more modern" (design) | not named | empty / content / waiting for an answer, small (R-30) / waiting for OK / recording / live / "Couldn't reach the assistant" (R-20) / microphone permission note, "Didn't catch that" (R-21) / Home Assistant not connected (R-19) / "The assistant is off" (R-16) / "Set up a provider in Settings" (R-17) |
 | Microphone button (home, room, device level) | Live mode over the 3D view (R-5 to R-7, R-10, R-18) | not named | hidden (assistant off or no provider) / idle / live / permission note / "Didn't catch that" |
 
 ## Data and integrations mentioned in the notes
@@ -62,6 +69,14 @@ Requirements: 26   Scenarios: 76   openspec validate: PASS
 - OQ-18 [resolved]: Decided by the orchestrator (owner delegated): a short note why the microphone is needed with a link to the phone's settings (typing still works); "Didn't catch that" when nothing is understood, and nothing is sent (R-21).
 - OQ-19 [resolved]: Decided by the orchestrator (owner delegated): the room or zone named or looked at, otherwise the assistant asks; it is saved at once and listed with undo (R-22).
 - OQ-20 [resolved]: Decided by the orchestrator (owner delegated): no; it says it can only help with the home and the app, and it can do exactly what the app can do and nothing else (R-23).
-- OQ-21 [resolved]: Decided by the orchestrator (owner delegated): a list of conversations with "New conversation"; the latest one is shown when Chat opens (R-24).
+- OQ-21 [resolved]: Decided by the orchestrator (owner delegated): a list of conversations with "New conversation"; the latest one is shown when Chat opens (R-24). Superseded 2026-11-29: R-24 removed, one conversation only (R-27, notes/owner-review-update.md).
 - OQ-22 [resolved]: Decided by the orchestrator (owner delegated): the same providers, acting on the example home and the fake Home Assistant (R-25).
 - OQ-23 [resolved]: Decided by the orchestrator (owner delegated): English, like the app ("Actually, only do English") (R-26).
+
+Update 2026-11-29 (notes/owner-review-update.md). Proposed answers, not yet in the spec:
+- OQ-24 [non-blocking]: How is the date above the first message of a day written? Proposed: "Today", "Yesterday", otherwise the weekday and date in English, such as "Friday, 27 November".
+- OQ-25 [non-blocking]: Do the action list entries and the OK prompts (R-11, R-12) show a time of their own? Proposed: no; they belong to the answer they came with and share its time.
+- OQ-26 [non-blocking]: What happens to the waiting state when the provider can't be reached (R-20)? Proposed: it ends and "Couldn't reach the assistant" is shown in its place.
+- OQ-27 [non-blocking]: Is the waiting state also shown for recorded and spoken messages, not only typed ones? Proposed: yes, whenever a message in the chat waits for its answer.
+- OQ-28 [non-blocking]: Settings > Privacy still asks "Delete all conversations?" (settings R-17, approved, not changed here); is that wording kept with one conversation? Proposed: yes, kept; it clears the one conversation.
+- OQ-29 [non-blocking]: Does the one conversation keep every message until it is deleted in Settings > Privacy? Proposed: yes, no limit in the first version.

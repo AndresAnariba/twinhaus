@@ -5,7 +5,7 @@
  * colour of the ground, and what the native ink on the ground does while both change.
  * Uses the shared components of window.TH: the frame is HouseScreen, the lamp's panel is
  * LampPanel. Local compositions (spec section 7): Twilight (a stand-in blend of the two committed
- * renders of the example home), Weather and HomePanel (sample content of other features).
+ * renders of the example home), Weather (the shared Now in its place) and HomePanel (sample content of other features).
  *
  * Boards (requirement ids)
  *   dy-home-rest            day: the sun above 4 degrees, no Day/Night button (R-1.1, R-5.1, R-6.1, R-7, R-9.1, R-13.2)
@@ -25,7 +25,7 @@
  */
 (function () {
   const v = TH.v;
-  const { ActionTile, Row, SectionTitle, House, CanvasText, PanelHead, HouseScreen, LampPanel } = TH;
+  const { ActionTile, Row, SectionTitle, House, PanelHead, HouseScreen, LampPanel, Now } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home, all invented) ---------- */
   /* day, night: the sun's height in degrees where day ends and night begins (spec R-9).
@@ -36,8 +36,8 @@
   /* Variant b (spec section 4): the ground runs through its middle faster than the model. middle: the night share
      at which the ink turns; rate: how many times faster than the model the ground changes around it. */
   const FAST = { middle: 0.57, rate: 3 };
-  /* The words and values of weather.jsx (11-weather-spec.md, section 3); its line with the icon is local there. */
-  const WEATHER = { temperature: '7°', conditions: 'Rainy', detail: 'Wind 14 km/h' };
+  /* The words and values of weather.jsx (11-weather-spec.md, section 3), for the shared Now. */
+  const WEATHER = { temperature: '7°', condition: 'rainy', word: 'Rainy', detail: 'Wind 14 km/h' };
   const HOME = { title: 'Home', off: 'Lights off, heating off', lit: '3 lights on, heating in 4 rooms', stale: 'Last known states' };
   const ACTIONS = [
     { icon: 'lamp', label: 'All lights off' },
@@ -96,15 +96,9 @@
 
   /* ---- What stands on the ground and in the panel (sample content of weather and quick-actions) -- */
   /* plain: in the twilight every line on the ground is in the first ink (spec section 4). */
-  function Weather({ plain }) {
-    return (
-      <div style={{ position: 'absolute', left: v('space-6'), top: 'calc(' + underControls + ' + ' + v('space-4') + ')' }}>
-        <CanvasText role="display">{WEATHER.temperature}</CanvasText>
-        <CanvasText role="label" style={{ marginTop: v('space-2') }}>{WEATHER.conditions}</CanvasText>
-        <CanvasText role="caption" secondary={!plain}>{WEATHER.detail}</CanvasText>
-      </div>
-    );
-  }
+  const Weather = ({ plain }) => (
+    <div style={{ position: 'absolute', left: v('space-6'), top: 'calc(' + underControls + ' + ' + v('space-4') + ')' }}><Now now={WEATHER} plain={plain} /></div>
+  );
 
   function HomePanel({ summary, stale, rooms }) {
     return (

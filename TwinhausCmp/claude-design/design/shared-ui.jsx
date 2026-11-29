@@ -5,8 +5,8 @@
  *
  * Exposes on window.TH:
  *   type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider,
- *   ControlLabel, ColorPicker, Field, Row, SectionTitle, Reason, LightDot, light, DeviceRow, ActionTile,
- *   SceneTile, StateBlock, SkeletonRows, Dialog, Masked, Note, Banner, Snackbar, Specimen, Columns
+ *   ControlLabel, ColorPicker, Field, Row, SectionTitle, Reason, LightDot, light, swatch, DeviceRow, ActionTile,
+ *   SceneTile, Place, StateBlock, SkeletonRows, Dialog, Masked, Note, Banner, Snackbar, Specimen, Columns
  *
  * A feature board uses these from TH and never copies them. Every state is a prop
  * (state="pressed"), because a board is a still picture.
@@ -202,37 +202,26 @@
   }
 
   /* ---- Light dot: the one mark that carries colour ------------------------------------ */
-  /* color: the lamp's light (data), or a state token name with tone=. off: a flat dot in track, darker than
-     the ground and without an edge, so it is never taken for a lit white (a pale disc with an edge). */
-  /* stale: a last known light on a grey tile, where no word names it: the edge stays at full strength, the
-     fill steps back to opacity-disabled. */
+  /* color: the lamp's light (data, drawn as TH.swatch), or a state token name with tone=. off: a flat dot in
+     track without an edge, never taken for a lit white (a pale disc with an edge). stale: a last known light
+     on a grey tile: the edge stays at full strength, the fill steps back to opacity-disabled. */
   function LightDot({ color, tone, off, stale }) {
     return (
       <span style={{
         display: 'inline-block', width: v('size-dot'), height: v('size-dot'), borderRadius: v('radius-full'), flex: 'none',
-        background: stale ? 'transparent' : off ? v('track') : tone ? v(tone) : color, position: 'relative', overflow: 'hidden',
+        background: stale ? 'transparent' : off ? v('track') : tone ? v(tone) : swatch([color]), position: 'relative', overflow: 'hidden',
         border: off || tone ? 'none' : v('border') + ' solid ' + v('hairline-strong')
       }}>
-        {stale ? <span style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: color, opacity: v('opacity-disabled') }} /> : null}
+        {stale ? <span style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: swatch([color]), opacity: v('opacity-disabled') }} /> : null}
       </span>
     );
   }
 
   /* ---- A lamp's light as a surface ------------------------------------------------------ */
-  /* lights: the light of the lamps that are on (data), in the order of the lamps. One light is a flat fill;
-     several stand side by side as flat bands of equal width, one per different light, from left to right
-     (lamps with the same light share a band). Never blended: a sample card, not a glow. None: null, and the
-     caller keeps its normal look. What stands on it is drawn in on-light. */
-  /* The different lights of a list, in the order of the lamps (lamps with the same light count once). */
-  const lightsOf = (lights) => (lights || []).filter((one, i) => lights.indexOf(one) === i);
-
-  function light(lights) {
-    const each = lightsOf(lights);
-    if (!each.length) { return null; }
-    if (each.length === 1) { return each[0]; }
-    const part = 100 / each.length;
-    return 'linear-gradient(90deg, ' + each.map((one, i) => one + ' ' + (i * part).toFixed(2) + '% ' + ((i + 1) * part).toFixed(2) + '%').join(', ') + ')';
-  }
+  /* light(lights, part): the surface of the lamps that are on; swatch(lights): the same as a glossy disc;
+     lightsOf: the lights in their order, each once. All three come from light.js (TH.light, TH.swatch,
+     TH.lights), which blends in OKLCH (00-foundation-spec.md, section 8). Ink on them: on-light. */
+  const { light, swatch, lights: lightsOf } = TH;
 
   /* ---- Colour picker ------------------------------------------------------------------ */
   /* modes: what the lamp can do, ['Colour', 'White'] or one of them; with one, no Segmented is shown.
@@ -407,7 +396,7 @@
     );
   }
 
-  /* A scene: one round swatch of the lights of its lamps (flat bands, as light() does), then its name on one
+  /* A scene: one round swatch of the lights of its lamps (a glossy disc, swatch()), then its name on one
      line. The swatch is the same size on every tile, so the names start at one x. state: default | pressed |
      active (the scene applied last: a ring in ink, so the swatch reads the same as on the other tiles) |
      disabled (not connected).
@@ -423,9 +412,29 @@
       }}>
         <span style={{
           width: v('size-swatch'), height: v('size-swatch'), borderRadius: v('radius-full'), flex: 'none', boxSizing: 'border-box',
-          background: light(lights), border: v('border') + ' solid ' + v('hairline-strong'), opacity: off ? v('opacity-disabled') : 1
+          background: swatch(lights), border: v('border') + ' solid ' + v('hairline-strong'), opacity: off ? v('opacity-disabled') : 1
         }} />
         <span style={clip}>{name}</span>
+      </div>
+    );
+  }
+
+  /* A room or a zone in the home panel (02-house-view-spec.md, section 2), on the light of its lamps that are on
+     (TH.LightBands, shared-house.jsx, taken when it draws); none on: grey. lamps: a room, with the switch of its
+     lamps; else a zone, with the chevron. state: default | pressed | stale (grey, switch disabled, no light). */
+  function Place({ name, lights, lamps, state = 'default' }) {
+    const stale = state === 'stale', tint = stale ? null : light(lights);
+    return (
+      <div style={{
+        height: v('size-tile'), borderRadius: v('radius-sm'), display: 'flex', alignItems: 'center', gap: v('space-3'), position: 'relative', overflow: 'hidden',
+        padding: '0 ' + v('space-3') + ' 0 ' + v('space-4'), background: v(state === 'pressed' ? 'fill-pressed' : 'fill'),
+        boxShadow: tint ? 'inset 0 0 0 ' + v('border') + ' ' + v('hairline') : 'none'
+      }}>
+        {tint ? <TH.LightBands lights={lights} style={{ top: 0 }} /> : null}
+        <div style={{ flex: 1, minWidth: 0, position: 'relative' }}><Text role="label" tone={tint ? 'on-light' : 'text'} style={clip}>{name}</Text></div>
+        <span style={{ position: 'relative', display: 'flex' }}>
+          {lamps ? <Switch on={Boolean(light(lights))} over={tint ? 'light' : null} state={stale ? 'disabled' : 'default'} /> : <Icon name="chevron" tone={tint ? 'on-light' : 'text-tertiary'} />}
+        </span>
       </div>
     );
   }
@@ -583,8 +592,8 @@
   }
 
   Object.assign(TH, {
-    type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider, ControlLabel, LightDot, light, lights: lightsOf, ColorPicker,
-    Field, Row, SectionTitle, Reason, DeviceRow, ActionTile, SceneTile, StateBlock, SkeletonRows, Dialog, Masked, Note,
+    type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider, ControlLabel, LightDot, light, swatch, lights: lightsOf, ColorPicker,
+    Field, Row, SectionTitle, Reason, DeviceRow, ActionTile, SceneTile, Place, StateBlock, SkeletonRows, Dialog, Masked, Note,
     Banner, Snackbar, Specimen, Columns
   });
 })();

@@ -5,8 +5,8 @@ Product decisions taken from the approved spec
 
 ## What the feature is for
 
-Seeing at home level what it is like outside: the temperature, the conditions, the wind and
-the next 24 hours, as text beside the model.
+Seeing at home level what it is like outside: the temperature, the conditions, the wind as
+text beside the model, and the next 24 hours when the user taps it.
 
 ## Decisions from the spec
 
@@ -22,20 +22,31 @@ the next 24 hours, as text beside the model.
 - No hourly data: "Hourly forecast not available". No weather entity: "No weather in Home
   Assistant". Not connected: the last known weather, greyed. Before the first values: a
   placeholder without text (R-8, R-10, R-11, R-15).
-- Display only: a tap does nothing (R-17). The hours are fetched again on foreground and
-  hourly (R-18).
+- The next 24 hours are not in the home bottom sheet (R-1.4); a tap on the weather text on
+  the home view opens them (R-19, spec update 2026-11-29). The hours are fetched again on
+  foreground and hourly (R-18).
+- Accepted with the update: back or a tap outside closes them (OQ-12); the tablet's panel
+  has no hours either (OQ-13); nothing opens from the placeholder or "No weather in Home
+  Assistant" (OQ-14); not connected, the last known hours open, greyed (OQ-15).
 
 ## Design decisions added here
 
-- Phone: the weather now stands on the ground above the model; the hours are in the home
-  sheet under the actions and show when it is pulled up.
+- Phone: the weather now stands on the ground above the model; a tap opens the hours in a
+  sheet of their own on a scrim, just under the weather, like "All speakers".
 - Tablet: the weather now stands in the head of the panel, at the end of the line of
-  "Home" and smaller than it; the hours come after the rooms.
-- Pulled up, the phone's sheet covers the weather on the ground and its edge cuts the hours.
+  "Home" and smaller than it; a tap opens the hours in a panel in the same place, always at
+  the home panel's full height, so it covers the home panel whole (also when there are no
+  hours to show).
+- Around the weather the home panel is house-view's (its summary, actions, zones and rooms),
+  so the weather boards show the same screen.
+- The one sign that the weather opens is a quiet chevron after its words, as on a row.
+- The sheet's edge cuts the list; the 24 rows scroll inside it.
 - On the ground the weather now is one line: a large light figure, the condition and the
   wind beside it.
 - The hours are a plain table (hour, icon, word, temperature) without rules, charts or colour.
 - "Tomorrow" marks midnight in the list.
+- The sample data agrees with the clock it stands under: the night boards are a 12-hour
+  phone at 9:30 PM, so their list starts at 10 PM.
 - Fourteen condition icons in the line style of the shared set; one word per condition.
 - Greyed means secondary ink and stepped-back icons; the text stays readable.
 

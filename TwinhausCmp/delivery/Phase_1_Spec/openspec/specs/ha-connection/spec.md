@@ -242,28 +242,9 @@ The connection entry SHALL let the user change the address without losing links,
 - **WHEN** the new address leads to a different Home Assistant
 - **THEN** the app asks the user to log in
 
-### Requirement: R-16 Switch home
-The connection entry SHALL offer "switch home" to connect to a different Home Assistant. Switching home SHALL log out and ask whether to keep or delete the links, scenes and automations.
-
-#### Scenario: R-16.1 Switching asks keep or delete
-- **WHEN** the user chooses "switch home"
-- **THEN** the app asks whether to keep or delete the links, scenes and automations
-
-#### Scenario: R-16.2 Keep, then switch back
-- **WHEN** the user answered keep and later switches back to the same Home Assistant
-- **THEN** its links, scenes and automations are restored
-
-#### Scenario: R-16.3 Delete
-- **WHEN** the user answers delete
-- **THEN** the links, scenes and automations are removed
-
-#### Scenario: R-16.4 Switching logs out
-- **WHEN** the user switches home
-- **THEN** the app is logged out of the first Home Assistant and the setup for the other Home Assistant is shown
-
-#### Scenario: R-16.5 Switch home cancelled halfway
-- **WHEN** the user cancels "switch home" before it completes
-- **THEN** nothing changes and the app stays connected to the first home
+#### Scenario: R-15.5 Zones and placed markers kept
+- **WHEN** the user changes the address and it leads to the same Home Assistant
+- **THEN** the zones and the placed markers are still there afterwards
 
 ### Requirement: R-17 No separate log out
 The connection entry SHALL NOT offer a separate log out button; "switch home" logs out.
@@ -286,3 +267,30 @@ When the login can no longer be renewed (for example a revoked token), the app S
 #### Scenario: R-19.3 Data stays
 - **WHEN** the user logs in again after the banner
 - **THEN** the links, scenes and automations are still there
+
+### Requirement: R-20 Switch home
+The connection entry SHALL offer "switch home" to connect to a different Home Assistant. Switching home SHALL log out without asking about the data: the shared data stays in the first Home Assistant, the phone's copy of it is deleted, and switching back shows it again from that Home Assistant (OQ-15, decided).
+
+#### Scenario: R-20.1 No keep-or-delete question
+- **WHEN** the user chooses "switch home"
+- **THEN** the app does not ask whether to keep or delete the links, scenes and automations
+
+#### Scenario: R-20.2 Shared data stays in the first Home Assistant
+- **WHEN** the user switches home
+- **THEN** the links, scenes, zones, markers and automations in the first Home Assistant are not removed
+
+#### Scenario: R-20.3 The phone's copy is deleted
+- **WHEN** the user switches home
+- **THEN** the phone no longer holds the first home's links, scenes, zones and markers
+
+#### Scenario: R-20.4 Switch back
+- **WHEN** the user later switches back to the first Home Assistant
+- **THEN** its links, scenes, zones, markers and automations are shown again
+
+#### Scenario: R-20.5 Switching logs out
+- **WHEN** the user switches home
+- **THEN** the app is logged out of the first Home Assistant and the setup for the other Home Assistant is shown
+
+#### Scenario: R-20.6 Switch home cancelled halfway
+- **WHEN** the user cancels "switch home" before it completes
+- **THEN** nothing changes and the app stays connected to the first home

@@ -21,3 +21,4 @@ updated: 2026-11-29
 
 ## Answers
 - (2026-11-29) Asked "But what is with the chat?"; told: conversations stay on each phone (personal), what the assistant creates is shared through Home Assistant; asked "Do you want it that way, or should chats also show up on every phone?": "Yes" (chats per phone).
+- Decided by the orchestrator (owner delegated, 2026-11-29): the spec-writer's proposed answers to every open question the two updates raised (blocking and non-blocking, in house-view, device-control, rooms, scenes, zones, device-linking, settings and ha-connection _Draft.md) are accepted as written there. The change names update-scenes-home-panel and update-zones-home-panel stay as they are.

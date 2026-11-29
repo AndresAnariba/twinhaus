@@ -18,3 +18,4 @@ updated: 2026-11-29
 
 ## Answers
 - (2026-11-29) How to apply it: "Don't do change request, just update the documentation since we haven't even started to implement". The approved specs are reopened and updated directly.
+- Decided by the orchestrator (owner delegated, 2026-11-29): the spec-writer's proposed answers to every open question the two updates raised (blocking and non-blocking, in house-view, device-control, rooms, scenes, zones, device-linking, settings and ha-connection _Draft.md) are accepted as written there. The change names update-scenes-home-panel and update-zones-home-panel stay as they are.

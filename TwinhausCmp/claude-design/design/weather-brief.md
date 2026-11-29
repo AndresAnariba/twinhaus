@@ -29,8 +29,11 @@ the next 24 hours, as text beside the model.
 
 - Phone: the weather now stands on the ground above the model; the hours are in the home
   sheet under the actions and show when it is pulled up.
-- Tablet: the weather now stands under "Home" in the panel; the hours come after the rooms.
-- The weather now is one line: a large light figure, the condition and the wind beside it.
+- Tablet: the weather now stands in the head of the panel, at the end of the line of
+  "Home" and smaller than it; the hours come after the rooms.
+- Pulled up, the phone's sheet covers the weather on the ground and its edge cuts the hours.
+- On the ground the weather now is one line: a large light figure, the condition and the
+  wind beside it.
 - The hours are a plain table (hour, icon, word, temperature) without rules, charts or colour.
 - "Tomorrow" marks midnight in the list.
 - Fourteen condition icons in the line style of the shared set; one word per condition.

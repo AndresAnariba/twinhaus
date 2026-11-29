@@ -3,7 +3,7 @@
  * Spec: 11-weather-spec.md. Brief: weather-brief.md.
  * Uses the shared components of window.TH: the frame of a house screen (HouseScreen, with its Sheet
  * and SidePanel), PanelHead, ActionTile, Row, SectionTitle, Text, CanvasText, Icon.
- * Local compositions (spec section 9): ConditionIcon, Now, NowPlaceholder, Hours, HoursPlaceholder,
+ * Local compositions (spec section 9): ConditionIcon, Now, NowHead, NowPlaceholder, Hours, HoursPlaceholder,
  * Forecast, HomePanel. The head, the actions and the rooms of the panel are sample content of
  * house-view and quick-actions with the same values.
  * These boards replace the sample weather on hv-home-*, hv-loading-*, hv-error-* and ly-home-*.
@@ -15,12 +15,12 @@
  *   wt-home-loading               before the first values: a placeholder without text (R-15.1)
  *   wt-home-empty                 Home Assistant has no weather entity (R-10.1)
  *   wt-home-offline-night         not connected: the last known weather, greyed (R-11.1)
- *   wt-pulled-content             the sheet pulled up: the next 24 hours under the actions (R-1.3, R-12.1, R-12.2, R-12.3, R-6.4)
+ *   wt-pulled-content             the sheet pulled up to its stop: the next 24 hours, cut by the edge (R-1.3, R-12.1, R-12.2, R-12.3, R-6.4)
  *   wt-pulled-content-night       the same at night; the list crosses midnight
  *   wt-pulled-loading             the hours have not arrived yet (R-15.1)
  *   wt-pulled-nohourly            the integration gives no hourly data (R-8.1, R-8.2)
  *   wt-pulled-offline-night       not connected: the last known hours, greyed (R-11.1)
- *   wt-home-content-tablet        tablet: the weather in the panel beside the model (R-5.1, R-1.1, R-1.2, R-13.1)
+ *   wt-home-content-tablet        tablet: the weather in the head of the panel beside the model (R-5.1, R-1.1, R-1.2, R-13.1)
  *   wt-home-content-night-tablet  the same over the night house
  *   wt-home-loading-tablet        the placeholder in the panel (R-15.1)
  *   wt-home-empty-tablet          no weather entity, in the panel (R-10.1)
@@ -37,7 +37,7 @@
 
   /* ---- The words ----------------------------------------------------------------------------------- */
   const COPY = {
-    hours: 'Next 24 hours', tomorrow: 'Tomorrow', wind: 'Wind',
+    hours: 'Next 24 hours', tomorrow: 'Tomorrow', wind: 'Wind', windAfter: ', wind ',
     none: 'No weather in Home Assistant', noHourly: 'Hourly forecast not available',
     stale: 'Last known states', rooms: 'Rooms'
   };
@@ -86,9 +86,6 @@
     { h24: '23:00', h12: '11 PM', condition: 'clear-night', c: '3°', f: '37°' }
   ];
   const FROM = { day: 10, night: 22 };
-  /* The hours the pulled-up phone sheet shows on a board before the list scrolls: as many as leave the
-     weather on the ground free (at night "Tomorrow" takes a line; not connected, the weather stands lower). */
-  const PULLED = { day: 10, night: 9, stale: 7 };
   /* The panel around the weather: sample content of house-view and quick-actions. */
   const HOME = { title: 'Home', day: 'Lights off, heating in 4 rooms', night: '3 lights on, heating in 4 rooms, 3 speakers playing' };
   const ACTIONS = [
@@ -106,27 +103,30 @@
   /* ---- The condition icons: the grid, stroke and caps of the shared set (spec section 2) -------- */
   /* Path data is geometry on the 24 x 24 grid, not a design value. sunny is the shared icon sun. */
   const CLOUD = 'M7 18.5a4 4 0 0 1-.9-7.9 5.5 5.5 0 0 1 10.5-.2 4.1 4.1 0 0 1 .4 8.1z';
-  const CLOUD_UP = 'M7 15.5a4 4 0 0 1-.9-7.9 5.5 5.5 0 0 1 10.5-.2 4.1 4.1 0 0 1 .4 8.1z';   /* with something falling under it */
-  const BOLT = 'M12.8 16.8l-2.3 2.7h3l-2.3 2.7';
+  /* With something falling under it: the cloud is smaller and higher, what falls has the lower third of the grid. */
+  const CLOUD_UP = 'M7.9 13.5a3.4 3.4 0 0 1-.8-6.7 4.7 4.7 0 0 1 9-.2 3.5 3.5 0 0 1 .3 6.9z';
+  const BOLT = 'M13 15.5l-3 3.5h4l-3 3.5';
   const GLYPH = {
     'clear-night': [['path', { d: 'M20 13.2A8.2 8.2 0 1 1 10.8 4a6.4 6.4 0 0 0 9.2 9.2z' }]],
+    /* the sun stands behind the cloud's shoulder and is cut by it; three rays of the shared sun's length */
     partlycloudy: [
-      ['path', { d: 'M6.5 19.5a3.5 3.5 0 0 1-.7-6.9 4.8 4.8 0 0 1 9.1-.3 3.6 3.6 0 0 1 .4 7.2z' }],
-      ['circle', { cx: 16.5, cy: 6.5, r: 2.5 }],
-      ['path', { d: 'M16.5 1.5v1.2M21.5 6.5h-1.2M20.2 2.8l-.9.9M12.8 2.8l.9.9' }]
+      ['path', { d: 'M6.5 20a3.3 3.3 0 0 1-.6-6.5 4.5 4.5 0 0 1 8.5-.3 3.4 3.4 0 0 1 .4 6.8z' }],
+      ['path', { d: 'M10.6 10.3a3.5 3.5 0 1 1 3.7 2.7' }],
+      ['path', { d: 'M14 4.2V2.4M17.8 5.7l1.3-1.3M19.3 9.5h1.8' }]
     ],
     cloudy: [['path', { d: CLOUD }]],
-    fog: [['path', { d: CLOUD_UP }], ['path', { d: 'M5 18.5h14M7.5 21.5h9' }]],
-    rainy: [['path', { d: CLOUD_UP }], ['path', { d: 'M8.5 18.5l-1 2.5M12.5 18.5l-1 2.5M16.5 18.5l-1 2.5' }]],
-    pouring: [['path', { d: CLOUD_UP }], ['path', { d: 'M7 18l-1.5 3.8M10.7 18l-1.5 3.8M14.4 18l-1.5 3.8M18.1 18l-1.5 3.8' }]],
-    'snowy-rainy': [['path', { d: CLOUD_UP }], ['path', { d: 'M8 18.5l-1 2.5M12 18.6v2.8M10.6 20h2.8M17 18.5l-1 2.5' }]],
-    snowy: [['path', { d: CLOUD_UP }], ['path', { d: 'M7.5 18.1v2.8M6.1 19.5h2.8M16.5 18.1v2.8M15.1 19.5h2.8M12 19.3v2.8M10.6 20.7h2.8' }]],
-    hail: [['path', { d: CLOUD_UP }], ['circle', { cx: 8, cy: 19.5, r: 1 }], ['circle', { cx: 12, cy: 21, r: 1 }], ['circle', { cx: 16, cy: 19.5, r: 1 }]],
+    fog: [['path', { d: CLOUD_UP }], ['path', { d: 'M5 17h14M7.5 20.5h9' }]],
+    rainy: [['path', { d: CLOUD_UP }], ['path', { d: 'M9.5 16.5l-1.5 4M14.5 16.5l-1.5 4' }]],
+    pouring: [['path', { d: CLOUD_UP }], ['path', { d: 'M8 16.5l-2 5.5M12.5 16.5l-2 5.5M17 16.5l-2 5.5' }]],
+    'snowy-rainy': [['path', { d: CLOUD_UP }], ['path', { d: 'M9.5 16.5l-1.5 4M15.5 17.2v4.6M13.2 19.5h4.6' }]],
+    snowy: [['path', { d: CLOUD_UP }], ['path', { d: 'M8.5 17.2v4.6M6.2 19.5h4.6M15.5 17.2v4.6M13.2 19.5h4.6' }]],
+    hail: [['path', { d: CLOUD_UP }], ['circle', { cx: 8, cy: 18.5, r: 1.2 }], ['circle', { cx: 12, cy: 20.8, r: 1.2 }], ['circle', { cx: 16, cy: 18.5, r: 1.2 }]],
     lightning: [['path', { d: CLOUD_UP }], ['path', { d: BOLT }]],
-    'lightning-rainy': [['path', { d: CLOUD_UP }], ['path', { d: BOLT + 'M7.5 18.5l-1 2.5M17.5 18.5l-1 2.5' }]],
+    'lightning-rainy': [['path', { d: CLOUD_UP }], ['path', { d: BOLT + 'M7.5 16.5l-1.5 4M18 16.5l-1.5 4' }]],
     windy: [['path', { d: 'M3.5 9.5h9a2.5 2.5 0 1 0-2.5-2.5M3.5 13.5h14a2.5 2.5 0 1 1-2.5 2.5M3.5 17.5h7' }]],
-    'windy-variant': [['path', { d: CLOUD_UP }], ['path', { d: 'M4.5 18.5H15a1.6 1.6 0 1 1-1.6 1.6' }]],
-    exceptional: [['circle', { cx: 12, cy: 12, r: 8.5 }], ['path', { d: 'M12 7.5v5.5M12 16.5v.01' }]]
+    'windy-variant': [['path', { d: CLOUD_UP }], ['path', { d: 'M4.5 17.5H16a2 2 0 1 1-2 2' }]],
+    /* weather out of the ordinary, not a failure: the mark stands inside the cloud (the app's failures use alert) */
+    exceptional: [['path', { d: CLOUD }], ['path', { d: 'M12 10.5v3.5M12 16.2v.01' }]]
   };
 
   /* The ink is the text's beside it (currentColor), like every icon of the set. */
@@ -144,42 +144,63 @@
   /* stale: a last known value. The words stay readable, the icon steps back (foundation, section 8). */
   const stepBack = (stale) => ({ display: 'flex', opacity: stale ? v('opacity-disabled') : 1 });
 
-  /* ---- The weather now: the figure, and beside it the condition and the wind ----------------------- */
-  /* over: 'canvas' (on the ground around the model: the ink follows the house) | 'panel' (the theme). */
-  const inks = (over) => (over === 'canvas' ? { main: 'on-canvas', quiet: 'on-canvas-secondary' } : { main: 'text', quiet: 'text-secondary' });
-  function Now({ now, units = METRIC, over = 'panel', stale }) {
-    const ink = inks(over);
-    const main = stale ? ink.quiet : ink.main;
+  /* ---- The weather now ------------------------------------------------------------------------------ */
+  /* On the ground of a phone: the one large figure, and beside it the condition and the wind. The ink follows the house. */
+  function Now({ now, units = METRIC, stale }) {
+    const main = stale ? 'on-canvas-secondary' : 'on-canvas';
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: v('space-4') }}>
         <Text role="display" tone={main}>{now[units.temp]}</Text>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2'), color: v(main) }}>
             <span style={stepBack(stale)}><ConditionIcon condition={now.condition} /></span>
-            <Text role="label" tone={main}>{WORD[now.condition]}</Text>
+            <Text role="body" tone={main}>{WORD[now.condition]}</Text>
           </div>
-          <Text role="caption" tone={ink.quiet} style={{ marginTop: v('space-1') }}>{COPY.wind + ' ' + now.wind[units.wind]}</Text>
+          <Text role="caption" tone="on-canvas-secondary" style={{ marginTop: v('space-1') }}>{COPY.wind + ' ' + now.wind[units.wind]}</Text>
         </div>
       </div>
     );
   }
+  /* In the head of the tablet's panel (PanelHead trailing): the figure on the line of "Home", the condition
+     and the wind on the summary's line. The home stays the largest thing in its panel. */
+  const atEnd = { flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' };
+  function NowHead({ now, units = METRIC, stale }) {
+    const main = stale ? 'text-secondary' : 'text';
+    return (
+      <div style={atEnd}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2'), color: v(main) }}>
+          <span style={stepBack(stale)}><ConditionIcon condition={now.condition} size="icon" /></span>
+          <Text role="headline" tone={main}>{now[units.temp]}</Text>
+        </div>
+        <Text role="caption" tone="text-secondary" style={{ marginTop: v('space-1'), whiteSpace: 'nowrap' }}>{WORD[now.condition] + COPY.windAfter + now.wind[units.wind]}</Text>
+      </div>
+    );
+  }
 
-  /* Before the first values (R-15): the shape of what comes, no text. */
-  function NowPlaceholder({ over = 'panel' }) {
-    const fill = over === 'canvas' ? { first: 'on-canvas-fill', second: 'on-canvas-fill' } : { first: 'fill-pressed', second: 'fill' };
-    const bar = (width, height, tone) => <div style={{ width: width, height: v(height), borderRadius: v('radius-xs'), background: v(tone) }} />;
+  /* Before the first values (R-15): bars where the words will stand, no text; the figure's place stays empty. */
+  const bar = (width, height, tone) => <div style={{ width: width, height: v(height), borderRadius: v('radius-xs'), background: v(tone) }} />;
+  const twoWords = 'calc(2 * ' + v('space-12') + ')';
+  function NowPlaceholder({ head }) {
+    if (head) {
+      return (
+        <div style={atEnd}>
+          <Text role="headline">{'\u00A0'}</Text>
+          <div style={{ marginTop: v('space-1'), height: v('size-icon-sm'), display: 'flex', alignItems: 'center' }}>{bar(twoWords, 'space-2', 'fill')}</div>
+        </div>
+      );
+    }
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: v('space-4'), height: v('size-row') }}>
-        {bar(v('size-control'), 'size-control', fill.first)}
+        <div style={{ width: v('size-row') }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: v('space-2') }}>
-          {bar('calc(2 * ' + v('space-12') + ')', 'space-3', fill.first)}
-          {bar(v('size-row'), 'space-2', fill.second)}
+          {bar(twoWords, 'space-3', 'on-canvas-fill')}
+          {bar(v('size-row'), 'space-2', 'on-canvas-fill')}
         </div>
       </div>
     );
   }
 
-  /* A line that stands in the place of the weather, or of the hours (R-8, R-10). */
+  /* A line that stands in the place of the hours (R-8). */
   const line = (words) => <Text role="body" tone="text-secondary">{words}</Text>;
 
   /* ---- The next 24 hours: one table without rules; hour, condition, temperature ------------------- */
@@ -187,11 +208,11 @@
     display: 'grid', gridTemplateColumns: 'max-content max-content minmax(0, 1fr) max-content', alignItems: 'center',
     columnGap: v('space-3'), rowGap: v('space-4'), padding: '0 ' + v('space-6') + ' ' + v('space-6')
   };
-  /* from: the hour of the day the list starts at; count: how many of the 24 a board shows. */
-  function Hours({ from, count = DAY.length, units = METRIC, stale }) {
+  /* from: the hour of the day the list starts at. Always the 24; where a panel is shorter, its edge cuts the list. */
+  function Hours({ from, units = METRIC, stale }) {
     const value = stale ? 'text-secondary' : 'text';
     const cells = [];
-    for (let i = 0; i < count; i += 1) {
+    for (let i = 0; i < DAY.length; i += 1) {
       const hour = DAY[(from + i) % DAY.length];
       if (i > 0 && hour === DAY[0]) {
         cells.push(<Text key="tomorrow" role="caption" tone="text-secondary" style={{ gridColumn: '1 / -1', paddingTop: v('space-2'), marginBottom: 'calc(-1 * ' + v('space-2') + ')' }}>{COPY.tomorrow}</Text>);
@@ -208,21 +229,20 @@
     return <div style={table}>{cells}</div>;
   }
 
-  /* The rows that will come, in the same columns. widths: one word bar per row. */
-  function HoursPlaceholder({ widths = ['space-12', 'size-row', 'space-12', 'size-row', 'size-row', 'space-12'] }) {
-    const bar = (width, tone, round) => (
+  /* The rows that will come, in the same columns and at the same pitch: three bars a row in one fill.
+     WAITING: the width of the word's bar, row by row; the pattern repeats over the 24 rows. */
+  const WAITING = ['space-12', 'size-row', 'space-12', 'size-row', 'size-row', 'space-12'];
+  function HoursPlaceholder() {
+    const cell = (width) => (
       <Text role="body">
-        <span style={{
-          display: 'inline-block', verticalAlign: 'middle', width: v(width), height: v(round ? width : 'space-3'),
-          borderRadius: v(round ? 'radius-full' : 'radius-xs'), background: v(tone)
-        }} />
+        <span style={{ display: 'inline-block', verticalAlign: 'middle', width: v(width), height: v('space-3'), borderRadius: v('radius-xs'), background: v('fill') }} />
       </Text>
     );
     return (
       <div style={{ ...table, paddingTop: v('space-6') }}>
-        {widths.map((width, i) => (
-          <React.Fragment key={i}>
-            {bar('space-8', 'fill-pressed')}{bar('size-icon-sm', 'fill', true)}{bar(width, 'fill-pressed')}{bar('space-6', 'fill')}
+        {DAY.map((hour, i) => (
+          <React.Fragment key={hour.h24}>
+            {cell('space-8')}<span style={{ width: v('size-icon-sm') }} />{cell(WAITING[i % WAITING.length])}{cell('space-6')}
           </React.Fragment>
         ))}
       </div>
@@ -230,27 +250,42 @@
   }
 
   /* weather: content | loading | nohourly | empty (no weather entity: nothing stands here). */
-  function Forecast({ weather = 'content', time, count, units, stale }) {
+  function Forecast({ weather = 'content', time, units, stale }) {
     if (weather === 'empty') { return null; }
     if (weather === 'loading') { return <HoursPlaceholder />; }
     if (weather === 'nohourly') { return <div style={{ padding: v('space-6') }}>{line(COPY.noHourly)}</div>; }
     return (
       <div>
         <SectionTitle>{COPY.hours}</SectionTitle>
-        <Hours from={FROM[time]} count={count} units={units} stale={stale} />
+        <Hours from={FROM[time]} units={units} stale={stale} />
       </div>
     );
   }
 
   /* ---- The home panel ---------------------------------------------------------------------------- */
-  /* tablet: the weather now under the head, then the actions, the rooms and the hours (R-5).
+  /* The lines the top buttons and the connection banner take on a phone. */
+  const underControls = 'calc(' + v('board-status') + ' + ' + v('space-2') + ' + ' + v('size-control') + ')';
+  const place = {
+    rest: 'calc(' + underControls + ' + ' + v('space-4') + ')',
+    lower: 'calc(' + underControls + ' + ' + v('space-2') + ' + ' + v('size-touch') + ' + ' + v('space-2') + ')'
+  };
+  /* The pulled-up sheet's stop when its content is longer (spec section 5): its top edge space-4 under the
+     banner's line, so the banner stays and the mic on the sheet's edge stands beside it. What is left for the
+     content is the window less that stop, the sheet's handle zone and its lower padding. */
+  const stop = 'calc(' + underControls + ' + ' + v('space-2') + ' + ' + v('size-touch') + ' + ' + v('space-4') + ')';
+  const atStop = 'calc(' + TH.SIZE.phone.h + 'px - ' + stop + ' - ' + v('space-6') + ' - ' + v('board-nav') + ' - ' + v('space-2') + ')';
+  const reachesStop = (weather) => weather !== 'nohourly' && weather !== 'empty';
+
+  /* tablet: the weather now in the head, then the actions, the rooms and the hours (R-5).
      pulled: the phone sheet pulled up: the hours under the actions. At rest the sheet has no weather. */
   function HomePanel({ time, weather = 'content', units, stale, tablet, pulled }) {
-    const now = weather === 'loading' ? <NowPlaceholder /> : weather === 'empty' ? line(COPY.none) : <Now now={NOW[time]} units={units} stale={stale} />;
-    return (
+    const state = stale ? COPY.stale : HOME[time];
+    const summary = tablet && weather === 'empty' ? <span>{state}<br />{COPY.none}</span> : state;
+    const now = !tablet || weather === 'empty' ? null
+      : weather === 'loading' ? <NowPlaceholder head /> : <NowHead now={NOW[time]} units={units} stale={stale} />;
+    const all = (
       <div>
-        <PanelHead title={HOME.title} summary={stale ? COPY.stale : HOME[time]} />
-        {tablet ? <div style={{ padding: '0 ' + v('space-6') + ' ' + v('space-6') }}>{now}</div> : null}
+        <PanelHead title={HOME.title} summary={summary} trailing={now} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
           {ACTIONS.map((action) => (
             <ActionTile key={action.label} icon={action.icon} label={<span style={{ whiteSpace: 'normal' }}>{action.label}</span>} state={stale ? 'disabled' : 'default'} />
@@ -258,9 +293,10 @@
         </div>
         {tablet ? <SectionTitle>{COPY.rooms}</SectionTitle> : null}
         {tablet ? ROOMS.map((room, i) => <Row key={room.name} title={room.name} subtitle={room[time]} trailing="chevron" divider={i < ROOMS.length - 1} />) : null}
-        {tablet || pulled ? <Forecast weather={weather} time={time} count={pulled ? PULLED[stale ? 'stale' : time] : undefined} units={units} stale={stale} /> : null}
+        {tablet || pulled ? <Forecast weather={weather} time={time} units={units} stale={stale} /> : null}
       </div>
     );
+    return pulled && reachesStop(weather) ? <div style={{ height: atStop, overflow: 'hidden' }}>{all}</div> : all;
   }
 
   /* ---- Boards ---------------------------------------------------------------------------------------- */
@@ -271,20 +307,16 @@
 
   /* Phone: the weather now stands on the ground, top left under the buttons; under the banner's line when
      there is one. It is not a control: a tap does nothing (R-17). */
-  const underControls = 'calc(' + v('board-status') + ' + ' + v('space-2') + ' + ' + v('size-control') + ')';
-  const place = {
-    rest: 'calc(' + underControls + ' + ' + v('space-4') + ')',
-    lower: 'calc(' + underControls + ' + ' + v('space-2') + ' + ' + v('size-touch') + ' + ' + v('space-2') + ')'
-  };
   function onGround(time, weather, units, stale) {
-    const what = weather === 'loading' ? <NowPlaceholder over="canvas" />
-      : weather === 'empty' ? <CanvasText role="body" secondary>{COPY.none}</CanvasText>
-      : <Now now={NOW[time]} units={units} over="canvas" stale={stale} />;
+    const what = weather === 'loading' ? <NowPlaceholder />
+      : weather === 'empty' ? <CanvasText role="caption" secondary>{COPY.none}</CanvasText>
+      : <Now now={NOW[time]} units={units} stale={stale} />;
     return <div style={{ position: 'absolute', left: v('space-6'), top: stale ? place.lower : place.rest }}>{what}</div>;
   }
-  /* state: { weather, units, stale }; pulled: the sheet is pulled up and holds the hours. */
+  /* state: { weather, units, stale }; pulled: the sheet is pulled up and holds the hours. At its stop the
+     sheet covers the place of the weather on the ground, so the weather has left it. */
   const homePhone = (time, state = {}, pulled) => () => (
-    <HouseScreen time={time} onCanvas={onGround(time, state.weather, state.units, state.stale)} peek={!pulled} {...(state.stale ? offline : null)}>
+    <HouseScreen time={time} onCanvas={pulled && reachesStop(state.weather) ? null : onGround(time, state.weather, state.units, state.stale)} peek={!pulled} {...(state.stale ? offline : null)}>
       <HomePanel time={time} pulled={pulled} {...state} />
     </HouseScreen>
   );

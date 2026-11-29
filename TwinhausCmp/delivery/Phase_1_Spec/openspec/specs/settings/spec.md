@@ -267,6 +267,10 @@ Settings > Privacy SHALL explain what goes to Home Assistant, what goes to the c
 - **WHEN** the assistant is off and the user opens Settings > Privacy
 - **THEN** it says that nothing goes to a provider
 
+#### Scenario: R-16.5 Shared data kept in Home Assistant
+- **WHEN** the user opens Settings > Privacy
+- **THEN** it says that scenes, zones, device links and placed markers are kept in Home Assistant
+
 ### Requirement: R-17 Delete assistant conversations
 Settings > Privacy SHALL have a button to delete the stored assistant conversations. It asks first: "Delete all conversations?" with Delete / Cancel.
 
@@ -283,7 +287,7 @@ Settings > Privacy SHALL have a button to delete the stored assistant conversati
 - **THEN** the stored conversations stay
 
 ### Requirement: R-18 Delete all app data
-Settings > Privacy SHALL let the user delete all app data with a confirmation. "Everything": links, scenes, automations, conversations, settings, the connection, token and Claude key. The app then goes back to the first-start setup.
+Settings > Privacy SHALL let the user delete all app data with a confirmation. "Everything": links, scenes, automations, conversations, settings, the connection, token and Claude key, deleted on this phone, the phone's copy of the shared data included. The shared scenes, zones, links and markers SHALL stay in Home Assistant for the other phones, without asking (OQ-21, decided). The app then goes back to the first-start setup.
 
 #### Scenario: R-18.1 Confirmation first
 - **WHEN** the user taps delete all app data
@@ -300,6 +304,14 @@ Settings > Privacy SHALL let the user delete all app data with a confirmation. "
 #### Scenario: R-18.4 Back to the first-start setup
 - **WHEN** all app data has been deleted
 - **THEN** the app shows the first-start setup
+
+#### Scenario: R-18.5 Shared data stays in Home Assistant
+- **WHEN** the user confirms deleting all app data
+- **THEN** the scenes, zones, device links and placed markers in Home Assistant are not removed
+
+#### Scenario: R-18.6 No question about the shared data
+- **WHEN** the user confirms deleting all app data
+- **THEN** the app does not ask whether to remove the scenes, zones, device links and placed markers in Home Assistant
 
 ### Requirement: R-19 Automations in Home Assistant on delete all
 When all app data is deleted and automations are already in Home Assistant, the app SHALL ask whether to remove them in Home Assistant too. If Home Assistant is not reachable, deleting is allowed: it deletes on the phone and tells the user once that the automations in Home Assistant couldn't be removed; there is no later retry.

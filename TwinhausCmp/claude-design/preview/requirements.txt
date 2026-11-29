@@ -1,0 +1,4 @@
+# Render tool of the design folder (preview/shot.py). After installing, run once:
+#   python -m playwright install chromium
+# Same Playwright version as 3d-house-renderer/preview/package.json.
+playwright==1.65.1

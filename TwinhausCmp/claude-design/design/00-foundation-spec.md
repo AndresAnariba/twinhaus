@@ -1,0 +1,202 @@
+# 00 Foundation: tokens, shared components, the frame of a screen
+
+Boards: `fd-*` (4, foundations.jsx), `cp-*` (11, components.jsx), `ly-*` (10, layouts.jsx; two are
+variants `-a`, `-b` that wait for the owner's choice, section 11.6).
+Requirement ids: none (shared by every feature; `covers: 'shared'`).
+New tokens: all of `tokens.css`.
+New components: all of `shared-ui.jsx`, `shared-house.jsx` and `icons.jsx` (section 8).
+Status: design review round 1 worked in (2026-11-29); waits for the owner's approval.
+
+Sections: 1 Direction, 2 Three axes, 3 Colour, 4 Type, 5 Space, radius, size, elevation,
+6 Icons, 7 Motion, 8 Components, 9 Frame of a screen (phone and tablet), 10 Raw values,
+11 Decisions and open points.
+
+## 1 Direction
+
+The house is an architect's model standing on a sheet of paper. By day the paper is light,
+at night it is slate. The interface is made of the same two materials and nothing else:
+panels are card lying on that ground, text is the ink of the other material. There is no
+brand colour. Colour on a screen is always the state of the home: a lamp's own light, heat,
+sound, cleaning; or a warning. Full wording: `../README.md`, "Design direction".
+
+Not used, on purpose: glass and blur over the 3D view, gradients as decoration, coloured
+glows, an accent colour, capital-letter labels, cards around every list, icons in the menu.
+
+## 2 Three axes
+
+| Axis | Set by | Changes |
+|---|---|---|
+| Theme `data-theme` light, dark | the app's setting (System, Light, Dark) | `page`, `surface`, text, fills, state colours, shadows |
+| House `data-house` day, night | the time of day in the model | `canvas` and everything drawn directly on it: `on-canvas`, `on-canvas-secondary`, `on-canvas-fill` |
+| Size phone, tablet | window width | layout only (section 9) |
+
+The ground around the house follows the house, never the theme (answers settings OQ-15).
+So a part that stands on the ground in ink (text on the ground, the mic, the connection
+banner over the house) takes `on-canvas` and `canvas`; a part that is a piece of card (the
+sheet, the panel, round floating buttons, dialogs) takes the theme. All four combinations
+were rendered; `check.py` checks the contrast of each.
+
+## 3 Colour
+
+Materials: `paper-0`, `paper-100` (day ground, sampled from the example home's day render),
+`paper-300`, `paper-500`; `slate-400` to `slate-800` (`slate-800` is the night ground,
+sampled from the night render). Boards use roles, not materials.
+
+| Role | Use |
+|---|---|
+| `page` | background of a screen that is not the house; lists lie directly on it |
+| `surface` | sheet, panel, dialog, floating button, card |
+| `raised` | the chosen part of a segmented control |
+| `fill`, `fill-pressed` | quiet buttons, tiles, pressed rows; they work on `page` and on `surface` |
+| `track` | the unfilled part of a slider, the off switch, the sheet's handle |
+| `inverse`, `text-on-inverse` | primary button, on switch, slider fill, snackbar, applied action, a banner that needs the user |
+| `text`, `text-secondary`, `text-tertiary` | three text roles; tertiary only for placeholders and chevrons |
+| `outline` | the edge of a control without fill (field, off switch, hollow dot): 3:1 or more |
+| `hairline`, `hairline-strong` | dividers and card edges; never the only sign of a control |
+| `heat`, `sound`, `clean` | device states, the same hues the model uses for its own indicators |
+| `danger`, `caution` | errors and deleting; warnings. In the light theme `heat` is orange, `caution` olive and `danger` crimson, so the three stay apart at dot size |
+| `gradient-hue`, `gradient-kelvin`, `light-white` | the colour field and the warmth track; lamp light, the same in both themes |
+| `scrim` | behind a dialog and behind the menu on a tablet |
+
+Contrast: text roles 4.5:1 on `page` and `surface`; `text-tertiary` and `outline` 3:1.
+`python claude-design/preview/check.py --contrast` prints every ratio.
+
+## 4 Type
+
+One family: Jost (variable, SIL OFL 1.1, bundled in `vendor/`). A geometric sans in the
+tradition of the 1920s German grotesques, which is where the name twinhaus points; its
+light figures carry the large temperature. Weights 300 (display only), 400, 500.
+
+| Role | Size / line | Weight | Use |
+|---|---|---|---|
+| `display` | 64 / 64 | 300 | one large value on a screen: a temperature |
+| `headline` | 30 / 36 | 400 | the name of a place: a room, a page, a menu entry |
+| `title` | 22 / 28 | 500 | dialog and state titles, a value in a row |
+| `body` | 17 / 24 | 400 | running text, field input, the title of a row |
+| `label` | 15 / 20 | 500 | buttons, tiles, banner, slider labels |
+| `caption` | 13 / 18 | 400 | summaries, help, group names |
+
+Figures are tabular everywhere (`TH.type` sets it). Sentence case everywhere. Temperatures
+have one decimal and a degree sign without a unit letter (`21.5°`); the weather value has none.
+
+## 5 Space, radius, size, elevation
+
+Spacing in steps of 4: `space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-6` 24, `-8` 32, `-12` 48.
+Gutter of a page and of a panel: `space-6`. Gap between tiles: `space-2`.
+
+Radius by size: `xs` 8 (inside a control), `sm` 12 (buttons, fields, tiles, banner,
+snackbar), `md` 20 (dialogs, cards), `lg` 28 (sheet, panel), `full` (round things only:
+floating buttons, mic, switch, thumb, dot, swatch). Nothing that holds text is a pill.
+
+Sizes: touch target at least `size-touch` 48 also where the drawn control is `size-control-sm`
+36; row `size-row` 64; tile `size-tile` 56; mic `size-mic` 64. Tablet panel `panel-width` 400;
+lists and forms never wider than `content-max` 560; sheet at rest `sheet-peek` 264.
+
+Elevation: `shadow-1` (floating buttons, thumbs), `shadow-2` (sheet, panel, dialog, mic), both
+tinted with slate and paired with a hairline. On the night ground a shadow shows little; the
+surface step and the hairline do the work.
+
+## 6 Icons
+
+`icons.jsx`: one line set on a 24 grid, stroke `icon-stroke`, round caps, colour of the text
+beside it. Names: menu, back, close, chevron, check, plus, minus, undo, reset, power, mic,
+wave, lamp, radiator, speaker, vacuum, sun, thermometer, play, pause, alert, offline.
+The menu has no icons. A feature that needs an icon adds it to this set.
+
+## 7 Motion
+
+One curve `ease` (ease-out). `dur-press` 100 ms: a pressed button scales to `press-scale` or
+steps to `fill-pressed`. `dur-state` 200 ms: switch, selection, banner in and out.
+`dur-panel` 320 ms: sheet, panel, menu, dialog. `dur-camera` 700 ms: the model moves between
+home, room and device; the panel's content cross-fades during it. The spinner turns once a
+second, linear. Nothing moves on its own except the spinner and what the model shows. With
+reduced motion: no scale, no slide; changes cross-fade in `dur-state`.
+
+## 8 Components
+
+All on `window.TH`. States are props, shown on the named board.
+
+| Component | Board | Notes |
+|---|---|---|
+| `Button` primary, secondary, quiet, danger; `control`, `control-sm`; icon; full width | `cp-buttons-states` | default, pressed, disabled, loading. Loading keeps the width: the spinner takes the icon's place, or the label's when there is no icon |
+| `IconButton` plain, fill, float | `cp-buttons-states`, `cp-floating-states` | float is the only shape allowed on the model |
+| `ActionTile` | `cp-buttons-states` | one-tap action; `active` = applied, a second tap switches back; disabled keeps the flat `fill`, icon and label go `text-tertiary`. The icon is the device, the action is in the words |
+| `Switch`, `Segmented`, choice rows | `cp-toggles-states` | the switch flips at once (optimistic), no loading state |
+| `Slider`, `LabeledSlider` | `cp-sliders-states` | `dot`: the lamp's light in the thumb; `track`: a gradient, always with a `hairline` edge |
+| `ColorPicker` | `cp-picker-modes` | Colour (field and swatches) and White (warmth and swatches) |
+| `Field` | `cp-fields-states` | empty, focus, checking, error, stored key, disabled |
+| `Row`, `SectionTitle` | `cp-rows-states` | on the page: no card; in a panel: inside the card |
+| `DeviceRow`, `LightDot` | `cp-device-states` | the dot is the state. `stale` (last known state): name and summary stay at full contrast, the icon, the dot and switches or buttons go `opacity-disabled`; a trailing value (a radiator's target) is a last known value too and stays `text-secondary` at full opacity. `disabled` (not available): the whole row goes `opacity-disabled` |
+| `Banner`, `Snackbar`, `Dialog` | `cp-feedback-kinds` | banner: reconnecting and offline are quiet (`surface`, `hairline`, `text-secondary`); retry and login are ink (`over="canvas"` on the house, `"page"` elsewhere). Touch target `size-touch`, text may wrap |
+| `StateBlock`, `SkeletonRows` | `cp-placeholder-states` | empty, loading, error; left-aligned, one action |
+| `Mic` | `cp-floating-states`, `-night` | idle, listening, thinking; off = a piece of card (`surface`, `hairline`, icon `text-secondary`); disabled = the idle look at `opacity-disabled` |
+| `StatusBar`, `NavHandle`, `House`, `TopControls`, `CanvasText`, `Sheet`, `SidePanel`, `PanelHead`, `AppBar`, `Menu`, `Scrim` | `ly-*` | the frame, section 9 |
+
+Signature detail: the light dot. A lamp's row, its slider thumb and its swatches show the
+lamp's actual light; radiators, speakers and the vacuum use `heat`, `sound`, `clean`. Off is
+a hollow dot.
+
+## 9 Frame of a screen
+
+Content is drawn edge to edge; the status bar and the navigation bar are the system's
+(`board-status`, `board-nav` exist only to draw them on a board).
+
+House screens (`ly-home-rest`, `-night`, `-tablet`, `-night-tablet`, `ly-home-offline-night`):
+- The 3D view fills the window. The app tells the viewer the free area with `setPadding`:
+  on a phone above the sheet and under the floating buttons; on a tablet left of the panel.
+- Floating buttons top left (menu, later back) and top right (reset camera, shown after a
+  rotation). The connection banner has its own line under them, `space-2` below, starting at
+  the left edge of the menu button; text on the ground moves down under it. At 360 wide the
+  banner has 328 and still fits on one line; in a longer language it wraps inside its line and
+  never meets the buttons.
+- Text on the ground (the weather at home level) stands top left under the buttons, never
+  on the model.
+- Phone: the panel is a `Sheet`, at rest `sheet-peek` high; pulled up it covers the model.
+  The mic floats above it, right. Tablet (width 840 and more): the panel is a `SidePanel`
+  of `panel-width`, a card with `space-4` around it; the mic stands at the bottom right of
+  the model's area. Between 600 and 839 the phone layout is used.
+- Not connected: the model at `opacity-stale`, controls disabled, banner. Text is never dimmed:
+  the panel says "Last known states" and the rows follow `stale` (section 8).
+
+Pages (`ly-page-list`, `-tablet`): `AppBar` (back, then the page name as `headline`; compact
+with the name beside the arrow once scrolled), rows directly on `page`. On a tablet one
+column of `content-max`, centred, not stretched.
+
+Menu (`ly-menu-open`): on a phone the whole screen, words only in `headline`, a dot at the
+current place, Settings set apart at the bottom. On a tablet a panel of `menu-width` from
+the left over `scrim` (drawn with the feature house-view).
+
+The content inside the panel and the page on the `ly-*` boards is sample content.
+
+## 10 Raw values
+
+| Value | File | Reason |
+|---|---|---|
+| `#FFD9A8` | `components.jsx` | sample lamp light (device data), warm white |
+| `#FFF4E8` | `components.jsx` | sample lamp light, neutral white |
+| `#FF9A6B` | `components.jsx` | sample lamp light, amber |
+| `#8FC8FF` | `components.jsx` | sample lamp light, sky |
+| `#B79CFF` | `components.jsx` | sample lamp light, violet |
+| `#9BE0B0` | `components.jsx` | sample lamp light, leaf |
+
+Also raw, outside the board files: board sizes in `th-core.js` (`TH.SIZE`: phone 412 x 915,
+tablet 1280 x 800, column 412, wide 840, in dp) and the gallery's own styles in `index.html`.
+
+## 11 Decisions and open points
+
+1. Navigation stays a menu button on phone and tablet (the feature map allows another
+   proposal; a rail would take width from the model for nine text entries).
+2. Phone, home level: weather as text on the ground, whole-house actions in the sheet.
+3. The day ground is the colour the committed render has (`#F4F1EC`). A warm off-white is a
+   common look; here it is the model's own ground and the app sets the same colour in the
+   viewer with `setBackground` / `setNightBackground`.
+4. Open: lamp colours in the picker are sample values; the real swatches are a product
+   decision of device-control.
+5. Open: `Stepper` (a value with minus and plus) was not drawn; heating, scenes and
+   automations will need it and the first of them adds it here.
+6. For the owner to choose (design review, finding 5): when theme and house disagree (light
+   theme at night, dark theme by day), what do the sheet, the panel and the floating buttons
+   follow? `ly-home-mixed-night-a`: the theme, as this spec says (a white sheet under the night
+   house). `ly-home-mixed-night-b`: the house, like the ground; the theme then decides pages,
+   menu and dialogs only. After the choice the other board is deleted and, for b, section 2
+   and the `Sheet`, `SidePanel` and float `IconButton` change to follow `data-house`.

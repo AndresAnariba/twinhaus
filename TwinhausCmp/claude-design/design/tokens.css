@@ -1,0 +1,191 @@
+/*
+ * twinhaus design tokens. The only place where a colour, size, font or duration is defined.
+ * Spec: 00-foundation-spec.md (sections 2 to 7). Boards use these variables and no literals.
+ *
+ * Three axes:
+ *   theme  [data-theme="light" | "dark"]   the app's setting: panels, lists, dialogs
+ *   house  [data-house="day" | "night"]    the time of day in the model: the ground around
+ *                                          the house and everything drawn directly on it
+ *   size   phone or tablet                 layout only, no token changes
+ *
+ * Two materials: paper (the ground under the model by day) and slate (the same ground at
+ * night). Each one is the other's ink. There is no brand colour: colour on a screen is
+ * the state of the home (a lamp's light, heat, sound, cleaning) or a warning.
+ */
+
+@font-face {
+  font-family: "Jost";
+  src: url("../vendor/jost-variable-5.3.0-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  /* --- Materials (primitives; boards use the roles below) --------------------------- */
+  --paper-0: #FDFCFA;
+  --paper-100: #F4F1EC;   /* the ground of the day render, sampled from the example home */
+  --paper-300: #D5D0C6;
+  --paper-500: #B5B2AB;
+  --slate-400: #878A95;
+  --slate-500: #595D6A;
+  --slate-600: #3A3E4C;
+  --slate-700: #292C37;
+  --slate-800: #1E2028;   /* the ground of the night render, sampled from the example home */
+
+  /* --- Ground around the house: follows the house, not the theme ------------------- */
+  --canvas-day: var(--paper-100);
+  --canvas-night: var(--slate-800);
+
+  /* --- Light of a lamp (device data, the same in both themes) ----------------------- */
+  --gradient-hue: linear-gradient(90deg, #FF5A4F 0%, #FFC14F 17%, #B6E36A 33%, #5FE0C0 50%, #5FA8FF 67%, #B07CFF 83%, #FF5A9E 100%);
+  --gradient-kelvin: linear-gradient(90deg, #FFB46B 0%, #FFD9B0 45%, #FFF4E8 70%, #E6EEFF 100%);
+  --light-white: #FFFFFF;
+
+  /* --- Typography -------------------------------------------------------------------- */
+  --font: "Jost", system-ui, sans-serif;
+  --type-display: 300 64px/64px var(--font);    /* one large value on a screen: a temperature */
+  --type-headline: 400 30px/36px var(--font);   /* the name of a place: a room, a page, a menu entry */
+  --type-title: 500 22px/28px var(--font);      /* dialog and state titles, a value in a row */
+  --type-body: 400 17px/24px var(--font);       /* running text, field input, the title of a row */
+  --type-label: 500 15px/20px var(--font);      /* buttons, tiles, banner, slider labels */
+  --type-caption: 400 13px/18px var(--font);    /* summaries, help, group names */
+  --tracking-display: -1px;
+  --tracking-text: 0px;
+  --tracking-caption: 0.15px;
+
+  /* --- Spacing: steps of 4 ------------------------------------------------------------ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* --- Radii: by size of the thing -------------------------------------------------- */
+  --radius-xs: 8px;      /* the part inside a control: radius-sm minus the 4 of padding */
+  --radius-sm: 12px;     /* buttons, fields, tiles */
+  --radius-md: 20px;     /* dialogs, cards on a page */
+  --radius-lg: 28px;     /* the sheet and the panel over the house */
+  --radius-full: 999px;  /* round things only: floating buttons, switch, thumb, dot */
+
+  /* --- Sizes ---------------------------------------------------------------------------- */
+  --border: 1px;
+  --border-focus: 2px;
+  --size-touch: 48px;        /* smallest touch target */
+  --size-control: 48px;      /* button, field, floating button */
+  --size-control-sm: 36px;   /* compact button inside a row; its touch target stays 48 */
+  --size-row: 64px;          /* list row and device row */
+  --size-tile: 56px;         /* one-tap action tile */
+  --size-mic: 64px;
+  --size-icon: 24px;
+  --size-icon-sm: 20px;
+  --icon-stroke: 1.5px;
+  --size-dot: 12px;          /* the light dot */
+  --size-thumb: 28px;
+  --size-track: 4px;
+  --size-swatch: 40px;
+  --size-switch-w: 52px;
+  --size-switch-h: 32px;
+  --size-switch-knob: 24px;
+  --size-handle-w: 36px;
+  --size-handle-h: 4px;
+  --size-picker: 176px;      /* height of the colour field */
+  --panel-width: 400px;      /* the panel beside the model on a tablet */
+  --sheet-peek: 264px;       /* the sheet at rest on a phone: head and one block */
+  --menu-width: 320px;
+  --dialog-width: 328px;
+  --content-max: 560px;      /* widest a list or a form gets on a tablet */
+
+  /* --- Opacity ------------------------------------------------------------------------ */
+  --opacity-disabled: 0.38;
+  --opacity-stale: 0.5;      /* the model while Home Assistant is not connected; never on text */
+
+  /* --- Motion: one curve ------------------------------------------------------------- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --press-scale: 0.97;       /* a pressed button gets this much smaller */
+  --dur-press: 100ms;        /* a control answers the finger */
+  --dur-state: 200ms;        /* a switch, a selection, a banner */
+  --dur-panel: 320ms;        /* sheet, panel, menu, dialog */
+  --dur-camera: 700ms;       /* the model moves between home, room and device */
+
+  /* --- Board frame only (the system gives the real insets) ------------------------- */
+  --board-status: 32px;
+  --board-nav: 24px;
+}
+
+/* Theme: light (default) */
+:root,
+[data-theme="light"] {
+  --page: var(--paper-100);
+  --surface: var(--paper-0);
+  --fill: rgb(30 32 40 / 0.05);
+  --fill-pressed: rgb(30 32 40 / 0.11);
+  --track: var(--paper-300);
+  --inverse: var(--slate-800);
+  --text: var(--slate-800);
+  --text-secondary: var(--slate-500);
+  --text-tertiary: var(--slate-400);
+  --text-on-inverse: var(--paper-100);
+  --hairline: rgb(30 32 40 / 0.10);
+  --hairline-strong: rgb(30 32 40 / 0.28);
+  --scrim: rgb(30 32 40 / 0.36);
+  --knob: var(--paper-0);
+  --raised: var(--paper-0);          /* the chosen part of a segmented control */
+  --outline: var(--slate-400);       /* the edge of a control that has no fill: 3:1 or more */
+
+  --heat: #B04A08;
+  --sound: #2C66A8;
+  --clean: #1C7566;
+  --danger: #B0203C;
+  --caution: #6A6400;
+
+  --shadow-1: 0 1px 2px rgb(30 32 40 / 0.10), 0 2px 8px rgb(30 32 40 / 0.08);
+  --shadow-2: 0 2px 4px rgb(30 32 40 / 0.06), 0 12px 32px rgb(30 32 40 / 0.14);
+}
+
+/* Theme: dark */
+[data-theme="dark"] {
+  --page: var(--slate-800);
+  --surface: var(--slate-700);
+  --fill: rgb(244 241 236 / 0.07);
+  --fill-pressed: rgb(244 241 236 / 0.14);
+  --track: var(--slate-500);
+  --inverse: var(--paper-100);
+  --text: var(--paper-100);
+  --text-secondary: var(--paper-500);
+  --text-tertiary: var(--slate-400);
+  --text-on-inverse: var(--slate-800);
+  --hairline: rgb(244 241 236 / 0.10);
+  --hairline-strong: rgb(244 241 236 / 0.30);
+  --scrim: rgb(10 11 14 / 0.52);
+  --knob: var(--paper-0);
+  --raised: var(--slate-600);
+  --outline: var(--slate-400);
+
+  --heat: #F0A566;
+  --sound: #8FBAEC;
+  --clean: #6FCDB9;
+  --danger: #F28B82;
+  --caution: #E3B95F;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.30), 0 2px 8px rgb(0 0 0 / 0.24);
+  --shadow-2: 0 2px 4px rgb(0 0 0 / 0.24), 0 12px 32px rgb(0 0 0 / 0.40);
+}
+
+/* House: what is drawn directly on the ground around the model */
+:root,
+[data-house="day"] {
+  --canvas: var(--canvas-day);
+  --on-canvas: var(--slate-800);
+  --on-canvas-secondary: var(--slate-500);
+  --on-canvas-fill: rgb(30 32 40 / 0.14);
+}
+
+[data-house="night"] {
+  --canvas: var(--canvas-night);
+  --on-canvas: var(--paper-100);
+  --on-canvas-secondary: var(--paper-500);
+  --on-canvas-fill: rgb(244 241 236 / 0.18);
+}

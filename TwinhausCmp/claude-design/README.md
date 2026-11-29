@@ -1,0 +1,71 @@
+# twinhaus design
+
+The design of the app as text: tokens, shared components and one board per screen and state.
+Agents read this index, then the head of one file, then the section they need.
+
+## Design direction
+
+- **Product:** a smart-home app whose main screen is an interactive 3D model of the home.
+- **Character:** an architect's model on a studio table. Calm, exact, a little warm; an
+  object you own, not a dashboard and not a game.
+- **World:** paper and slate. The ground under the model is paper by day and slate at
+  night; panels are card lying on it, and each material is the other's ink.
+- **The one rich element:** the house. Everything else is flat, matt and quiet.
+- **Signature detail:** the light dot. The only colour on a screen is the state of the
+  home: a lamp's own light in its row and in its slider thumb, heat, sound, cleaning.
+  There is no brand colour.
+- **Type:** Jost, one family; large light figures for the one value that matters.
+
+Full rules: `design/00-foundation-spec.md`.
+
+## What is here
+
+| Path | What |
+|---|---|
+| `design/tokens.css` | every colour, size, font and duration (theme light and dark, house day and night) |
+| `design/th-core.js` | board registry and gallery (plain JS, no boards) |
+| `design/icons.jsx`, `design/shared-ui.jsx`, `design/shared-house.jsx` | shared components on `window.TH`; used, never copied |
+| `design/index.html` | the gallery; the script order is load-bearing |
+| `design/NN-<feature>-spec.md`, `design/<feature>-brief.md` | visual spec and product decisions per feature |
+| `preview/shot.py`, `preview/check.py`, `preview/fetch_vendor.py`, `preview/requirements.txt` | render tool, folder check, download of Babel |
+| `preview/out/` | renders and `vendor/` with the downloaded Babel, git-ignored |
+| `vendor/` | React 18.3.1, ReactDOM 18.3.1, Jost 5.3.0 (Fontsource build), with licences; the licence of Babel standalone 7.29.16 |
+
+## Gallery sections
+
+| Section | Prefix | Board file | Spec | Brief | Requirement ids |
+|---|---|---|---|---|---|
+| foundations | fd | `design/foundations.jsx` | `design/00-foundation-spec.md` | none | shared |
+| components | cp | `design/components.jsx` | `design/00-foundation-spec.md` | none | shared |
+| layouts | ly | `design/layouts.jsx` | `design/00-foundation-spec.md` | none | shared |
+
+Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is
+`<section>/<board id>`. Approved ids are never renamed.
+
+## Commands (from `TwinhausCmp/`)
+
+```
+pip install -r claude-design/preview/requirements.txt && python -m playwright install chromium
+python claude-design/preview/fetch_vendor.py      # once: Babel 7.29.16, SHA-256 pinned (shot.py does it when missing)
+python claude-design/preview/shot.py --list
+python claude-design/preview/shot.py --board layouts/ly-home-rest-night --theme dark --scale 2
+python claude-design/preview/shot.py --serve      # the gallery in a browser
+python claude-design/preview/check.py             # before every report
+```
+
+The house on a board is the committed render of the invented example home
+(`/docs/images/test-house-home.png`, `test-house-night.png`), by path. No image is stored here.
+
+## Adding a feature
+
+1. `design/<feature>.jsx` with a head that lists its boards and requirement ids, sample data
+   in constants at the top, `TH.board('<section>', '<id>', {...})` per screen and state.
+2. `design/NN-<feature>-spec.md` and `design/<feature>-brief.md`.
+3. One script line in `design/index.html` after the existing features, one row in the table
+   above, one changelog line below. Run `check.py`.
+
+## Changelog
+
+- 2026-11-29 preview: Babel is downloaded by `preview/fetch_vendor.py` instead of committed (the repository's address check misreads its version strings)
+- 2026-11-29 layouts: variants `ly-home-mixed-night-a` and `-b` for the owner's choice; design review round 1 worked in (`design/00-foundation-spec.md`, 11.6)
+- 2026-11-29 foundations, components, layouts: first version of tokens, shared components and the frame of a screen (`design/00-foundation-spec.md`)

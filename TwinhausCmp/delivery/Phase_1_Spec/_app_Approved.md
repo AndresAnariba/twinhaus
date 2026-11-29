@@ -49,7 +49,7 @@ Build order: _foundation, then the slugs above in this order.
 - Auth: Home Assistant token and the user's Claude API key in the platform keystore, never in code, logs or the repo (CLAUDE.md privacy rules).
 - Errors: a failed command reverts the model and shows a short message.
 - Offline: Home Assistant unreachable = last known states, greyed, with a "not connected" banner; controls disabled until it reconnects.
-- Localization: English, German and Spanish in the first version.
+- Localization: "Actually, only do English" (2026-11-29): English only in the first version.
 - Live feedback: every change shows at once in the model, then is confirmed by Home Assistant.
 - Privacy: the assistant sends words, names and states to the chosen provider (Google for Firebase), only after the user switches it on.
 - Builds: everyone builds with their own home's files and brings their own Firebase project; house package loader later. Variants mock (example home, fake Home Assistant) and real.

@@ -1,17 +1,24 @@
-Verdict: fix
+Verdict: pass
 
-Unit `speakers`, round 1, 2026-11-29. All 15 boards rendered in light and dark and looked at. `check.py`: ok. No gradient, glow, emoji, uppercase label, pill or hype copy found; values are tokens, raw values are the sample covers only. What is open is grouping, two controls that read as something else, and one state that looks unfinished.
+Unit `speakers`, round 2, 2026-11-29. All 15 boards rendered again in light and dark and looked at. `check.py` reports nothing for `speakers.jsx` or its spec (its 23 findings are in another section drawn at the same time). Ten of the eleven findings of round 1 are fixed; one stays as a shared item. Nothing below is a reason for `fix`.
 
-1. `speakers/sp-group-failed` (and `sp-group-content`, `sp-group-changed-tablet`). Sign: collision, no size rule. The sheet is as tall as its content, so with five speakers it fills the screen: on the phone the snackbar lands on the dimmed back button and "Speakers" headline, on the tablet the sheet starts under the status bar and runs off the bottom edge with no space under "Apply". A sixth speaker pushes "Apply" off the screen. Fix: give the sheet a largest height that leaves the `AppBar` zone free; the speaker list scrolls inside it, `PanelHead` and "Apply" stay fixed, `space-4` under "Apply" on the tablet. The notice then stands in free scrim. Say the rule in spec section 3.
-2. `speakers/sp-group-content`, `-changed`, `-failed`, `-changed-tablet`. Sign: groups closer to their neighbours than to their own items. A speaker's slider stands about as far from its own name (54) as from the next speaker's name (47); name, slider, name, slider read as one even stripe, and it is not clear which slider belongs to which name. Fix: slider tight under its row (no more than `space-2` between them) and `space-4` between speakers, or the `Row` hairline between speakers.
-3. `speakers/sp-group-*`. Sign: a control that reads as another. Several speakers can be checked, but the mark is the round `choice` disc, which the app uses for "pick one" (and which looks like a radio button). Fix: a mark that says "many" from the shared set; if the shared set has none, this is a gap to report (a shared change), not something to draw locally.
-4. `speakers/sp-playing-plain`. Sign: a state that looks unfinished; equal things not the same. The card shows the `fill` and `wave` stand-in when there is no cover, the now-playing view drops the cover altogether: three small things at the top of an empty page, and one centred pause button under left-set text. Fix: keep `Cover large` with its `fill` and `wave` stand-in, so both now-playing boards have the same build; only progress, previous, next, shuffle and repeat fall away.
-5. `speakers/sp-playing-content`, `-tablet`. Sign: two things that look the same and are not. The progress bar (`inverse` on `track`, `size-track`) is the volume slider's line without the thumb, two rows above it; it invites a drag the spec does not have. Its ends also stand on the gutter (24) while the slider's line is set in by the thumb (38), so the two lines miss each other. Fix: the played part in `sound` (the state colour of what plays, used nowhere else on this view but the dot) or `text-tertiary`, so it reads as a reading, not a control.
-6. `speakers/sp-list-content` and every list board. Sign: hierarchy from weight; every element highlighted. "Group" stands four times on one screen in ink `label`, heavier than the speaker's name beside it in `body`; the eye goes down the right edge, not the names. Fix: the quiet button in `text-secondary` (`Button tone`), so the name leads and "Group" is found when looked for.
-7. `speakers/sp-list-content` and every list board. Sign: groups closer to their neighbours than to their own items. "Volume" stands nearer to the cover above it (about 19) than to its own slider (about 32). Fix: `space-3` between the track row and the `LabeledSlider`.
-8. `speakers/sp-playing-content`, `-plain`, `-tablet`. Sign: a mark with no meaning where it stands. The `LightDot` leads the artist's name; on a card it leads the state line. Beside "The Low Tide" it says nothing, and paused it is a grey dot before a name. Fix: drop it here, or lead a `caption` line with the state and room as on the card ("Playing, Living room").
-9. `speakers/sp-playing-content`. Sign: the main control is not the largest. Play and pause is `size-control` on `fill`, the same as on a card and smaller than the cover, the switch row and the segmented control around it. Fix within tokens: `IconButton` at `size-tile` for play and pause on this view only; if the shared button has no such size, leave it and say so.
-10. `speakers/sp-list-content`, `-volume`, `-offline`, `-failed`, `-unreachable`. Sign: collision. The gesture bar crosses the last card's line ("Nothing playing, Office, not in the model yet" reads as struck through). Fix: cut the board so the bar falls on a gap or on the card's `surface`, or state in the spec that the page ends `board-nav` plus `space-4` under the last card (as `sp-list-scrolled` shows).
-11. `speakers/sp-playing-content`. Spec gap, not a look: the `AppBar` title is the speakers' names; three names do not fit. Fix: say the rule (one line with an ellipsis, or "Soundbar and 2 more") in spec section 4.
+Fixed, seen in the renders:
+- 1 `sp-group-*`: the sheet has a largest height, the list scrolls between a fixed head and a fixed "Apply" on a hairline; the notice of `sp-group-failed` stands in the scrim, clear of the back button and the headline; the tablet sheet ends inside the screen with `space-4` under "Apply".
+- 2 `sp-group-*`: a slider sits under its own speaker, `space-4` to the next one.
+- 3 `sp-group-*`: a box mark for "several" (local `CheckMark`), no longer the round `choice` disc.
+- 4 `sp-playing-plain`: the cover's `fill` and `wave` stand-in is kept; both now-playing boards have the same build.
+- 5 `sp-playing-content`, `-tablet`: the played part is `sound` (`text-tertiary` when paused); it no longer reads as a second slider.
+- 6 list boards: "Group" in `text-secondary`; the names lead.
+- 7 list boards: `space-3` over the volume label.
+- 8 now-playing boards: the dot before the artist is gone.
+- 10 list boards: the gesture bar no longer crosses a line of text.
+- 11 spec section 4: the title rule ("Soundbar and 2 more", then an ellipsis).
 
-Not findings: cards on a page (decision 1, the reason holds), one column on the tablet (decision 6, the owner's), the slider's line set in by its thumb (shared), the stale look when not connected (reads well in both themes).
+Open, for the next shared pass (spec section 8 and 9.11), not for this unit:
+1. `speakers/sp-playing-content`, round 1 finding 9. Play and pause is `size-control`, no larger than on a card: the shared `IconButton` has one size. Fix there: a second size at `size-tile`.
+2. `speakers/sp-group-*`. `CheckMark` is local, and `radius-xs` on a `size-icon` box is a third of its side, rounder than the rest of the scale's ratio. Fix there: `Row trailing` for "several", with a radius the tokens settle.
+3. `speakers/sp-group-*`. The largest height of a sheet is drawn here with a cut list. Fix there: `Sheet` with a fixed head and foot and a scrolling middle.
+
+Notes for the owner's look at the gallery, no action asked:
+- `speakers/sp-playing-plain`: the `wave` icon at `size-icon` is small in the large stand-in; it reads as "no cover", and is quiet, but the square is nearly empty.
+- `speakers/sp-list-failed`: the snackbar covers the volume row of the third card; a snackbar covers something wherever it stands.

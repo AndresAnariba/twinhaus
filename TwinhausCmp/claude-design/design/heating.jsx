@@ -3,7 +3,8 @@
  * Spec: 07-heating-spec.md. Brief: heating-brief.md.
  * Uses the shared components of window.TH, among them Page, Row, DeviceList (the radiator rows of
  * device-control), StateBlock and Snackbar. Local compositions (spec section 6): Dial (the ring for a
- * room's target temperature with "Boost" in its centre), Panes (list and room side by side on a tablet,
+ * room's target temperature with "Boost" in its centre, a mark for the measured temperature, minus and
+ * plus under its ends), Figure, Boost, Panes (list and room side by side on a tablet,
  * the same arrangement as in rooms.jsx).
  * Heating schedules and the holiday pause belong to automations; here only their names are shown.
  *
@@ -27,7 +28,7 @@
  */
 (function () {
   const v = TH.v;
-  const { Text, Button, Row, LightDot, StateBlock, Snackbar, StatusBar, AppBar, Page, DeviceList } = TH;
+  const { Text, Button, IconButton, Row, LightDot, StateBlock, Snackbar, StatusBar, AppBar, Page, DeviceList } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home in the evening, all invented) ---- */
   /* The range and the step are what Home Assistant reports for the radiator (R-10). */
@@ -86,10 +87,13 @@
   };
 
   /* The ring: where it starts and how far it goes, in degrees clockwise from the top. Geometry, not design values. */
-  /* notch: where the mark of a measured temperature starts and ends, in percent of the ring's radius. */
-  const ARC = { start: -135, sweep: 270, notch: [41, 46] };
+  /* clear: the degrees of ring that half a thumb plus the mark's width take (half of size-thumb plus
+     border-focus, on the ring's radius): a mark closer to the target than this is not drawn.
+     notch: where the mark of a measured temperature starts and ends, in percent of the ring's radius. */
+  const ARC = { start: -135, sweep: 270, notch: [47, 53], clear: 6.7 };
 
   const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
+  const middle = { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' };
   const roomOf = (key) => ROOMS.filter((room) => room.key === key)[0];
 
   /* ---- Heating: the list ------------------------------------------------------------------------- */
@@ -114,7 +118,8 @@
     const angle = (ARC.start + ARC.sweep * t) * Math.PI / 180;
     return [50 + radius * Math.sin(angle), 50 - radius * Math.cos(angle)];
   };
-  /* The mark of a measured temperature: a short line inside the ring, pointing at its place. */
+  /* The mark of a measured temperature: a short line across the ring at its place; the thumb covers it
+     when the room has reached the target. */
   const notch = (t) => {
     const from = point(t, ARC.notch[0]);
     const to = point(t, ARC.notch[1]);
@@ -128,32 +133,65 @@
 
   /* t: where the target stands, or null when there is none to show. heat: the thumb carries the heat dot
      (as a lamp's slider carries its light). disabled: it can't be turned. children: the centre (the target
-     and "Boost"). foot: what stands in the opening of the ring (the measured temperature). */
-  function Dial({ t, heat, disabled, children, foot }) {
+     and "Boost"). foot: what stands in the opening of the ring (the measured temperature). marks: where the
+     measured temperatures stand, 0..1. Minus and plus stand under the two ends of the ring: one step each. */
+  function Dial({ t, heat, disabled, children, foot, marks = [] }) {
+    const step = disabled ? 'disabled' : 'default';
     const size = 'calc(' + v('panel-width') + ' - 2 * ' + v('space-12') + ')';
     const half = 'calc(' + v('size-thumb') + ' / 2)';
     const line = { fill: 'none', strokeWidth: v('size-track'), strokeLinecap: 'round' };
     const thumb = t === null ? null : point(t);
     return (
       <div style={{ position: 'relative', width: size, height: size, margin: '0 auto' }}>
-        <div style={{ position: 'absolute', top: half, left: half, right: half, bottom: half, opacity: disabled ? v('opacity-disabled') : 1 }}>
-          <svg viewBox="0 0 100 100" aria-hidden="true" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
+        <div style={{ position: 'absolute', top: half, left: half, right: half, bottom: half }}>
+          <svg viewBox="0 0 100 100" aria-hidden="true" style={{ width: '100%', height: '100%', overflow: 'visible', opacity: disabled ? v('opacity-disabled') : 1 }}>
             <path d={sweep(1)} vectorEffect="non-scaling-stroke" style={{ ...line, stroke: v('track') }} />
             {thumb ? <path d={sweep(t)} vectorEffect="non-scaling-stroke" style={{ ...line, stroke: v('inverse') }} /> : null}
+            {marks.filter((mark) => t === null || Math.abs(mark - t) * ARC.sweep > ARC.clear).map((mark) => (
+              <path key={mark} d={notch(mark)} vectorEffect="non-scaling-stroke" style={{ ...line, strokeWidth: v('border-focus'), stroke: v('text-secondary') }} />
+            ))}
           </svg>
           {thumb ? (
             <div style={{
               position: 'absolute', left: thumb[0].toFixed(2) + '%', top: thumb[1].toFixed(2) + '%', transform: 'translate(-50%, -50%)',
-              width: v('size-thumb'), height: v('size-thumb'), borderRadius: v('radius-full'), background: v('knob'),
-              border: v('border') + ' solid ' + v('hairline'), boxShadow: v('shadow-1'), display: 'flex', alignItems: 'center', justifyContent: 'center'
+              width: v('size-thumb'), height: v('size-thumb'), borderRadius: v('radius-full'), background: v(disabled ? 'page' : 'knob'),
+              border: v('border') + ' solid ' + v(disabled ? 'outline' : 'hairline'), boxShadow: disabled ? 'none' : v('shadow-1'),
+              display: 'flex', alignItems: 'center', justifyContent: 'center'
             }}>
-              {heat ? <LightDot tone="heat" /> : null}
+              {heat && !disabled ? <LightDot tone="heat" /> : null}
             </div>
           ) : null}
         </div>
         <div style={{ ...whole, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: v('space-2') }}>{children}</div>
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: v('space-6'), display: 'flex', justifyContent: 'center' }}>{foot}</div>
+        <div style={{ position: 'absolute', left: v('space-8'), right: v('space-8'), bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <IconButton icon="minus" state={step} />
+          {foot}
+          <IconButton icon="plus" state={step} />
+        </div>
       </div>
+    );
+  }
+
+  /* The target: the digits stand on the dial's axis, the degree sign hangs outside the centred box.
+     instead: words in the figure's place (the figure keeps its height, so "Boost" never moves). */
+  function Figure({ target, tone, instead }) {
+    return (
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Text role="display" tone={tone} style={{ position: 'relative', visibility: instead ? 'hidden' : 'visible' }}>
+          {target.slice(0, -1)}<span style={{ position: 'absolute', left: '100%' }}>{target.slice(-1)}</span>
+        </Text>
+        {instead ? <Text role="body" tone="text-secondary" style={{ position: 'absolute', whiteSpace: 'nowrap' }}>{instead}</Text> : null}
+      </div>
+    );
+  }
+
+  /* A running boost: the quiet button with a ring in ink (the ring of a SceneTile: "the one that is on"),
+     so it is never the brightest block of the screen at night. */
+  function Boost({ state, blocked }) {
+    return (
+      <span style={{ display: 'inline-flex', borderRadius: v('radius-sm'), boxShadow: state === 'active' ? '0 0 0 ' + v('border-focus') + ' ' + v('text') : 'none' }}>
+        <Button kind="secondary" state={blocked ? 'disabled' : 'default'}>{COPY.boost}</Button>
+      </span>
     );
   }
 
@@ -165,20 +203,22 @@
     const gone = d.blocked === 'unreachable';
     const stale = d.blocked === 'stale';
     const one = d.radiators.length === 1 ? d.radiators[0] : null;
-    const foot = one ? (
+    const foot = one && !gone ? (
       <span style={{ display: 'flex', alignItems: 'center', gap: v('space-2') }}>
         <span style={{ display: 'flex', opacity: stale ? v('opacity-disabled') : 1 }}><LightDot {...one.dot} /></span>
         <Text role="caption" tone="text-secondary">{one.summary}</Text>
       </span>
     ) : null;
+    const place = (value) => Math.min(1, Math.max(0, (value - range.min) / (range.max - range.min)));
+    const marks = d.radiators.filter((radiator) => radiator.now !== null).map((radiator) => place(radiator.now));
     return (
-      <div style={{ paddingTop: v('space-4') }}>
+      <div>
         <Text role="body" style={{ textAlign: 'center', marginBottom: v('space-4') }}>{d.mode}</Text>
-        <Dial t={gone ? null : (d.value - range.min) / (range.max - range.min)} heat={d.heating && !d.blocked} disabled={Boolean(d.blocked)} foot={foot}>
-          {gone ? null : <Text role="display" tone={stale ? 'text-secondary' : 'text'}>{d.target}</Text>}
-          {d.boost ? <Button kind={d.boost === 'active' ? 'primary' : 'secondary'} state={d.blocked ? 'disabled' : 'default'}>{COPY.boost}</Button> : null}
+        <Dial t={gone ? null : place(d.value)} heat={d.heating} disabled={Boolean(d.blocked)} foot={foot} marks={marks}>
+          <Figure target={gone ? '0°' : d.target} tone={stale ? 'text-secondary' : 'text'} instead={gone ? COPY.unreachable : null} />
+          {d.boost ? <Boost state={d.boost} blocked={d.blocked} /> : null}
         </Dial>
-        {one ? null : <DeviceList devices={d.radiators.map((radiator) => ({ ...radiator, target: null }))} stale={stale} />}
+        {one ? null : d.radiators.map((radiator) => <DeviceList key={radiator.name} devices={[{ ...radiator, target: null }]} stale={stale} />)}
       </div>
     );
   }
@@ -194,9 +234,9 @@
             <HeatingList current={current} />
           </div>
           <div style={{ width: v('border'), flex: 'none', background: v('hairline'), marginTop: v('board-status') }} />
-          <div style={{ width: v('content-max'), flex: 'none' }}>
+          <div style={{ width: v('panel-width'), flex: 'none', display: 'flex', flexDirection: 'column' }}>
             <AppBar title={title} back={false} />
-            {children}
+            <div style={{ ...middle, paddingBottom: v('board-nav') }}>{children}</div>
           </div>
         </div>
       </div>
@@ -209,7 +249,12 @@
   const list = (extra) => () => <Page title={COPY.heating} banner={extra && extra.stale ? 'offline' : null}><HeatingList {...extra} /></Page>;
   const dial = (state) => () => (
     <Page title={roomOf(DIAL[state].room).name} banner={DIAL[state].blocked === 'stale' ? 'offline' : null}>
-      <RoomDial state={state} />
+      {/* The block stands in the middle of the height between the page's head and the navigation bar:
+          the hidden AppBar is the head's height. */}
+      <div style={{ ...whole, bottom: v('board-nav'), display: 'flex', flexDirection: 'column', maxWidth: v('content-max'), margin: '0 auto' }}>
+        <div style={{ visibility: 'hidden' }}><AppBar title={roomOf(DIAL[state].room).name} /></div>
+        <div style={middle}><RoomDial state={state} /></div>
+      </div>
       {DIAL[state].failed ? (
         <div style={{ position: 'absolute', left: v('space-4'), right: v('space-4'), bottom: 'calc(' + v('board-nav') + ' + ' + v('space-4') + ')' }}>
           <Snackbar text={DIAL[state].failed} />

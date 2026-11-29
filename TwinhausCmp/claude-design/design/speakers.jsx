@@ -3,7 +3,7 @@
  * Spec: 08-speakers-spec.md. Brief: speakers-brief.md.
  * Uses the shared components of window.TH (Page, Row, LabeledSlider, Slider, Sheet, PanelHead, StateBlock,
  * Snackbar, the icons previous and next). Local compositions (spec section 8): Cover (a stand-in for the
- * cover Home Assistant delivers), Transport, SpeakerCard, GroupSheet, Playing.
+ * cover Home Assistant delivers), Transport, SpeakerCard, CheckMark, GroupSheet, Playing.
  *
  * Boards (requirement ids)
  *   sp-list-content          Speakers: one card per speaker, a group on one card, by room (R-1.1, R-2.1 to R-2.6, R-10.2, R-11.1 to R-11.3, R-14.3)
@@ -135,7 +135,7 @@
     const blocked = stale || gone;
     const look = blocked ? 'disabled' : 'default';
     const volume = members.reduce((sum, speaker) => sum + speaker.volume, 0) / members.length;
-    const group = <div style={{ marginRight: 'calc(-1 * ' + v('space-4') + ')' }}><Button kind="quiet" size="control-sm" state={look}>{COPY.group}</Button></div>;
+    const group = <div style={{ marginRight: 'calc(-1 * ' + v('space-4') + ')' }}><Button kind="quiet" size="control-sm" tone="text-secondary" state={look}>{COPY.group}</Button></div>;
     return (
       <div style={{ background: v('surface'), border: v('border') + ' solid ' + v('hairline'), borderRadius: v('radius-md'), paddingBottom: v('space-2') }}>
         {members.map((speaker, i) => (
@@ -150,7 +150,7 @@
             trailing={<Transport playing={lead.state === 'playing'} skip={lead.can.skip} state={look} flush />} divider={false}
           />
         ) : null}
-        <div style={{ padding: '0 ' + v('space-4') }}>
+        <div style={{ padding: v('space-3') + ' ' + v('space-4') + ' 0' }}>
           <LabeledSlider
             label={grouped ? COPY.groupVolume : COPY.volume} valueText={gone ? null : percent(volume)} value={gone ? 0 : volume}
             state={blocked ? 'disabled' : pressed ? 'pressed' : 'default'}
@@ -173,25 +173,44 @@
     );
   }
 
+  /* A check that says "several": a box, not the round mark of "one of these". Local until the shared Row
+     has it (spec section 8). */
+  function CheckMark({ checked }) {
+    return (
+      <span style={{
+        width: v('size-icon'), height: v('size-icon'), flex: 'none', borderRadius: v('radius-xs'), display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: checked ? v('inverse') : 'transparent', color: v('text-on-inverse'), border: checked ? 'none' : v('border') + ' solid ' + v('outline')
+      }}>
+        {checked ? <Icon name="check" size="icon-sm" /> : null}
+      </span>
+    );
+  }
+
   /* "All speakers": every speaker with a check and its own volume. checked: the speakers that will play
-     together. changed: the checks differ from the group as it is, so "Apply" does something. */
+     together. changed: the checks differ from the group as it is, so "Apply" does something.
+     The head and "Apply" stay; the list between them scrolls. The board shows SHEET.rows speakers and the
+     top of the next one: the sheet's largest height leaves the page's head and the line of a notice free. */
+  const SHEET = { rows: 3 };
+  const unit = v('size-row') + ' - ' + v('space-2') + ' + ' + v('size-touch') + ' + ' + v('space-4');
   function GroupSheet({ checked, changed, notice, tablet }) {
     return (
       <Sheet peek={false} handle={false} nav={!tablet} narrow={tablet} notice={notice ? <Snackbar text={notice} /> : null}>
         <PanelHead title={COPY.all} summary={COPY.allLine} trailing={<IconButton icon="close" kind="fill" />} />
-        {Object.keys(SPEAKERS).map((key) => {
-          const speaker = SPEAKERS[key];
-          return (
-            <div key={key}>
-              <Row title={speaker.name} subtitle={speaker.room} trailing={checked.indexOf(key) < 0 ? 'choice' : 'check'} divider={false} />
-              <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2'), padding: gutter }}>
-                <div style={{ flex: 1 }}><Slider value={speaker.volume} /></div>
-                <Text role="label" tone="text-secondary" style={{ width: v('size-control-sm'), textAlign: 'right' }}>{percent(speaker.volume)}</Text>
+        <div style={{ height: 'calc(' + SHEET.rows + ' * (' + unit + ') + ' + v('size-control') + ')', overflow: 'hidden' }}>
+          {Object.keys(SPEAKERS).map((key) => {
+            const speaker = SPEAKERS[key];
+            return (
+              <div key={key} style={{ marginBottom: v('space-4') }}>
+                <Row title={speaker.name} subtitle={speaker.room} trailing={<CheckMark checked={checked.indexOf(key) >= 0} />} divider={false} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2'), padding: gutter, marginTop: 'calc(-1 * ' + v('space-2') + ')' }}>
+                  <div style={{ flex: 1 }}><Slider value={speaker.volume} /></div>
+                  <Text role="label" tone="text-secondary" style={{ width: v('size-control-sm'), textAlign: 'right' }}>{percent(speaker.volume)}</Text>
+                </div>
               </div>
-            </div>
-          );
-        })}
-        <div style={{ padding: v('space-4') + ' ' + v('space-6') + ' ' + v('space-2') }}>
+            );
+          })}
+        </div>
+        <div style={{ padding: v('space-4') + ' ' + v('space-6') + ' ' + v(tablet ? 'space-4' : 'space-2'), borderTop: v('border') + ' solid ' + v('hairline') }}>
           <Button full state={changed ? 'default' : 'disabled'}>{COPY.apply}</Button>
         </div>
       </Sheet>
@@ -206,13 +225,10 @@
     const words = (
       <div style={{ flex: 1, minWidth: 0 }}>
         <Text role="headline" style={clip}>{track.title}</Text>
-        <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2') }}>
-          {dot(lead)}
-          <Text role="body" tone="text-secondary" style={clip}>{track.artist}</Text>
-        </div>
+        <Text role="body" tone="text-secondary" style={clip}>{track.artist}</Text>
       </div>
     );
-    const cover = track.art ? <Cover art={track.art} large /> : null;
+    const cover = <Cover art={track.art} large />;
     return (
       <div>
         {side ? (
@@ -222,14 +238,14 @@
           </div>
         ) : (
           <div>
-            {cover ? <div style={{ padding: v('space-2') + ' ' + v('space-12') + ' ' + v('space-6') }}>{cover}</div> : null}
-            <div style={{ display: 'flex', padding: (cover ? '0 ' : v('space-2') + ' ') + v('space-6') + ' 0' }}>{words}</div>
+            <div style={{ padding: v('space-2') + ' ' + v('space-12') + ' ' + v('space-6') }}>{cover}</div>
+            <div style={{ display: 'flex', padding: gutter }}>{words}</div>
           </div>
         )}
         {lead.can.progress ? (
           <div style={{ padding: v('space-6') + ' ' + v('space-6') + ' 0' }}>
             <div style={{ height: v('size-track'), borderRadius: v('radius-full'), background: v('track'), overflow: 'hidden' }}>
-              <div style={{ width: Math.round(track.progress * 100) + '%', height: '100%', background: v('inverse') }} />
+              <div style={{ width: Math.round(track.progress * 100) + '%', height: '100%', background: v(lead.state === 'playing' ? 'sound' : 'text-tertiary') }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: v('space-2') }}>
               <Text role="caption" tone="text-secondary">{track.at}</Text>

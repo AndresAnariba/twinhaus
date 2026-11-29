@@ -34,6 +34,8 @@ and the measured temperature below, like the radiator app. For everyone who uses
 - Two pages on a phone (the list, a room's dial); side by side on a tablet, as Rooms.
 - The heating mark is the light dot in `heat`, in the row and in the dial's thumb.
 - The target figure shares the centre of the dial with "Boost".
+- Decided by the orchestrator (owner delegated): minus and plus under the ends of the ring,
+  a mark on the ring for the measured temperature, a running "Boost" shown as a ring.
 
 ## Out of scope
 
@@ -44,4 +46,4 @@ house (house-view).
 ## Open
 
 `07-heating-spec.md`, section 7: the token `size-dial`, different targets in one room, a
-running boost in the list, minus and plus beside the dial.
+running boost in the list.

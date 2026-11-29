@@ -41,7 +41,8 @@
     { state: 'default', icon: 'lamp', label: 'All lights off' },
     { state: 'pressed', icon: 'lamp', label: 'All lights off' },
     { state: 'active', icon: 'lamp', label: 'Lights back on' },
-    { state: 'disabled', icon: 'lamp', label: 'All lights off' }
+    { state: 'disabled', icon: 'lamp', label: 'All lights off' },
+    { state: 'switched', icon: 'lamp', label: 'All lights off' }
   ];
   const MODES = ['System', 'Light', 'Dark'];
   const ADDRESS = { placeholder: 'https://home.example.com', value: 'https://home.example.com' };

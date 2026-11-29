@@ -4,9 +4,10 @@ Boards: `sp-*` (15, `speakers.jsx`): Speakers 7, All speakers 3, now playing 2, 
 Requirement ids: R-1 to R-17 of `speakers` (R-3, R-4.1, R-4.2, R-6.3, R-7, R-9.3 and R-17.2
 have no board of their own: they are behaviour, section 6).
 New tokens: none.
-New components: none shared. Local: `Cover`, `Transport`, `SpeakerCard`, `GroupSheet`,
-`Playing`. Shared changes asked for: section 8.
-Status: drawn 2026-11-29; waits for the design review and the owner.
+New components: none shared. Local: `Cover`, `Transport`, `SpeakerCard`, `CheckMark`,
+`GroupSheet`, `Playing`. Shared changes asked for: section 8.
+Status: drawn 2026-11-29; design review round 1 worked in (10 of 11 findings; finding 9
+stays, section 9.11); waits for the second review and the owner.
 
 Sections: 1 Speakers, 2 A card, 3 All speakers, 4 Now playing, 5 Tablet, 6 Interactions,
 7 Motion, 8 Local compositions and gaps, 9 Decisions and open points, 10 Raw values.
@@ -23,7 +24,8 @@ is listed, also one that is not in the model yet (R-10.1).
 
 Cards stand `space-2` inside the page's edges with `space-2` between them; their content has
 `space-4` inside, so it starts on the page's gutter, under the headline. The page scrolls
-under the navigation bar.
+under the navigation bar and ends `board-nav` plus `space-4` under the last card
+(`sp-list-scrolled`), so the last card always comes clear of the bar.
 
 | Board | State | Scenario |
 |---|---|---|
@@ -47,15 +49,16 @@ banner says it has not.
    own volume ("Playing, Living room, 30%"; R-2.4, R-2.5, R-10.2). The dot is `sound` while it
    plays and the flat off dot otherwise. A speaker not in the model yet ends its line with
    "not in the model yet". At the end of the first row the quiet `control-sm` button "Group"
-   (opens section 3); its label ends on the card's inner edge.
+   in `text-secondary` (opens section 3), so the name leads the line; its label ends on the
+   card's inner edge.
 2. What plays, when there is something: a `Row` led by the cover (`size-control`,
    `radius-xs`, `hairline` edge; no cover: `fill` with the icon `wave` in `text-tertiary`),
    the title in `body`, the artist in `caption`, both on one line with an ellipsis (R-2.1,
    R-14.3). At its end the transport: `previous`, play or pause as `IconButton` `fill`,
    `next`, gap `space-1`; previous and next only where the speaker offers them (R-14.7), and
    then the last icon ends on the card's inner edge.
-3. `LabeledSlider` "Volume" with the value in percent; on a group "Group volume" with the
-   mean of its speakers (R-13).
+3. `space-3` lower the `LabeledSlider` "Volume" with the value in percent; on a group
+   "Group volume" with the mean of its speakers (R-13).
 
 | State word | Dot | Track row | Volume |
 |---|---|---|---|
@@ -68,11 +71,24 @@ The stop button is the pause icon and is named "Pause" for a screen reader (R-4.
 
 ## 3 All speakers (`sp-group-*`)
 
-A `Sheet` without handle over `Scrim`, as tall as its content, opened by "Group" on a card.
-`PanelHead` "All speakers", line "Checked speakers play together", the close button. Then
-every speaker in the order of the page: a `Row` with name and room that ends in the check
-(`trailing="check"` or `"choice"`), and under it the speaker's own `Slider` with its value in
-`label` `text-secondary` at the end (R-12.1). Last a primary full-width `Button` "Apply".
+A `Sheet` without handle over `Scrim`, opened by "Group" on a card. `PanelHead` "All
+speakers", line "Checked speakers play together", the close button. Then every speaker in
+the order of the page: a `Row` with name and room that ends in the `CheckMark`, and the
+speaker's own `Slider` with its value in `label` `text-secondary` at the end (R-12.1). Last
+a primary full-width `Button` "Apply".
+
+Height: as tall as its content, but never taller than the window less the page's head
+(status bar, `AppBar`, headline) and the line of a notice (`size-control` with `space-4`
+above and below). `PanelHead` and "Apply" stay; the speakers scroll between them, and a
+`hairline` stands over "Apply". The boards show three speakers and the top of the fourth.
+A notice then stands on the scrim under the page's head. On a tablet `space-4` under "Apply".
+
+One speaker is one block: the slider stands `space-2` closer to its row than the row's own
+padding leaves it, and `space-4` separates the blocks.
+
+`CheckMark` (local, section 8): a box of `size-icon` with `radius-xs`; unchecked an edge of
+`border` in `outline`, checked `inverse` with the icon `check` in `text-on-inverse`. A box,
+because several can be checked; the round mark of `Row` means "one of these".
 
 The checks as the sheet opens are the card's group. "Apply" is disabled (flat) until the
 checks differ from it.
@@ -95,15 +111,21 @@ speaker's name (R-8.2).
 ## 4 Now playing (`sp-playing-*`)
 
 Opened by a tap on a card's track row. A `Page` with the compact `AppBar`: back and the
-speakers' names in `title`. Under it:
+speakers' names in `title` on one line: one name, two names with a comma, from three on the
+first and the count ("Soundbar and 2 more"); what still does not fit ends with an ellipsis.
+Under it:
 
-1. The cover, a square with `space-12` at each side, `radius-sm`, `hairline` edge.
-2. `space-6` lower the title in `headline` and the artist in `body` `text-secondary` after
-   the `LightDot`, each on one line.
-3. Progress (R-14.4): a bar `size-track` high in `track`, the part played in `inverse`; under
-   it, `space-2` lower, the place and the length in `caption`. It is not a slider: the spec
-   has no seeking.
-4. The transport, centred, gap `space-6`.
+1. The cover, a square with `space-12` at each side, `radius-sm`, `hairline` edge. Without a
+   cover the same square in `fill` with the icon `wave`, as on the card, so the view is built
+   the same for every speaker.
+2. `space-6` lower the title in `headline` and the artist in `body` `text-secondary`, each
+   on one line. No dot here: the state is in the bar and the button.
+3. Progress (R-14.4): a bar `size-track` high in `track`, the part played in `sound` while
+   it plays and in `text-tertiary` while paused; under it, `space-2` lower, the place and
+   the length in `caption`. It is a reading, not a slider (the spec has no seeking), which
+   is why it is not in the slider's ink.
+4. The transport, centred, gap `space-6`. Play and pause is `size-control` as everywhere
+   (section 9.11).
 5. `Row` "Shuffle" with a `Switch` (R-14.5).
 6. "Repeat" as `ControlLabel` over a `Segmented` "Off", "All", "One" (R-14.6).
 7. `LabeledSlider` "Volume" or "Group volume", as on the card.
@@ -113,7 +135,7 @@ Each part is there only when the speaker supports it (R-14.7); what is left move
 | Board | State | Scenario |
 |---|---|---|
 | `sp-playing-content` | a group, everything supported | R-14.1, R-14.2, R-14.4 to R-14.6 |
-| `sp-playing-plain` | a stream on a speaker with none of it: no cover, no progress, no previous and next, no shuffle, no repeat | R-14.7 |
+| `sp-playing-plain` | a stream on a speaker with none of it: the stand-in for the cover, no progress, no previous and next, no shuffle, no repeat | R-14.7 |
 
 Not connected, the view follows the card: banner, dot and controls stepped back. Not drawn.
 
@@ -160,7 +182,7 @@ One column of `content-max`, centred, as the foundation says for a page.
 ## 8 Local compositions and gaps
 
 Local in `speakers.jsx`: `Cover` (a stand-in drawn in code; in the app the picture Home
-Assistant delivers, cut square), `Transport`, `SpeakerCard`, `GroupSheet`, `Playing`.
+Assistant delivers, cut square), `Transport`, `SpeakerCard`, `CheckMark`, `GroupSheet`, `Playing`.
 
 Shared changes asked for (not made: the shared files were not edited in this pass):
 
@@ -168,7 +190,9 @@ Shared changes asked for (not made: the shared files were not edited in this pas
 |---|---|
 | `Transport` on `TH`, used by `SpeakerPanel` | the panel of device-control builds the same three buttons (rule of two) |
 | a card on a page as a shared part (`surface`, `hairline`, `radius-md`, content on the gutter) | the foundation names "cards on a page" for `radius-md` but has no component; the first second user moves it |
-| `Sheet notice` when the sheet is nearly as tall as the screen | on `sp-group-failed` the snackbar lands on the page's back button; a tall sheet should carry the notice inside its top edge |
+| `Sheet` with a largest height, a fixed head and foot and a list that scrolls between them | section 3's rule is drawn here with a cut list; every tall sheet needs it |
+| `Row trailing` for "several of these" (a box with the check) | `CheckMark` is local; the shared marks are round and mean "one of these". The box uses `radius-xs` on `size-icon`; a smaller radius token may be wanted |
+| `IconButton` in a second size (`size-tile`) | review finding 9: the main control of now playing is no larger than the others |
 | `WORDS.groupHelp` in `SpeakerPanel` ("Change the group under Speakers in the menu") | still true; the button there could open "All speakers" directly |
 | the list-and-detail panes of `rooms.jsx` (`Panes`) on `TH` | Speakers beside now playing on a tablet would use them; without them the tablet keeps one column |
 
@@ -195,6 +219,9 @@ Shared changes asked for (not made: the shared files were not edited in this pas
    "Shuffle", "Repeat", "Off", "All", "One".
 10. Not drawn: loading (there is none), now playing while not connected, the sheet with an
     unreachable speaker or a second group, picking what to play (out of scope, OQ-9).
+11. Review finding 9 stays: play and pause on now playing is not larger than on a card,
+    because the shared `IconButton` has one size and the shared files were not edited
+    (section 8).
 
 ## 10 Raw values
 

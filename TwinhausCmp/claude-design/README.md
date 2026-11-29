@@ -1,7 +1,6 @@
 # twinhaus design
 
-The design of the app as text: tokens, shared components and one board per screen and state.
-Agents read this index, then the head of one file, then the section they need.
+The design of the app as text: tokens, shared components and one board per screen and state. Agents read this index, then the head of one file, then the section they need.
 
 ## Design direction
 
@@ -46,6 +45,8 @@ Full rules: `design/00-foundation-spec.md`.
 | rooms | rm | `design/rooms.jsx` | `design/06-rooms-spec.md` | `design/rooms-brief.md` | R-1 to R-25 of rooms |
 | heating | ht | `design/heating.jsx` | `design/07-heating-spec.md` | `design/heating-brief.md` | R-1 to R-17 of heating |
 | speakers | sp | `design/speakers.jsx` | `design/08-speakers-spec.md` | `design/speakers-brief.md` | R-1 to R-17 of speakers |
+| quick-actions | qa | `design/quick-actions.jsx` | `design/09-quick-actions-spec.md` | `design/quick-actions-brief.md` | R-1 to R-27 of quick-actions |
+| vacuum | vc | `design/vacuum.jsx` | `design/09-vacuum-spec.md` | `design/vacuum-brief.md` | R-1 to R-20 of vacuum |
 
 Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is `<section>/<board id>`. Approved ids are never renamed.
 
@@ -64,16 +65,15 @@ The house on a board is the committed render of the invented example home (`/doc
 
 ## Adding a feature
 
-1. `design/<feature>.jsx` with a head that lists its boards and requirement ids, sample data
-   in constants at the top, `TH.board('<section>', '<id>', {...})` per screen and state.
-2. `design/NN-<feature>-spec.md` and `design/<feature>-brief.md`.
-3. One script line in `design/index.html` after the existing features, one row in the table
-   above, one changelog line below. Run `check.py`.
+1. `design/<feature>.jsx` with a head that lists its boards and requirement ids, sample data in constants at the top, `TH.board('<section>', '<id>', {...})` per screen and state.
+2. `design/NN-<feature>-spec.md` and `design/<feature>-brief.md`. One script line in `design/index.html` after the existing features, one row in the table above, one changelog line below. Run `check.py`.
 
 ## Changelog
 
+- 2026-11-29 vacuum: Menu > Vacuum as a house screen (tap rooms, Start, Stop, Dock, mode, suction, water), the rooms as choice rows, cleaning schedules with a page for one (time, days, rooms), several robots, none, failed, not connected, 21 boards (`design/09-vacuum-spec.md`)
+- 2026-11-29 quick-actions: the whole-house actions in the home sheet and the room's actions above its devices, switched as an ink tile with the undo arrow, the three radiator wordings, failed and not connected, 20 boards (`design/09-quick-actions-spec.md`)
 - 2026-11-29 speakers: Menu > Speakers with one card per speaker and one for a group, the sheet "All speakers" with a check and a volume each, the now-playing view with shuffle and repeat in words, 15 boards (`design/08-speakers-spec.md`)
-- 2026-11-29 heating: Menu > Heating with every radiator grouped by room, a room's dial with Boost in its centre, the mode above and the measured temperature below, the list beside the dial on a tablet, 16 boards (`design/07-heating-spec.md`)
+- 2026-11-29 heating: Menu > Heating with every radiator grouped by room, a room's dial with Boost in its centre, the mode above and the measured temperature below and as a mark on the ring, minus and plus, the list beside the dial on a tablet, 16 boards; design review round 1 worked in (`design/07-heating-spec.md`)
 - 2026-11-29 shared pass (components, all six features): `HouseScreen`, `House view`, `Sheet` with mic, `DeviceList`, the four device panels, `SceneTile`, `Reason` moved to the shared files; flat off dot, flat disabled primary button, choice disc, `canvas-veil` behind the status bar; boards `cp-panels-states`, `cp-frame-zoomed`, `-night-tablet` (`design/00-foundation-spec.md`, 8 "Shared pass", 11.7 to 11.9)
 - 2026-11-29 device-linking, shared: design review round 1 worked in (a ring for "this device", quiet banner, ink marker, compact name pages); three ids now end in `-night`; new optional `Banner text action` (`design/04-device-linking-spec.md`, 13.9)
 - 2026-11-29 rooms: Menu > Rooms with a key plan per room, a room's scenes and devices, "Show in the house", renaming, the list beside the room on a tablet, 23 boards; design review round 1 worked in (`design/06-rooms-spec.md`)

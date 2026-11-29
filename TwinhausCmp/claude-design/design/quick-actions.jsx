@@ -123,7 +123,7 @@
   /* The camera of a board: which point of the example home's render stands in the middle of the free
      area and how much closer than the home framing. Stand-ins for the viewer's cameras (spec section 9). */
   const VIEW = {
-    living: { x: 0.33, y: 0.68, zoom: 1.9 }, hall: { x: 0.606, y: 0.608, zoom: 2.2 }, bedroom: { x: 0.52, y: 0.36, zoom: 2.2 }
+    living: { x: 0.33, y: 0.68, zoom: 1.9 }, hall: { x: 0.606, y: 0.608, zoom: 2.2 }, bedroom: { x: 0.56, y: 0.33, zoom: 2.2 }
   };
 
   /* ---- The actions: a grid of two columns of the shared ActionTile ---------------------------------- */

@@ -177,6 +177,13 @@ default; shown on the boards named, not yet on a `cp-*` board:
   no icon, padding `space-4` on both sides, the text in `text-secondary` and the action
   `space-2` after it in `text`; as wide as its words (`dl-banner-shown`, `-night`).
 
+Added with the quick-actions design review (2026-11-29); additive, `active` is unchanged;
+specimen on `cp-buttons-states`:
+- `ActionTile state="switched"`: a quick action that has acted and that the next tap brings
+  back: `fill-pressed`, an inset edge of `border` in `hairline-strong`, the `undo` icon, words
+  in `text`. Never ink: in the rows under it ink is a switch that is on, and a switched
+  action has turned things off (`qa-room-pulled-night`, `10-quick-actions-spec.md`, 1).
+
 Shared pass (2026-11-29, after six features). Fixes the reviews left open, and what three
 files built locally (rule of two). Every part has a specimen on the `cp-*` board named.
 

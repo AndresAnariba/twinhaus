@@ -360,17 +360,21 @@
   }
 
   /* ---- One-tap action ------------------------------------------------------------------ */
-  /* state: default | pressed | active (applied; a second tap switches back) | disabled */
+  /* state: default | pressed | active (applied; a second tap switches back) | disabled |
+     switched (quick-actions: the action has acted and the tap brings the devices back; never ink, because
+     ink beside it is a switch that is on: the deeper fill with an edge and the undo arrow) */
   function ActionTile({ icon, label, state = 'default' }) {
     const active = state === 'active';
+    const switched = state === 'switched';
     return (
       <div style={{
         ...type('label'), height: v('size-tile'), borderRadius: v('radius-sm'), display: 'flex', alignItems: 'center',
         gap: v('space-2'), padding: '0 ' + v('space-3'), whiteSpace: 'nowrap',
-        background: active ? v('inverse') : state === 'pressed' ? v('fill-pressed') : v('fill'),
-        color: active ? v('text-on-inverse') : state === 'disabled' ? v('text-tertiary') : v('text')
+        background: active ? v('inverse') : state === 'pressed' || switched ? v('fill-pressed') : v('fill'),
+        color: active ? v('text-on-inverse') : state === 'disabled' ? v('text-tertiary') : v('text'),
+        boxShadow: switched ? 'inset 0 0 0 ' + v('border') + ' ' + v('hairline-strong') : 'none'
       }}>
-        <Icon name={active ? 'undo' : icon} size="icon-sm" />
+        <Icon name={active || switched ? 'undo' : icon} size="icon-sm" />
         {label}
       </div>
     );

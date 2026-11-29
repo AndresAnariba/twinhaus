@@ -142,6 +142,28 @@ default; shown on the `hc-*` boards named, not yet on a `cp-*` board:
   stands on the keyboard and does not reach the navigation bar (`hc-setup-*`, `hc-setup-typing`).
 - `SidePanel fit`: as tall as its content, anchored at the top (`hc-setup-empty-tablet`).
 
+Added with the settings design review (2026-11-29); optional, the old look is the default;
+shown on the boards named, not yet on a `cp-*` board:
+- `Page` (`shared-house.jsx`): the whole frame of a page that is not the house: `StatusBar`,
+  `AppBar` (`back`, `compact`), the content in one column of `content-max`, `NavHandle` unless
+  `tablet`; `banner`: the connection banner at the end of the AppBar's row; `over`: a dialog
+  centred on a `Scrim` (`set-*`, `hc-connection-*`, `hc-address-*`, `hc-switch-*`).
+- `Masked count tail`: a secret that is never shown in full: round marks of `space-2`, gap
+  `space-1`, then its last characters, in the ink of the text around it (`hc-token-rejected`,
+  `set-assistant-stored`).
+- `Note tone icon title body`: a notice inside a form or a page: icon `icon-sm` in the tone,
+  title `label` in the tone, body `caption` `text-secondary`; no tone = a plain reason without
+  icon; children stand under the body (`hc-setup-http`, `hc-setup-selfsigned`).
+- `Dialog actions`: a question with more than two answers: full-width buttons one under the
+  other, gap `space-2`, the way out last and quiet (`set-privacy-automations`).
+- `Button flat`: disabled the quiet way, like `ActionTile`: `fill` and the label in
+  `text-tertiary` instead of the kind's colour at `opacity-disabled` (`set-assistant-nokey`).
+  Open: whether this becomes the disabled look of every primary button (`03-settings-spec.md`, 10.8).
+- `Button tone`: another ink for the label of a secondary or quiet button, `danger` for an
+  action that deletes (`set-privacy-content`).
+- `Row trailing="external"` and the icon `external` (an arrow leaving a box): the row leaves
+  the app; `text-tertiary`, in the chevron's box (`set-about-content`).
+
 Signature detail: the light dot. A lamp's row, its slider thumb and its swatches show the
 lamp's actual light; radiators, speakers and the vacuum use `heat`, `sound`, `clean`. Off is
 a hollow dot.

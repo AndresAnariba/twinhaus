@@ -1,8 +1,8 @@
 /*
  * twinhaus feature boards: settings. Section "settings", prefix set.
  * Spec: 03-settings-spec.md. Brief: settings-brief.md.
- * Uses the shared components of window.TH. Page, Over, Masked and Notice below are local
- * compositions of them (spec section 9 lists what should move to the shared file).
+ * Uses the shared components of window.TH; the small blocks below (Rows, KeyField, Said)
+ * are local compositions of them.
  * The connection entry (hc-connection-*) and "Devices and model" are drawn by their features.
  *
  * Boards (requirement ids)
@@ -31,7 +31,7 @@
  */
 (function () {
   const v = TH.v;
-  const { Icon, Text, Button, Switch, Segmented, Field, Row, SectionTitle, Dialog, Banner, StatusBar, NavHandle, Scrim, AppBar } = TH;
+  const { Text, Button, Switch, Segmented, Field, Row, SectionTitle, Dialog, Masked, Page } = TH;
 
   /* ---- Sample data (fixtures use the same values; all invented) --------------------------- */
   const APP = { version: '0.1.0', build: '12' };
@@ -58,7 +58,7 @@
       { id: 'light', title: 'Light' },
       { id: 'dark', title: 'Dark' }
     ],
-    note: 'The house keeps its own day and night, whatever you choose here.'
+    note: 'The house keeps its own day and night.'
   };
 
   const UNITS = {
@@ -80,10 +80,10 @@
     keyLabel: 'Claude API key',
     keyNew: 'New Claude API key',
     keyPlaceholder: 'Paste your key',
-    keyHelp: 'Your own key from Anthropic. It is checked, then kept in this phone\'s keystore.',
-    keyRejected: 'Anthropic didn\'t accept this key',
-    keyUnreachable: 'Couldn\'t check the key, no connection',
-    keyUnreachableBody: 'The key isn\'t saved. Try again when the phone is online.',
+    /* The message place under the key field: always two lines, so the button below never moves. */
+    keyHelp: [{ text: 'Your own key from Anthropic.' }, { text: 'It is checked, then kept safely on this phone.' }],
+    keyRejected: [{ text: 'Anthropic didn\'t accept this key', tone: 'danger' }, { text: 'The key isn\'t saved. Check it and paste it again.' }],
+    keyUnreachable: [{ text: 'Couldn\'t check the key, no connection', tone: 'caution' }, { text: 'The key isn\'t saved. Try again when the phone is online.' }],
     save: 'Save key',
     defaultTitle: 'Default provider',
     defaultNote: 'Firebase handles live voice.'
@@ -103,11 +103,11 @@
     both: { on: true, firebase: true, key: 'stored', uses: 'Uses Firebase and the Claude API', choice: 'Firebase' }
   };
   const KEY_FIELD = {
-    empty: { primary: 'disabled' },
-    checking: { filled: true, primary: 'loading' },
-    rejected: { filled: true, field: 'error', help: COPY.keyRejected },
-    unreachable: { filled: true, notice: true },
-    replace: { label: COPY.keyNew, field: 'focus', primary: 'disabled', cancel: true }
+    empty: { primary: 'disabled', lines: COPY.keyHelp },
+    checking: { filled: true, primary: 'loading', lines: COPY.keyHelp },
+    rejected: { filled: true, field: 'error', lines: COPY.keyRejected },
+    unreachable: { filled: true, lines: COPY.keyUnreachable },
+    replace: { label: COPY.keyNew, field: 'focus', primary: 'disabled', cancel: true, lines: COPY.keyHelp }
   };
   const REMOVE_KEY = {
     title: 'Remove the Claude key?',
@@ -119,10 +119,9 @@
     facts: [['Version', APP.version], ['Build', APP.build]],
     links: [
       { title: 'Open-source licences', trailing: 'chevron' },
-      { title: 'Source code', subtitle: 'The repository on GitHub' },
-      { title: 'Report a problem', subtitle: 'The issues on GitHub' }
-    ],
-    note: 'The last two open in the phone\'s browser.'
+      { title: 'Source code', subtitle: 'The repository on GitHub', trailing: 'external' },
+      { title: 'Report a problem', subtitle: 'The issues on GitHub', trailing: 'external' }
+    ]
   };
   /* A sample of the list: the plan generates the real one from the build. */
   const LICENCES = [
@@ -148,8 +147,8 @@
       body: 'Scenes, links, conversations and settings are kept on this phone.'
     },
     actions: [
-      { title: 'Delete conversations', subtitle: 'What you and the assistant said, kept on this phone' },
-      { title: 'Delete all app data', subtitle: 'The app starts again with the setup', tone: 'danger' }
+      { label: 'Delete conversations', kind: 'secondary' },
+      { label: 'Delete all app data', kind: 'quiet', tone: 'danger' }
     ]
   };
   const ASK = {
@@ -161,8 +160,8 @@
     },
     automations: {
       title: 'Remove the automations in Home Assistant too?',
-      body: '3 automations from this app run in Home Assistant. If you keep them, they go on running there.',
-      confirm: 'Remove', cancel: 'Keep'
+      body: '3 automations from this app run in Home Assistant. If you keep them, they go on running there. The app data is deleted either way.',
+      actions: [{ label: 'Remove them', kind: 'danger' }, { label: 'Keep them', kind: 'secondary' }, { label: 'Cancel', kind: 'quiet' }]
     }
   };
   const NOT_REMOVED = {
@@ -171,60 +170,12 @@
     action: 'Start setup'
   };
 
-  const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
   const gutter = '0 ' + v('space-6');
   const stack = (gap) => ({ display: 'flex', flexDirection: 'column', gap: v(gap) });
 
   /* ---- Local compositions ---------------------------------------------------------------- */
-  /* A page in Settings. over: a dialog above it. */
-  function Page({ title, banner, tablet, back = true, over, children }) {
-    return (
-      <div style={whole}>
-        <StatusBar over="page" />
-        <div style={{ maxWidth: v('content-max'), margin: '0 auto' }}>
-          <AppBar title={title} back={back} trailing={banner ? <Banner kind={banner} /> : null} />
-          {children}
-        </div>
-        {tablet ? null : <NavHandle />}
-        {over ? <Over>{over}</Over> : null}
-      </div>
-    );
-  }
-
-  function Over({ children }) {
-    return (
-      <div style={whole}>
-        <Scrim />
-        <div style={{ ...whole, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{children}</div>
-      </div>
-    );
-  }
-
   /* The key, never in full: round marks, then its last four characters (R-9). */
-  function Masked() {
-    const marks = [];
-    for (let i = 0; i < KEY.hidden; i += 1) {
-      marks.push(<span key={i} style={{ width: v('space-2'), height: v('space-2'), borderRadius: v('radius-full'), background: 'currentColor' }} />);
-    }
-    return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: v('space-1'), verticalAlign: 'middle' }}>
-        {marks}<span style={{ marginLeft: v('space-1') }}>{KEY.tail}</span>
-      </span>
-    );
-  }
-
-  /* What a check said when it is not the field's fault. */
-  function Notice({ title, body }) {
-    return (
-      <div style={{ display: 'flex', gap: v('space-2'), alignItems: 'flex-start' }}>
-        <Icon name="offline" size="icon-sm" tone="caution" />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Text role="label" tone="caution">{title}</Text>
-          <Text role="caption" tone="text-secondary">{body}</Text>
-        </div>
-      </div>
-    );
-  }
+  const maskedKey = <Masked count={KEY.hidden} tail={KEY.tail} />;
 
   function Rows({ rows, render }) {
     return rows.map((row, i) => render(row, i < rows.length - 1));
@@ -268,15 +219,13 @@
   function UnitsPage() {
     return (
       <Page title="Units">
-        <div style={{ ...stack('space-6'), padding: gutter }}>
-          {UNITS.groups.map((group) => (
-            <div key={group.label} style={stack('space-2')}>
-              <Text role="label">{group.label}</Text>
-              <Segmented options={group.options} value={group.value} />
-            </div>
-          ))}
-          <Text role="caption" tone="text-secondary">{UNITS.note}</Text>
-        </div>
+        <Text role="caption" tone="text-secondary" style={{ padding: gutter }}>{UNITS.note}</Text>
+        {UNITS.groups.map((group) => (
+          <div key={group.label}>
+            <SectionTitle>{group.label}</SectionTitle>
+            <div style={{ padding: gutter }}><Segmented options={group.options} value={group.value} /></div>
+          </div>
+        ))}
       </Page>
     );
   }
@@ -288,11 +237,11 @@
       <div style={{ ...stack('space-4'), padding: v('space-4') + ' ' + v('space-6') + ' 0' }}>
         <Field
           label={k.label || COPY.keyLabel} placeholder={COPY.keyPlaceholder} state={k.field}
-          value={k.filled ? <Masked /> : null} help={k.help || (k.filled || k.cancel ? null : COPY.keyHelp)}
+          value={k.filled ? maskedKey : null}
+          help={k.lines.map((line) => <Text key={line.text} role="caption" tone={line.tone || 'text-secondary'}>{line.text}</Text>)}
         />
-        {k.notice ? <Notice title={COPY.keyUnreachable} body={COPY.keyUnreachableBody} /> : null}
         <div style={stack('space-2')}>
-          <Button full state={k.primary}>{COPY.save}</Button>
+          <Button full flat state={k.primary}>{COPY.save}</Button>
           {k.cancel ? <Button kind="quiet" full>Cancel</Button> : null}
         </div>
       </div>
@@ -302,7 +251,7 @@
   function StoredKey({ replacing }) {
     return (
       <div>
-        <Row title={COPY.claude} subtitle={COPY.claudeOwn} divider={false} trailing={<Text role="body" tone="text-secondary"><Masked /></Text>} />
+        <Row title={COPY.claude} subtitle={COPY.claudeOwn} divider={false} trailing={<Text role="body" tone="text-secondary">{maskedKey}</Text>} />
         {replacing ? null : (
           <div style={{ display: 'flex', gap: v('space-2'), padding: gutter }}>
             <Button kind="secondary" size="control-sm">Replace</Button>
@@ -351,7 +300,6 @@
             <Rows rows={ABOUT.links} render={(link, divider) => (
               <Row key={link.title} title={link.title} subtitle={link.subtitle} trailing={link.trailing} divider={divider} />
             )} />
-            <Text role="caption" tone="text-secondary" style={{ padding: v('space-4') + ' ' + v('space-6') }}>{ABOUT.note}</Text>
           </div>
         </div>
       </Page>
@@ -372,7 +320,7 @@
   function Said({ title, body }) {
     return (
       <div style={stack('space-1')}>
-        <Text role="label">{title}</Text>
+        <Text role="body">{title}</Text>
         <Text role="body" tone="text-secondary">{body}</Text>
       </div>
     );
@@ -381,15 +329,15 @@
   function PrivacyPage({ assistant = 'on', ask }) {
     const q = ask ? ASK[ask] : null;
     return (
-      <Page title="Privacy" over={q ? <Dialog title={q.title} body={q.body} confirm={q.confirm} cancel={q.cancel} danger /> : null}>
-        <div style={{ ...stack('space-4'), padding: '0 ' + v('space-6') + ' ' + v('space-6') }}>
+      <Page title="Privacy" over={q ? <Dialog title={q.title} body={q.body} confirm={q.confirm} cancel={q.cancel} actions={q.actions} danger /> : null}>
+        <div style={{ ...stack('space-6'), padding: '0 ' + v('space-6') + ' ' + v('space-8') }}>
           <Said title={PRIVACY.home.title} body={PRIVACY.home.body} />
           <Said title={PRIVACY.provider.title} body={PRIVACY.provider[assistant]} />
           <Said title={PRIVACY.rest.title} body={PRIVACY.rest.body} />
         </div>
-        <Rows rows={PRIVACY.actions} render={(action, divider) => (
-          <Row key={action.title} title={action.title} subtitle={action.subtitle} tone={action.tone} divider={divider} />
-        )} />
+        <div style={{ ...stack('space-2'), alignItems: 'flex-start', padding: gutter }}>
+          {PRIVACY.actions.map((action) => <Button key={action.label} kind={action.kind} tone={action.tone}>{action.label}</Button>)}
+        </div>
       </Page>
     );
   }

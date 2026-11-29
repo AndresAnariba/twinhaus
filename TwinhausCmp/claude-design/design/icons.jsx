@@ -14,6 +14,7 @@
     close: [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
     chevron: [['path', { d: 'M9.5 6l6 6-6 6' }]],
     check: [['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }]],
+    external: [['path', { d: 'M13.5 5.5h5v5M18.5 5.5l-8 8M10 7H6.5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1H16a1 1 0 0 0 1-1V14' }]],
     plus: [['path', { d: 'M12 5v14M5 12h14' }]],
     minus: [['path', { d: 'M5 12h14' }]],
     undo: [['path', { d: 'M8 5.5L4 9.5l4 4M4 9.5h10a5 5 0 0 1 0 10h-3' }]],

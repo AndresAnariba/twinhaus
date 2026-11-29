@@ -1,8 +1,8 @@
 /*
  * twinhaus feature boards: ha-connection. Section "ha-connection", prefix hc.
  * Spec: 01-ha-connection-spec.md. Brief: ha-connection-brief.md.
- * Uses the shared components of window.TH; Note, Fingerprint and the page blocks below are
- * local compositions of them (spec section 8 lists what should move to the shared file).
+ * Uses the shared components of window.TH (Page, Note and Masked moved there with settings);
+ * Fingerprint and the page blocks below are local compositions of them (spec section 8).
  *
  * Boards (requirement ids)
  *   hc-setup-empty                 first start, no address yet (R-1.1, R-1.2, R-3.1)
@@ -46,8 +46,8 @@
 (function () {
   const v = TH.v;
   const {
-    Icon, Text, Button, IconButton, Field, Row, ActionTile, Dialog, Banner, Snackbar,
-    StatusBar, NavHandle, House, TopControls, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar
+    Text, Button, IconButton, Field, Row, ActionTile, Dialog, Banner, Snackbar, Masked, Note,
+    StatusBar, NavHandle, House, TopControls, Sheet, SidePanel, PanelHead, Mic, Scrim, Page
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; all invented) --------------------------- */
@@ -184,37 +184,19 @@
     );
   }
 
-  function Masked() {
-    const marks = [];
-    for (let i = 0; i < TOKEN.hidden; i += 1) {
-      marks.push(<span key={i} style={{ width: v('space-2'), height: v('space-2'), borderRadius: v('radius-full'), background: v('text') }} />);
-    }
-    return <span style={{ display: 'inline-flex', alignItems: 'center', gap: v('space-1'), verticalAlign: 'middle' }}>{marks}<span style={{ marginLeft: v('space-1') }}>{TOKEN.tail}</span></span>;
-  }
-
-  /* A notice inside a form or a page. tone: caution | danger, or none for a plain reason (no icon). */
-  function Note({ tone, title, body, fingerprint }) {
-    return (
-      <div style={{ display: 'flex', gap: v('space-2'), alignItems: 'flex-start' }}>
-        {tone ? <Icon name="alert" size="icon-sm" tone={tone} /> : null}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Text role="label" tone={tone || 'text'}>{title}</Text>
-          <Text role="caption" tone="text-secondary">{body}</Text>
-          {fingerprint ? <Fingerprint rows={fingerprint} /> : null}
-        </div>
-      </div>
-    );
-  }
-
   /* The address (or token) field with what the check said, and one or two actions. */
   function Form({ s, label = 'Address', primaryLabel, secondLabel, pad = 'space-6' }) {
     const second = s.secondLabel || secondLabel;
     return (
       <div style={{ ...stack('space-4'), padding: '0 ' + v(pad) + ' ' + v('space-4') }}>
         <Field
-          label={s.label || label} value={s.masked ? <Masked /> : s.value} placeholder={ADDRESS.placeholder} state={s.field} help={s.help}
+          label={s.label || label} value={s.masked ? <Masked count={TOKEN.hidden} tail={TOKEN.tail} /> : s.value} placeholder={ADDRESS.placeholder} state={s.field} help={s.help}
         />
-        {s.note ? <Note {...s.note} /> : null}
+        {s.note ? (
+          <Note tone={s.note.tone} title={s.note.title} body={s.note.body}>
+            {s.note.fingerprint ? <Fingerprint rows={s.note.fingerprint} /> : null}
+          </Note>
+        ) : null}
         <div style={stack('space-2')}>
           <Button full state={s.primary}>{s.primaryLabel || primaryLabel}</Button>
           {second ? <Button kind="quiet" full state={s.second}>{second}</Button> : null}
@@ -282,19 +264,6 @@
   }
 
   /* ---- Pages in Settings ------------------------------------------------------------------- */
-  function Page({ title, banner, tablet, children }) {
-    return (
-      <div style={whole}>
-        <StatusBar over="page" />
-        <div style={{ maxWidth: v('content-max'), margin: '0 auto' }}>
-          <AppBar title={title} trailing={banner ? <Banner kind={banner} /> : null} />
-          {children}
-        </div>
-        {tablet ? null : <NavHandle />}
-      </div>
-    );
-  }
-
   function page(title, covers, render, tablet) {
     return { title: title, covers: covers, size: tablet ? TH.SIZE.tablet : TH.SIZE.phone, render: render };
   }

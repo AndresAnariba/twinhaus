@@ -5,7 +5,7 @@
  *
  * Exposes on window.TH:
  *   StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, Mic, Scrim,
- *   AppBar, Menu, PanelHead
+ *   AppBar, Menu, PanelHead, Page
  *
  * The house is the committed render of the invented example home, by path. Nothing is
  * drawn on the model itself except round floating buttons; text on the ground around it
@@ -197,5 +197,28 @@
     );
   }
 
-  Object.assign(TH, { StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar, Menu });
+  /* A whole page that is not the house: status bar, AppBar, the content in one column of content-max.
+     banner: the kind of the connection banner, at the end of the AppBar's row. tablet: no navigation handle.
+     over: a dialog, centred above the page on a scrim. */
+  function Page({ title, banner, tablet, back = true, compact, over, children }) {
+    const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
+    return (
+      <div style={whole}>
+        <StatusBar over="page" />
+        <div style={{ maxWidth: v('content-max'), margin: '0 auto' }}>
+          <AppBar title={title} back={back} compact={compact} trailing={banner ? <TH.Banner kind={banner} /> : null} />
+          {children}
+        </div>
+        {tablet ? null : <NavHandle />}
+        {over ? (
+          <div style={whole}>
+            <Scrim />
+            <div style={{ ...whole, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{over}</div>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  Object.assign(TH, { StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar, Menu, Page });
 })();

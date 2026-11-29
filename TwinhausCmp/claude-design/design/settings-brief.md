@@ -46,6 +46,8 @@ It also holds the doors to the connection and to "Devices and model".
 - Units are segmented controls; the mode is three choice rows, because "System" needs a
   line of explanation.
 - "Couldn't check the key" is a caution under the field, not an error on it: the key may be fine.
+- The two deletes are buttons; red is in the words on the page and filled only in the dialog.
+- The question about the automations has three answers, and "Cancel" always means nothing happens.
 - The message that automations couldn't be removed is a page with one button before the
   setup, so it cannot be missed and is seen once.
 - The words: "key", "provider", "this phone"; never "credentials", "LLM", "backend".

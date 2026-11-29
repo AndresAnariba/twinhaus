@@ -6,7 +6,7 @@
  * Exposes on window.TH:
  *   type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider,
  *   ColorPicker, Field, Row, SectionTitle, LightDot, DeviceRow, ActionTile, StateBlock,
- *   SkeletonRows, Dialog, Banner, Snackbar, Specimen, Columns
+ *   SkeletonRows, Dialog, Masked, Note, Banner, Snackbar, Specimen, Columns
  *
  * A feature board uses these from TH and never copies them. Every state is a prop
  * (state="pressed"), because a board is a still picture.
@@ -58,14 +58,20 @@
   };
 
   /* kind: primary | secondary | quiet | danger; size: control | control-sm; state: default | pressed | disabled | loading */
-  function Button({ kind = 'primary', size = 'control', state = 'default', icon, full, children }) {
+  /* tone: another ink for the label of a secondary or quiet button (danger for an action that deletes).
+     flat: the quiet disabled look, like ActionTile: flat fill and the label in text-tertiary instead of the
+     kind's colour at opacity-disabled. */
+  function Button({ kind = 'primary', size = 'control', state = 'default', icon, full, tone, flat, children }) {
     const look = { ...BUTTON_KIND[kind] };
+    if (tone) { look.color = v(tone); }
     if (state === 'pressed' && (kind === 'secondary' || kind === 'quiet')) { look.background = v('fill-pressed'); }
     const small = size === 'control-sm';
     const loading = state === 'loading';
+    const flatOff = flat && state === 'disabled';
+    if (flatOff) { look.background = v('fill'); look.color = v('text-tertiary'); }
     return (
       <div style={{
-        ...type('label'), ...look, ...stateStyle(state),
+        ...type('label'), ...look, ...(flatOff ? {} : stateStyle(state)),
         display: full ? 'flex' : 'inline-flex', alignItems: 'center', justifyContent: 'center',
         gap: v('space-2'), height: v('size-' + size), borderRadius: v('radius-sm'), position: 'relative',
         padding: small ? '0 ' + v('space-4') : '0 ' + v('space-6'), whiteSpace: 'nowrap'
@@ -266,7 +272,9 @@
         <span style={{ width: v('size-icon-sm'), height: v('size-icon-sm'), borderRadius: v('radius-full'), border: v('border') + ' solid ' + v('outline') }} />
       </span>
     );
+    /* 'external': the row leaves the app (a link that opens in the browser) */
     const end = trailing === 'chevron' ? <Icon name="chevron" tone="text-tertiary" />
+      : trailing === 'external' ? <Icon name="external" tone="text-tertiary" />
       : trailing === 'check' ? <Icon name="check" /> : trailing === 'choice' ? ring : trailing;
     /* stale: the words stay readable; the icon and the dot step back, the control is passed in disabled */
     const muted = { opacity: state === 'stale' ? v('opacity-disabled') : 1 };
@@ -356,7 +364,9 @@
   }
 
   /* ---- Dialog, banner, snackbar --------------------------------------------------------- */
-  function Dialog({ title, body, confirm, cancel = 'Cancel', danger }) {
+  /* actions: for a question with more than two answers, a list of { label, kind } drawn as full-width
+     buttons one under the other, the way out last; confirm, cancel and danger are then not used. */
+  function Dialog({ title, body, confirm, cancel = 'Cancel', danger, actions }) {
     return (
       <div style={{
         width: v('dialog-width'), background: v('surface'), borderRadius: v('radius-md'), boxShadow: v('shadow-2'),
@@ -364,9 +374,43 @@
       }}>
         <Text role="title">{title}</Text>
         {body ? <Text role="body" tone="text-secondary">{body}</Text> : null}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: v('space-2'), marginTop: v('space-4') }}>
-          <Button kind="quiet">{cancel}</Button>
-          <Button kind={danger ? 'danger' : 'primary'}>{confirm}</Button>
+        {actions ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: v('space-2'), marginTop: v('space-4') }}>
+            {actions.map((action) => <Button key={action.label} kind={action.kind} full>{action.label}</Button>)}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: v('space-2'), marginTop: v('space-4') }}>
+            <Button kind="quiet">{cancel}</Button>
+            <Button kind={danger ? 'danger' : 'primary'}>{confirm}</Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  /* A secret that is never shown in full: round marks, then its last characters. The ink is the text's. */
+  function Masked({ count = 4, tail }) {
+    const marks = [];
+    for (let i = 0; i < count; i += 1) {
+      marks.push(<span key={i} style={{ width: v('space-2'), height: v('space-2'), borderRadius: v('radius-full'), background: 'currentColor' }} />);
+    }
+    return (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: v('space-1'), verticalAlign: 'middle' }}>
+        {marks}<span style={{ marginLeft: v('space-1') }}>{tail}</span>
+      </span>
+    );
+  }
+
+  /* A notice inside a form or a page. tone: caution | danger, or none for a plain reason (no icon).
+     children: what belongs to the notice under its text. */
+  function Note({ tone, icon = 'alert', title, body, children }) {
+    return (
+      <div style={{ display: 'flex', gap: v('space-2'), alignItems: 'flex-start' }}>
+        {tone ? <Icon name={icon} size="icon-sm" tone={tone} /> : null}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Text role="label" tone={tone || 'text'}>{title}</Text>
+          <Text role="caption" tone="text-secondary">{body}</Text>
+          {children}
         </div>
       </div>
     );
@@ -438,7 +482,7 @@
 
   Object.assign(TH, {
     type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider, LightDot, ColorPicker,
-    Field, Row, SectionTitle, DeviceRow, ActionTile, StateBlock, SkeletonRows, Dialog, Banner, Snackbar,
+    Field, Row, SectionTitle, DeviceRow, ActionTile, StateBlock, SkeletonRows, Dialog, Masked, Note, Banner, Snackbar,
     Specimen, Columns
   });
 })();

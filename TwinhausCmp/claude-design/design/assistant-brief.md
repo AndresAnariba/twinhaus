@@ -35,9 +35,11 @@ the microphone button over the house, where the assistant knows what the user is
 
 ## Design decisions added here
 
-- A conversation is a log of the home, words on paper: each exchange is headed by the
-  user's words in a larger type, the assistant answers under its mark directly on the page.
-  No bubbles, no block at the right, no figure, no sparkle.
+- A conversation is a log of the home: the user's words stand in a bubble of ink at the
+  right, the assistant answers under its mark directly on the page. Who said what is clear at
+  a glance. The owner, 2026-11-29, on the redraw without bubbles: "Now you can't tell what
+  message came from me and what from the assistant. My message should be inside a bouble as
+  it was before." No figure, no name over a line, no sparkle.
 - What the assistant did is a card under its answer, one row per action in the app's own
   words, each with "Undo". The card is the record: undone, cancelled and failed are rows too.
 - The only colour is the home's: every action that touched lights is led by them as a

@@ -241,18 +241,27 @@
     return <Icon name={action.icon} size={size} tone="text-secondary" />;
   }
 
-  /* The user's words: the heading of an exchange, in title on the gutter. Over them, on a line as high as
-     the answer's Head, when they were sent (the mic icon first when spoken, and the place looked at).
-     pending: still being said, in text-secondary, no time yet. */
+  /* The user's words: a bubble of ink at the right, on the block edge, never nearer the left edge than
+     space-12 more. radius-md with the corner under its head at radius-xs, so it points to the line over it.
+     That line, as high as the answer's Head and space-1 above the bubble, stands at the right on the gutter:
+     the mic icon when spoken, the place looked at, the time it was sent. pending: still being said, an
+     outline of hairline-strong with the words in text-secondary, no time yet. */
   function Said({ children, pending, at, twelve, spoken, where }) {
     const words = (where ? COPY.in + where + (at ? ', ' : '') : '') + (at ? clock(at, twelve) : '');
     return (
-      <div style={{ padding: '0 ' + v('space-6') }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2'), minHeight: v('size-icon'), marginBottom: v('space-1') }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', padding: '0 ' + v('space-4') + ' 0 calc(' + v('space-4') + ' + ' + v('space-12') + ')' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2'), minHeight: v('size-icon'), marginBottom: v('space-1'), padding: '0 ' + v('space-2') }}>
           {spoken ? <Icon name="mic" size="icon-sm" tone="text-secondary" /> : null}
           {words ? <Text role="caption" tone="text-secondary">{words}</Text> : null}
         </div>
-        <Text role="title" tone={pending ? 'text-secondary' : 'text'}>{children}</Text>
+        <div style={{
+          boxSizing: 'border-box', padding: v('space-3') + ' ' + v('space-4'),
+          borderRadius: v('radius-md') + ' ' + v('radius-xs') + ' ' + v('radius-md') + ' ' + v('radius-md'),
+          background: pending ? 'transparent' : v('inverse'),
+          border: v('border') + ' solid ' + (pending ? v('hairline-strong') : v('inverse'))
+        }}>
+          <Text role="body" tone={pending ? 'text-secondary' : 'text-on-inverse'}>{children}</Text>
+        </div>
       </div>
     );
   }

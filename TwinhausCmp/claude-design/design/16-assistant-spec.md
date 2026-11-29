@@ -9,9 +9,10 @@ New components: shared `Mark` (`icons.jsx`, 2026-11-29: also the `Mic`'s `thinki
 `Head`, `Day`, `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`, `LiveCard`. Shared changes
 asked for and made: section 9.
 Status: drawn 2026-11-29; design review rounds 1 and 2 and the spec update (one conversation,
-dates, times, the waiting state) worked in; round 2 redrew the body of the conversation (the
-user's words as the heading of an exchange, actions led by the home's light); waits for the
-design review and the owner.
+dates, times, the waiting state) worked in; round 2 redrew the body of the conversation (actions
+led by the home's light); waits for the
+design review and the owner. 2026-11-29, owner change: the user's words back in a bubble
+at the right (section 2).
 
 Sections: 1 Chat, 2 A conversation, 3 The bar, 4 Asking first, 5 The waiting state, 6 Live
 mode over the house, 7 Interactions, 8 Motion, 9 Local compositions and gaps, 10 Decisions and
@@ -54,23 +55,37 @@ compact AppBar (`as-chat-scrolled`). The bar stands at the foot, above the navig
 
 ## 2 A conversation (`Talk`)
 
-A conversation here is a log of the home, not a chat: one exchange after another, each headed
-by what the user asked, answered by what the home did. No bubbles, no block at the right, no
-picture of who speaks, no name over a line: who speaks is told by type (the user's words in
-`title`, the assistant's in `body` under its mark) and by the mark. Two edges only: every
-block (a card, a notice, the bar) stands on `space-4` from the page's edge; every text stands
-on the gutter, `space-6`.
+A conversation here is a log of the home: one exchange after another, what the user asked in
+a bubble at the right, answered by what the home did on the left. Who speaks is told by side
+and by material at a glance: the user's words in a bubble of ink, the assistant's on the page
+under its mark. No picture of who speaks, no name over a line. Two edges only: every block (a
+card, a notice, the bubble, the bar) stands on `space-4` from the page's edge; every text on
+the page stands on the gutter, `space-6`.
+
+Why the bubble: the owner, 2026-11-29, after the redraw that set the user's words as a
+heading on the page: "I dont like the chat. Now you can't tell what message came from me and
+what from the assistant. My message should be inside a bouble as it was before." The rest of
+that redraw stays (the answer under the mark and its time, the action rows led by the light,
+the dates, the waiting mark, one conversation).
 
 - The date (`Day`), above the first message of each day (R-28): the date in `caption`
   `text-secondary` on the gutter ("Friday 27 November"), then a `hairline` to the block edge,
   `space-3` after the words. Never above a later message of the same day.
-- The user's words (`Said`): the heading of an exchange, `title` in `text`, on the gutter, as
-  wide as the column. Over them, on a line `size-icon` high (the height of the answer's
-  `Head`, so the two lines keep one rhythm) and `space-1` above the words, the time it was
-  sent in `caption` `text-secondary` (R-29.1). Spoken words have the `mic` icon (`icon-sm`,
+- The user's words (`Said`): a bubble at the right, on the block edge (`space-4`), as wide as
+  the words and never nearer the left edge than `space-4` + `space-12`, so a long message
+  still reads as the right side. Fill `inverse`, words in `body` `text-on-inverse` (the same
+  ink pair as the primary button: one material for "mine"), padding `space-3` top and bottom
+  and `space-4` at the sides, so the bubble is as tall as a control on one line. Shape:
+  `radius-md` on three corners and `radius-xs` on the top right, the corner under its head,
+  so the bubble points to its time instead of carrying a tail. Over it, at the right,
+  `space-2` in from the bubble's edge, on a line `size-icon` high (the height of the answer's
+  `Head`, so both sides keep one rhythm) and `space-1` above the bubble, the time it was sent
+  in `caption` `text-secondary` (R-29.1). Spoken words have the `mic` icon (`icon-sm`,
   `text-secondary`) first, `space-2` before the time, and, when held with the microphone
-  button, the place looked at ("In Living room, 9:24"). Words still being said are
-  `text-secondary`, with the `mic` icon and no time yet.
+  button, the place looked at ("In Living room, 9:24"). Words still being said (live mode,
+  `as-chat-live`) are an outline of the same shape: no fill, a `border` of
+  `hairline-strong`, the words in `text-secondary`, the `mic` icon and no time yet; when they
+  are sent the bubble fills.
 - The assistant's answer starts with its head (`Head`): the mark (`Mark`, `size-icon`,
   `text-secondary`), `space-2`, the time it arrived in `caption` `text-secondary` (R-29.2), on
   the gutter; `space-1` under it, the answer.
@@ -251,7 +266,9 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
   `dur-state`, the time cross-fades in beside it.
 - New words come in with a cross-fade in `dur-state`; the conversation moves up by their
   height in the same time. An answer is written as it arrives, without a typing effect of
-  its own. A new date comes in with the message under it.
+  its own. A new date comes in with the message under it. In live mode the outline of the
+  words being said fills with `inverse` in `dur-state` when they are sent; the bubble keeps
+  its size and place.
 - The bar changes mode by cross-fading its parts in `dur-state`; the box and the buttons do
   not move. The time of a recording counts; nothing pulses.
 - The live card comes and goes in `dur-state` and grows by cross-fading its content; the

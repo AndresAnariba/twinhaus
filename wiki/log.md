@@ -122,3 +122,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-28] ingest | App design: first version without weather in the 3D house
 - Owner dropped grass and 3D weather effects for the first app version; weather is text at home level; the house keeps gradual day/night lighting without a drawn sun.
+
+## [2026-11-29] decision | App design: owner review update
+- Hourly forecast moved from the home bottom sheet to a tap on the weather text; assistant keeps one conversation with day dates, message times and a house-outline waiting mark; lamp colours made rich (OKLCH tones, soft blends, radial scene swatches). Designer and design reviewer ran on Opus while the design model's weekly limit was used up.

@@ -1,0 +1,197 @@
+# 06 rooms: the rooms, a room with its scenes and devices, renaming
+
+Boards: `rm-*` (21, `rooms.jsx`): list 2, a room 9, rename 7, tablet 3.
+Requirement ids: R-1 to R-25 of `rooms` (R-2.3, R-3.2, R-3.3, R-12.4 and R-17 have no board
+of their own: they are behaviour, section 6).
+New tokens: none.
+New components: none shared. Local: `KeyPlan`, `SceneTile` (a stand-in until scenes draws its
+own), `Reason`, `Panes`. Shared changes asked for: section 8.
+Status: drawn 2026-11-29; waits for the design review and the owner.
+
+Sections: 1 Rooms, 2 A room, 3 Device controls on top, 4 Rename a room, 5 Tablet,
+6 Interactions, 7 Motion, 8 Local compositions and gaps, 9 Decisions and open points,
+10 Raw values.
+
+Every screen is a page (`00-foundation-spec.md`, section 9): `AppBar` with back and the name
+as `headline`, rows directly on `page`, gutter `space-6`. No house on these screens; the
+house is one tap away ("Show in the house"). Each board is rendered in both themes.
+
+## 1 Rooms (`rm-list-*`)
+
+One `Row` per room of the model, alphabetical by the name shown (R-13.1, R-14.1), a
+`hairline` between them. A room shows its area's name from Home Assistant; a room that goes
+with no area shows the model's name (R-11.1, R-13.2; "Hall" on the boards).
+
+| Part | What |
+|---|---|
+| title | the room's name, `body` |
+| line under it | the same summary as the head of the room panel ("4 lights on, 19.5°, 2 speakers playing"), `caption`; a room without devices: "No devices yet" |
+| dot before the line | one `LightDot`: the light of the brightest lamp that is on; hollow when the lamps are off; none for a room without lamps |
+| end | `KeyPlan` (section 8), `space-2`, the chevron |
+
+The key plan is the plan of the home as the model shows it (the same projection as the
+loading drawing, `hv-loading-plan`), `size-tile` wide, every room outlined in `outline`,
+this room filled with `text`. It says where the room is; it carries no state.
+
+| Board | State | Scenario |
+|---|---|---|
+| `rm-list-content` | content | R-1.1, R-11.1, R-13.1, R-13.2, R-14.1 |
+| `rm-list-offline` | not connected | the quiet banner "Not connected" in the `AppBar` (R-25.1); the lines are the last known ones, the dots step back (`Row state="stale"`); the rows still open (R-12.1) |
+
+There is no loading and no empty state: the rooms come from the model, which the app has.
+
+## 2 A room (`rm-room-*`)
+
+Top to bottom:
+
+1. `AppBar`: back, the room's name as `headline`; once scrolled, compact.
+2. Row "Show in the house" with the key plan and the chevron (R-24.1).
+3. `SectionTitle` "Scenes"; at its end, on the same line, a quiet `control-sm` button
+   "Edit" (only when the room has scenes). Under it a grid of two columns, gap `space-2`:
+   one `SceneTile` per scene of this room in the order they were made (R-6.1, R-6.2), then
+   the `ActionTile` "Add scene" with the plus (R-7.1). A scene tile shows the lights of the
+   scene as dots and its name; the scene applied last is `inverse` (scenes R-26).
+   Without scenes: "Add scene" alone and beside it "No scenes yet" in `caption` (R-20.2).
+4. `SectionTitle` "Devices", then one `DeviceRow` per device: the same row, summary and
+   control as in the room panel (`dc-room-*`; R-2.1, R-2.2, R-11.2, R-15.1). A device Home
+   Assistant reports as unavailable says "Unreachable" and its control is disabled
+   (`state="stale"`, R-23.1, R-23.2; "Uplight").
+5. `SectionTitle` "Not in the model yet" and the devices added later in Home Assistant, the
+   same rows, controllable (R-5.1, R-5.2).
+6. `space-6` lower: Row "Rename", line "Changes the name in Home Assistant", chevron (R-8).
+   When renaming is not possible the row is a `Reason`: "Rename" in `text-tertiary` and the
+   reason under it in `caption` `text-secondary`, no chevron.
+
+| Reason | Words | Scenario |
+|---|---|---|
+| not an administrator | "Sam is not an administrator in Home Assistant, so the room can't be renamed from the app." | R-9.1, R-9.2 |
+| not connected | "Home Assistant isn't connected, so the room can't be renamed now." | R-12.3 |
+| no area | "Hall goes with no area in Home Assistant, so it keeps the model's name and can't be renamed." | the words of `dl-room-noarea` |
+
+A room without devices shows the `StateBlock` of the room panel instead of the list: "No
+devices in this room yet", "Link a device to this room and it shows up here", "Devices and
+model" (R-20.1, as `dc-room-empty`).
+
+| Board | State | Scenario |
+|---|---|---|
+| `rm-room-content` | content, "Evening" applied, one lamp unreachable | R-2, R-3, R-6.1, R-7.1, R-11.2, R-15.1, R-18.1, R-19, R-23, R-24.1 |
+| `rm-room-scrolled` | the end of the page | R-5.1, R-5.2, R-8.1 |
+| `rm-room-empty` | no devices, no scenes | R-20.1, R-20.2 |
+| `rm-room-noarea` | no area, no scenes | R-13.2, R-20.2 |
+| `rm-room-offline` | not connected: the banner, every row `stale` with its control disabled, scene tiles disabled (label `text-tertiary`, dots at `opacity-disabled`); "Add scene", "Edit" and "Show in the house" stay (scenes R-24) | R-12.1, R-12.2, R-25.1 |
+| `rm-room-offlineend` | the end of that page | R-12.3 |
+| `rm-room-limited` | not an administrator, the end of the page | R-9.1, R-9.2 |
+| `rm-room-failed` | a command failed: the row shows the state from before, a `Snackbar` "Couldn't switch off Floor lamp" `space-4` above the navigation bar | R-4.1, R-4.2 |
+
+## 3 Device controls on top (`rm-room-device`)
+
+A tap on a device row (not on its control) opens the device panel of device-control over the
+room: on a phone a `Sheet` without handle over `Scrim`, as tall as its content (R-16.1). The
+close button, back or a tap on the scrim closes it and the room is as before, at the same
+scroll position (R-16.2). The panel on the board is sample content (`dc-lamp-rest-night`);
+every kind uses its panel from device-control. The model is not shown here.
+
+## 4 Rename a room (`rm-rename-*`)
+
+A page "Rename room": `Field` "Name in Home Assistant" with the name in it, in focus, the
+keyboard open; under it the help line; `space-6` lower `Button` primary, full width, "Save
+name". The button is disabled (`flat`) while the name is the one the room has.
+
+| Board | State | What is shown | Scenario |
+|---|---|---|---|
+| `rm-rename-content` | opened | the name as it is; help "The area in Home Assistant gets this name too."; "Save name" disabled | R-8.1 |
+| `rm-rename-typed` | a new name | "Save name" `inverse` | R-8.1, R-8.2 |
+| `rm-rename-saving` | Home Assistant is asked | "Save name" `loading`, the field at rest | R-8.1 |
+| `rm-rename-empty` | saved with nothing in the field | field `error`, "Enter a name for the room"; nothing is saved | R-21.1 |
+| `rm-rename-taken` | another area has the name | field `error`, "Another area in Home Assistant is already called Office"; nothing is saved | R-21.2 |
+| `rm-rename-shared` | two rooms go with the area | from the moment the page opens, a `Note` in `caution` under the field: "Two rooms get this name" / "Bedroom and Office of the model go with this area, so both are renamed." (the model's names tell them apart) | R-22.1 |
+| `rm-rename-failed` | Home Assistant rejected it | a `Note` in `danger`: "Couldn't rename it in Home Assistant" / "The name stays Living room."; the field is not marked, the name in it is not wrong (the words of `dl-linked-failed`) | R-10.1, R-10.2 |
+
+After a save that worked the page closes and the room, the list and every other place show
+the new name (R-8.2, R-22.2).
+
+## 5 Tablet (`rm-*-tablet`), width 840 and more
+
+The list and the room stand side by side, centred: the list in a column of `panel-width`,
+a `hairline` from top to bottom, the room in a column of `content-max`. The list keeps its
+`AppBar` with back; the room's pane has its name as `headline` at the same height and no
+back. The open room is marked in the list with `fill-pressed` behind its row. Opening Rooms
+shows the first room of the list.
+
+| Board | What | Scenario |
+|---|---|---|
+| `rm-room-content-tablet` | the list beside the room | R-1.1, R-2.1, R-6.1 |
+| `rm-room-device-tablet` | the device panel as `SidePanel fit` at the right edge over `Scrim` | R-16.1 |
+| `rm-rename-typed-tablet` | the rename form takes the room's pane, with back | R-8.1 |
+
+Below 840 the phone layout is used; on a tablet in portrait the column is `content-max`, centred.
+
+## 6 Interactions
+
+- A row of the list opens the room (R-1.1). The states in the list and in the room follow
+  Home Assistant while the page is open (R-2.3).
+- A control in a device row acts at once: the row shows the new state before Home Assistant
+  answers (R-3.1, R-3.2), then the state it reports (R-3.3). On a failure the row goes back
+  and the snackbar names the device (R-4). The model shows the same states when the user
+  goes back to Home (R-17.1).
+- A tap on a scene tile applies the scene (R-18.1). "Add scene" starts a new scene for this
+  room (R-7.1, R-7.2). "Edit" opens the room's scenes for editing, renaming and deleting
+  (R-19.1 to R-19.3); that list and the editor are drawn by scenes.
+- "Show in the house" opens Home at this room's level (R-24.1).
+- "Rename" opens section 4 (R-8). On reconnecting the banner leaves, the rows and the
+  controls are enabled again and "Rename" is a row again (R-12.4).
+
+## 7 Motion
+
+- Pages come and go like every page of the app. The sheet, the panel and the scrim: `dur-panel`.
+- Switch, scene tile (applied, disabled), `stale`, and the change between "Rename" as a row
+  and as a reason: `dur-state`.
+- A failed command: the control goes back in `dur-state`; the snackbar comes in `dur-state`.
+- "Show in the house": the page leaves, then the model moves to the room in `dur-camera`.
+- Reduced motion: cross-fades only.
+
+## 8 Local compositions and gaps
+
+Local in `rooms.jsx`: `KeyPlan` (inline SVG; in the app the room polygons of
+`manifest.json` under the manifest's camera, drawn with `outline` and `text`), `SceneTile`,
+`Reason`, `Panes`, and the sample `LampPanel`.
+
+Shared changes asked for (nothing shared was edited):
+
+| Change | Why |
+|---|---|
+| the device rows of the room panel (row, control, the two-line summary of a playing speaker) and the device panels of `device-control.jsx` on `TH` | rooms shows the same rows and panels (rule of two); here they are sample content and a speaker's second line is missing |
+| `SceneTile` in the shared file, or taken from scenes | rooms, scenes and zones show scene tiles; the one here is a stand-in |
+| `Row state="selected"` | the open room on a tablet uses `state="pressed"` for its look |
+| `Row leading` as a node | the key plan would lead the row like the icon of a device row; it stands at the end instead |
+| `Page trailing` | not used; "Show in the house" is a row because of it |
+
+## 9 Decisions and open points
+
+1. The spec left the layout to the design (OQ-3): a list of rooms, a room is its own page.
+2. For the owner: the key plan per room is new. It is the only drawing on these pages and
+   needs nothing but the model's room polygons.
+3. For the owner: on a tablet the list stands beside the room. The foundation's rule for a
+   page is one centred column; say so and Rooms follows it.
+4. Renaming is a page of its own, as the Screens table lists it; in Devices and model the
+   field stands on the room's page (`dl-room-content`). The two should end up the same way;
+   the orchestrator decides which.
+5. Added copy, not in the spec: every sentence of section 4, the three reasons, "No devices
+   yet" in the list, "Changes the name in Home Assistant".
+6. Open (spec gap): which light the room's dot shows with several lamps on. Drawn: the
+   brightest lamp.
+7. Open (foundation): a near-white light dot ("neutral white") and the hollow dot of a lamp
+   that is off look alike in the light theme (`rm-list-content`, Living room and Office).
+8. The disabled look of scene tiles while not connected is the scenes spec's rule (R-16),
+   drawn with the stand-in tile.
+
+## 10 Raw values
+
+Sample lights of lamps (device data, not design values), as in `house-view.jsx` and
+`device-control.jsx`:
+
+| Value | File | What |
+|---|---|---|
+| `#FFD9A8` | `rooms.jsx` | warm white |
+| `#FFF4E8` | `rooms.jsx` | neutral white |
+| `#FF9A6B` | `rooms.jsx` | amber |

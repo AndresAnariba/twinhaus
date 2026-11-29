@@ -427,8 +427,10 @@
   };
 
   /* over: 'canvas' (on the house: ink follows the house) | 'page' (ink follows the theme) */
-  function Banner({ kind, over = 'page' }) {
-    const banner = BANNER[kind];
+  /* text, action: a notice of a feature in the banner's line, in place of a kind: always the quiet look,
+     no icon, the text in text-secondary and the action after it in text. */
+  function Banner({ kind, over = 'page', text, action }) {
+    const banner = text ? { text: text, quiet: true } : BANNER[kind];
     const onCanvas = over === 'canvas';
     const look = banner.quiet
       ? { background: v('surface'), color: v('text-secondary'), boxShadow: v('shadow-1') + ', inset 0 0 0 ' + v('border') + ' ' + v('hairline') }
@@ -437,10 +439,11 @@
       <div style={{ display: 'inline-flex', alignItems: 'center', minHeight: v('size-touch'), maxWidth: '100%' }}>
         <div style={{
           ...type('label'), ...look, display: 'flex', alignItems: 'center', gap: v('space-2'), minHeight: v('size-control-sm'),
-          padding: v('space-2') + ' ' + v('space-4') + ' ' + v('space-2') + ' ' + v('space-3'), borderRadius: v('radius-sm')
+          padding: v('space-2') + ' ' + v('space-4') + ' ' + v('space-2') + ' ' + v(text ? 'space-4' : 'space-3'), borderRadius: v('radius-sm')
         }}>
-          {banner.spinner ? <Spinner /> : <Icon name={banner.icon} size="icon-sm" />}
+          {banner.spinner ? <Spinner /> : banner.icon ? <Icon name={banner.icon} size="icon-sm" /> : null}
           {banner.text}
+          {text && action ? <span style={{ color: v('text'), marginLeft: v('space-2') }}>{action}</span> : null}
         </div>
       </div>
     );

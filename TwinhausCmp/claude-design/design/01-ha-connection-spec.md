@@ -5,8 +5,8 @@ switch home 2, banners 4, certificate changed 1, failed command 2.
 Design review round 1 worked in (2026-11-29, 13 findings, all fixed; section 10.8).
 Requirement ids: R-1 to R-19 of `ha-connection` (R-6, R-8, R-9 have nothing to draw).
 New tokens: none.
-New components: none in the shared files. Local compositions that should move there when a
-second feature needs them: `Note`, `Fingerprint`, a choice row (section 8).
+New components: none of its own. `Page`, `Note` and `Masked` moved to the shared files when
+settings needed them too (section 8); `Fingerprint` stays local.
 Status: drawn 2026-11-29 on the foundation that passed design review; the foundation and
 these boards wait for the owner.
 
@@ -166,9 +166,11 @@ Made in `ha-connection.jsx` from shared parts; nothing was copied.
 
 | Name | Made of | Move to the shared file when |
 |---|---|---|
-| `Note` (caution, danger, plain) | `Icon` alert `icon-sm`, `Text` label and caption | a second feature needs a notice inside a form or a page |
 | `Fingerprint` | `Text` caption, a grid of `Text` body | never; it belongs to this feature |
-| `Masked` | round marks and `Text` | a second feature shows a stored secret (`Field` could take it) |
+
+Moved to the shared files with settings (rule of two, 2026-11-29, no change of look; described
+in `00-foundation-spec.md`, section 8): `Page`, `Note` (the fingerprint is now its child),
+`Masked`.
 
 Added to the shared files with the review (described in `00-foundation-spec.md`, section 8;
 all are optional props, the old look is the default): `Snackbar over="canvas"`,

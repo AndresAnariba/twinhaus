@@ -41,6 +41,9 @@ Full rules: `design/00-foundation-spec.md`.
 | ha-connection | hc | `design/ha-connection.jsx` | `design/01-ha-connection-spec.md` | `design/ha-connection-brief.md` | R-1 to R-19 of ha-connection |
 | house-view | hv | `design/house-view.jsx` | `design/02-house-view-spec.md` | `design/house-view-brief.md` | R-1 to R-14 of house-view |
 | settings | set | `design/settings.jsx` | `design/03-settings-spec.md` | `design/settings-brief.md` | R-1 to R-20 of settings |
+| device-linking | dl | `design/device-linking.jsx` | `design/04-device-linking-spec.md` | `design/device-linking-brief.md` | R-1 to R-22 of device-linking |
+| device-control | dc | `design/device-control.jsx` | `design/05-device-control-spec.md` | `design/device-control-brief.md` | R-1 to R-22 of device-control |
+| rooms | rm | `design/rooms.jsx` | `design/06-rooms-spec.md` | `design/rooms-brief.md` | R-1 to R-25 of rooms |
 
 Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is
 `<section>/<board id>`. Approved ids are never renamed.
@@ -69,6 +72,10 @@ The house on a board is the committed render of the invented example home
 
 ## Changelog
 
+- 2026-11-29 rooms: Menu > Rooms with a key plan per room, a room's scenes and devices, "Show in the house", renaming, the list beside the room on a tablet, 21 boards (`design/06-rooms-spec.md`)
+- 2026-11-29 device-control: the room panel with a summary per device, the controls of lamp, radiator, speaker and robot vacuum, "Pick rooms" with its list of rooms, unreachable, failed and not connected, 41 boards; design review round 1 worked in (`design/05-device-control-spec.md`, 11)
+- 2026-11-29 settings, shared: design review round 1 worked in; `Page`, `Masked`, `Note` moved to the shared files (ha-connection uses them too); new optional `Dialog actions`, `Button flat`/`tone`, `Row trailing="external"`, icon `external` (`design/03-settings-spec.md`, 9)
+- 2026-11-29 device-linking: the linking setup over the house (rooms, devices by kind, pick from list, leftovers), Devices and model, renaming, the new-devices banner, placing a marker, 34 boards (`design/04-device-linking-spec.md`)
 - 2026-11-29 settings: the entries, light and dark mode, units, assistant (key states, providers), about, licences, privacy and its deletes, 22 boards (`design/03-settings-spec.md`)
 - 2026-11-29 ha-connection, shared: design review round 1 worked in, 37 boards; new optional props `Snackbar over`, `Row trailing="choice"`, `Sheet handle`/`nav`, `SidePanel fit` (`design/01-ha-connection-spec.md`, 10.8)
 - 2026-11-29 house-view: home, room and device level, loading animation (the plan is drawn, the model takes its place), 3D error, tablet menu, 24 boards (`design/02-house-view-spec.md`)

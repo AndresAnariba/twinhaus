@@ -35,7 +35,8 @@ away from it.
 ## Design decisions added here
 
 - A room in the list carries a small plan of the home with that room in ink, so a name has a
-  place. One light dot says whether the room is lit and in which light.
+  place. A light dot stands there only when a lamp is on, in that lamp's light.
+- The rename page names the room in its headline, and "Save name" never moves.
 - A room's page: "Show in the house" first, then scenes as tiles, then devices, "Rename" last.
 - Scenes are applied from tiles; managing them is behind one "Edit", so a tap never means two things.
 - What can't be done is not hidden: "Rename" stays, greyed, with the reason in readable ink.

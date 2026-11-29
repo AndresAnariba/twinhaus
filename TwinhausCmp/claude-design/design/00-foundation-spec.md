@@ -164,6 +164,13 @@ shown on the boards named, not yet on a `cp-*` board:
 - `Row trailing="external"` and the icon `external` (an arrow leaving a box): the row leaves
   the app; `text-tertiary`, in the chevron's box (`set-about-content`).
 
+Added with the device-linking design review (2026-11-29); optional, the old look is the
+default; shown on the boards named, not yet on a `cp-*` board:
+- `Banner text action`: a notice of a feature in the banner's line, in place of a `kind`:
+  always the quiet look (`surface`, inset `hairline`, `shadow-1`, `radius-sm`, `type-label`),
+  no icon, padding `space-4` on both sides, the text in `text-secondary` and the action
+  `space-2` after it in `text`; as wide as its words (`dl-banner-shown`, `-night`).
+
 Signature detail: the light dot. A lamp's row, its slider thumb and its swatches show the
 lamp's actual light; radiators, speakers and the vacuum use `heat`, `sound`, `clean`. Off is
 a hollow dot.

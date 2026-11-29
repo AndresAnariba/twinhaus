@@ -50,15 +50,21 @@ rebuilt. It also holds the page "Devices and model" in Settings.
   Home Assistant setup. The question is always asked with the thing in view.
 - One device per step, one candidate, one main action. The kind's own confirm stands beside
   "Link", never in its place: the user may link without flashing.
-- Every candidate says why it is offered: "From the house file", "Best match in Home
-  Assistant", "Linked before".
+- The device in question carries a ring on the model, the same on every step.
+- Every candidate says why it is offered: "Set when the model was built", "Best match in
+  Home Assistant", "Linked before".
+- In lists, a link is said in the user's words ("In the model: Floor lamp"); the entity id
+  stands on the device's own page only.
+- A name that can't be changed has no field: the name is the headline and the reason
+  stands under it. A page with a name field has no headline, so the name stands large once.
+- The new-devices banner is quiet, like "Not connected": it is not urgent.
 - Two different skips with two different names: "Skip for now" (the setup), "Skip this
   device".
 - The rooms are one list confirmed with one button; most homes match by name.
 - No colour: linking knows no states, so no light dots. Red is only in "Remove the link"
   and in a failed rename.
 - A failed rename is a notice under the field, not an error on it: the name is not wrong.
-- The marker is a plain disc in the app's two materials, no colour, no icon.
+- The marker is a plain ink disc that follows the house, no colour, no icon.
 - The words: "link", "room", "area", "the model", "Home Assistant"; "entity" only where
   the exact link is shown; never "registry", "manifest", "mapping".
 

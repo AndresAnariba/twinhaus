@@ -213,9 +213,9 @@
     kitchenSpeaker: { x: 0.099, y: 0.567, zoom: 2.8 },
     bedroomRadiator: { x: 0.441, y: 0.322, zoom: 2.8 },
     vacuum: { x: 0.545, y: 0.547, zoom: 2.8 },
-    uplight: { x: 0.478, y: 0.6, zoom: 2.8 },
+    uplight: { x: 0.478, y: 0.575, zoom: 2.8 },
     hall: { x: 0.606, y: 0.608, zoom: 2.4 },
-    office: { x: 0.784, y: 0.551, zoom: 2.4 }
+    office: { x: 0.77, y: 0.53, zoom: 2.4 }
   };
 
   const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };

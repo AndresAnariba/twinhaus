@@ -5,10 +5,10 @@ Devices and model 3, one device 5, one room 2, one entity 1, banner 2, marker 3,
 Requirement ids: R-1 to R-22 of `device-linking` (R-3, R-14 and R-11.3 to R-11.5 have nothing of
 their own to draw; R-13.1 and R-13.3 are a row in panels other features draw, section 10).
 New tokens: none.
-New components: none in the shared files. Local compositions: `Model`, `Phone`, `Tablet`,
-`Marker`, `Actions` (section 11). Shared changes asked for: section 11.
-Status: drawn 2026-11-29 on the foundation that passed design review; waits for the design
-review and the owner.
+New components: none. Shared, additive: `Banner text action` (section 8). Local compositions:
+`Model`, `Phone`, `Tablet`, `Mark`, `Actions` (section 11).
+Status: drawn 2026-11-29; design review round 1 worked in (section 13.9); waits for the
+second review and the owner.
 
 Sections: 1 The setup, 2 Rooms, 3 One device, 4 Pick from the list, 5 The end of the setup,
 6 Devices and model, 7 One device, room or entity, 8 New-devices banner, 9 Placing a marker,
@@ -34,8 +34,7 @@ model that thing in your home". It uses the frame of the Home Assistant setup (`
 
 The setup starts straight after the Home Assistant setup (R-1.1) and from Settings (R-1.3,
 R-18.1). Left halfway, it starts over at the rooms (R-1.4); a link confirmed earlier is
-offered again with the line "Linked before" in place of "Best match in Home Assistant"
-(R-1.8, not drawn). Skipping opens home level (R-1.5). An administrator is not needed (R-1.6).
+offered again with "Linked before" as the candidate's group name (R-1.8, not drawn). Skipping opens home level (R-1.5). An administrator is not needed (R-1.6).
 
 ## 2 Rooms (`dl-rooms-*`, `dl-area-pick`)
 
@@ -49,7 +48,7 @@ suggested area as `value`, a chevron. A room without a match shows "No area". Th
 | `dl-rooms-loading` | the registries are read: head "Rooms" / "Reading your areas and devices from Home Assistant", a `Spinner` (`icon`) at the end of the head, "Skip for now" only | R-1.1, R-4.1 |
 | `dl-rooms-content`, `-night`, `-tablet` | five rooms, four matched by name, "Hall" without an area | R-6.1, R-6.2, R-6.5 |
 | `dl-rooms-error` | `StateBlock` error: "Couldn't read your devices from Home Assistant" / "Check that Home Assistant is running, then try again. Links you confirmed earlier are kept."; "Try again", "Skip for now" | R-20.1 to R-20.3 |
-| `dl-area-pick` | after a tap on a room: head the room's name / "Which area in Home Assistant goes with this room?"; one choice row per area (`check` / `choice`), an area that already goes with a room says "Goes with <room>" and can still be chosen; last "No area" / "Its devices are matched from the whole home". A floating back button | R-6.4 to R-6.6, R-6.8 |
+| `dl-area-pick` | after a tap on a room: the camera of room level (house-view) on that room, so the room asked about stands in the middle of the free area; head the room's name / "Which area in Home Assistant goes with this room?"; one choice row per area (`check` / `choice`), an area that already goes with a room says "Goes with <room>" and can still be chosen; last "No area" / "Its devices are matched from the whole home". A floating back button | R-6.4 to R-6.6, R-6.8 |
 
 - "Continue" confirms every row as shown (R-6.3) and opens the first device.
 - A tap on a choice applies it and returns to the list; there is no save.
@@ -62,9 +61,24 @@ The model zoomed to the device (R-9.1), in the middle of the free area. Devices 
 room (R-7.1); the head says so: the model's name of the device, then "<room>, 1 of 7" (the
 place in the room's turn).
 
-Under the head, gutter `space-6`:
-1. One `caption` line in `text-secondary`: why this candidate. "From the house file"
-   (R-5.1), "Best match in Home Assistant" (R-5.2, R-7.3), "Linked before" (R-1.8).
+"This device" is marked on the model, the same way on every step that asks about one device
+(sections 3, 4 and 10): a ring of `size-touch` around it, `border-focus` wide, in
+`on-canvas`, no fill, no colour. The viewer draws it; the board's `Mark kind="ring"` stands
+in for it. Where a device is larger on screen than the ring (a tablet), the ring stays
+`size-touch` on its middle; whether it should grow with the device is the viewer's question
+(13.7).
+
+The status bar: the rule of house-view (`02-house-view-spec.md`, section 1) holds here too.
+The model runs under it at device level, its ink follows the house, and if the clock does
+not read on the phone the viewer's top padding grows by the real inset. The foundation has
+no other protection for the status bar over a zoomed model; on `dl-device-lamp` and
+`dl-device-lamp-night-tablet` the clock stands on wood and reads poorly, which is an open
+point for the foundation (13.10), not a value invented here.
+
+Under the head:
+1. A `SectionTitle`: why this candidate. "Set when the model was built" (the entity the
+   house file names, R-5.1), "Best match in Home Assistant" (R-5.2, R-7.3), "Linked before"
+   (R-1.8).
 2. The candidate: a `DeviceRow` with the kind's icon, the Home Assistant name, its area as
    the second line and a chevron (opens the list, section 4). No light dot: nothing is
    known to be on or off here.
@@ -74,11 +88,11 @@ Under the head, gutter `space-6`:
 
 | Board | Kind | Confirm action | Scenario |
 |---|---|---|---|
-| `dl-device-lamp`, `-night`, `-tablet` | lamp | "Flash it": `flash: short`, or on and off twice and back when the lamp can't flash; the user sees no difference in the button | R-10.1, R-10.5, R-10.6 |
+| `dl-device-lamp`, `-night`, `-night-tablet` | lamp | "Flash it": `flash: short`, or on and off twice and back when the lamp can't flash; the user sees no difference in the button | R-10.1, R-10.5, R-10.6 |
 | `dl-device-multi` | lamp, three bulbs | "Flash all": every bulb | R-10.7, R-11.1, R-11.2 |
 | `dl-device-speaker` | speaker | "Play a sound"; what was playing pauses and goes on | R-10.2, R-10.8, R-10.9 |
-| `dl-device-vacuum` | robot vacuum, in a room without an area: the candidate comes from the whole home and says "No area" | "Play its sound" | R-10.3, R-6.7 |
-| `dl-device-radiator` | radiator | none. Name and room in the row, and the `caption` "A radiator can't show itself. Check the name and the room."; "Link" is full width | R-10.4 |
+| `dl-device-vacuum-night` | robot vacuum, in a room without an area: the candidate comes from the whole home and says "No area" | "Play its sound" | R-10.3, R-6.7 |
+| `dl-device-radiator` | radiator | none. Name and room in the row; `space-2` under the row, as one block with it, the `caption` "A radiator has nothing to flash or play. Check the name and the room."; `space-4` lower "Link", full width | R-10.4 |
 
 - "Link" links and opens the next device (R-7.4). While the confirm action runs, its button
   is `loading`; "Link" stays enabled.
@@ -86,21 +100,21 @@ Under the head, gutter `space-6`:
   listed (R-2).
 - "Add a bulb" is offered for lamps only (R-11.6).
 
-## 4 Pick from the list (`dl-pick-content`, `dl-pick-empty`)
+## 4 Pick from the list (`dl-pick-content`, `dl-pick-empty-night`)
 
 `dl-pick-content` is shown in place of the candidate when nothing matches well by name
 (R-8.1), and when the user taps the candidate's chevron. The head's second line gives the
 reason: "Living room, 3 of 7. Nothing matches by name, so pick it from the list."
 
-- Two groups: the room's area by name (a `caption` line), then "Rest of the home"
-  (`SectionTitle`), each row a `DeviceRow` ending in the choice ring; rows of the rest carry
-  their area (R-8.4). Best guess first inside a group.
+- Two groups, each under a `SectionTitle`: the room's area by name, then "Rest of the
+  home"; each row a `DeviceRow` ending in the choice ring; rows of the rest carry their area
+  (R-8.4). Best guess first inside a group. The ring on the model marks the device.
 - An entity that already goes with another model device is listed in the `stale` look, with
   "Linked to <device>" and no ring: it cannot be picked (R-11.7).
 - A tap on a row returns to section 3 with that entity as the candidate, so it can be
   flashed before it is linked (R-8.2). "Skip this device" leaves it without a link (R-8.3).
 
-`dl-pick-empty` (R-8.5, R-8.6): `StateBlock` "Nothing of this kind in Home Assistant" /
+`dl-pick-empty-night` (R-8.5, R-8.6): `StateBlock` "Nothing of this kind in Home Assistant" /
 "Home Assistant has no robot vacuum, so this one stays without a link. You can link it later
 in Settings." and "Continue". The kind is named in the sentence.
 
@@ -109,8 +123,9 @@ in Settings." and "Continue". The kind is named in the sentence.
 The model back at the home framing. Head: the count as `headline`, "13 of 15 linked".
 
 - `dl-done-content` (R-12.1 to R-12.3): "What is left over stays in Settings, under Devices
-  and model."; "In the model, not linked" with one `DeviceRow` per model device and its
-  room; "In Home Assistant, not in the model" with one per entity and its area. "Done".
+  and model."; two groups, each under a `SectionTitle`: "In the model, not linked" with one
+  `DeviceRow` per model device and its room; "In Home Assistant, not in the model" with one
+  per entity and its area. "Done".
   The rows are not tappable here; the sheet scrolls when the lists are long.
 - `dl-done-empty`: "15 of 15 linked" / "Every device of the model goes with one in Home
   Assistant, and none is left over." and "Done".
@@ -127,9 +142,10 @@ A page (`Page`): back, "Devices and model" as `headline`.
    a `DeviceRow` with a chevron (R-18.2):
    - "Not linked": model devices without an entity, with their room (R-12.1, R-12.4, R-15.1).
    - One group per room, under the room's shown name: linked devices by their Home Assistant
-     name (R-21.2) with the entity as the second line, "3 bulbs" for a lamp with several;
-     an entity of the room's area that the model does not have says "Not in the model yet"
-     (R-12.2, R-16.6).
+     name (R-21.2); the second line states the link in the user's words, "In the model:
+     <the model's name of the device>". An entity of the room's area that the model does not
+     have says "Not in the model yet" (R-12.2, R-16.6). The entity id stands on the device's
+     own page only.
    - "Other devices": entities in no area, or in an area that goes with no room, with the
      area's name; under it the `caption` "Devices in no area, or in an area that goes with no
      room." (R-13.4, R-13.5).
@@ -141,18 +157,23 @@ No light dots and no switches on this page: it is about links, not states.
 
 ## 7 One device, room or entity
 
-Pages opened from section 6. Top: a `Field` with the name; `space-6` lower the facts; `space-6`
-lower the actions as rows.
+Pages opened from section 6. A page that opens with a name field uses `Page compact` (the
+name beside the back arrow in `title`), so the field is the one place the name stands large;
+a page without a field keeps the `headline`. Top: the `Field` with the name, `space-2` under
+the bar; `space-6` lower the facts; `space-6` lower the actions as rows.
+
+A name that can't be changed is shown one way: no field, the name as the page's `headline`,
+the reason under it (`dl-linked-limited`, `dl-room-noarea`).
 
 | Board | What is shown | Scenario |
 |---|---|---|
 | `dl-linked-content` | `Field` "Name in Home Assistant"; "Link": the model device with its room, the entity; rows "Change the link" (opens section 4 as a page), "Add a bulb" (lamps), "Remove the link" in `danger` | R-18.3, R-19.1, R-11.1 |
-| `dl-linked-multi` | `Field` "Name in the app" with the help "The name of the group is kept on this phone."; "Bulbs": one row per bulb with its entity and a chevron (opens that bulb: its name in Home Assistant, remove it from the lamp); "Add a bulb"; "Remove all links" | R-19.4, R-19.5, R-19.8 |
-| `dl-linked-limited` | the field `disabled`, under it "Sam is not an administrator in Home Assistant, so names can't be changed from the app."; the link actions stay | R-19.3, R-19.9, R-1.6 |
+| `dl-linked-multi` (the bedroom's floor lamp) | `Field` "Name in the app" with the help "The name of the group is kept on this phone."; "Bulbs": one row per bulb with its entity and a chevron (opens that bulb: its name in Home Assistant, remove it from the lamp); "Add a bulb"; "Remove all links" | R-19.4, R-19.5, R-19.8 |
+| `dl-linked-limited` | no field; the name as `headline`, under it in `caption` / `text-secondary` "Sam is not an administrator in Home Assistant, so names can't be changed from the app."; the link actions stay | R-19.3, R-19.9, R-1.6 |
 | `dl-linked-failed` | the field shows the old name again; under it a `Note` in `danger`: "Couldn't rename it in Home Assistant" / "The name stays as it was." The field is not marked: the name in it is not wrong | R-19.6, R-19.7 |
 | `dl-linked-unlink` | `Dialog` "Remove the link?" / "Floor lamp stays in the model and shows as not linked. Living room floor lamp stays in Home Assistant."; "Cancel" / `danger` "Remove" | R-18.4 |
 | `dl-room-content` | `Field` "Name in Home Assistant" (renames the area); rows "Area" (value, chevron: the list of `dl-area-pick` as a page) and "Name in the model" | R-19.2, R-6.4 |
-| `dl-room-noarea` | no field; "Hall goes with no area in Home Assistant, so it keeps the model's name and can't be renamed."; row "Area" / "None" | R-19.10, R-21.3 |
+| `dl-room-noarea` | no field; "Hall goes with no area in Home Assistant, so it keeps the model's name and can't be renamed."; row "Area" / "No area" | R-19.10, R-21.3 |
 | `dl-entity-content` | a device the model does not have: the name field, "Not in the model yet" with its entity and area; rows "Place in the house" / "Mark where it stands in Office" and "Link to a device in the model" | R-17.4, R-13.2 |
 
 - A name is saved with the keyboard's done action; while Home Assistant answers, a `Spinner`
@@ -163,34 +184,39 @@ lower the actions as rows.
 ## 8 New-devices banner (`dl-banner-shown`, `-night`)
 
 Home level at the first start after a rebuild with new devices (R-16.3). In the banner's
-line (`TopControls banner`, `space-2` under the menu button, full width): "New devices in
-the model" and the action "Link them", ink that follows the house. A tap opens section 3
+line (`TopControls banner`, `space-2` under the menu button), as wide as its words: the
+quiet look of the connection banner (`surface`, inset `hairline`, `shadow-1`, `radius-sm`,
+`type-label`), "New devices in the model" in `text-secondary` and the action "Link them" in
+`text`, `space-2` after it. No icon, no ink: it is not urgent. A tap opens section 3
 for the new devices only, with the same steps (R-16.2, R-16.4). Existing links are not
 asked about (R-16.1); a link whose model device is gone was dropped without a message
 (R-16.5) and its entity is found under section 6 (R-16.6).
 
-Drawn with `Snackbar over="canvas"`, because `Banner` takes only the four connection kinds
-(section 11). When the connection banner is shown too, it stands first and this one under it.
+Drawn with the shared `Banner text action` (added for this, `00-foundation-spec.md`, section
+8). When the connection banner is shown too, it stands first and this one under it.
 
 ## 9 Placing a marker (`dl-place-*`)
 
-From "Place in the house" (R-17.4) the app opens the entity's room (room level camera).
+From "Place in the house" (R-17.4) the app opens the entity's room with the camera of room
+level (house-view): the room stands in the middle of the free area.
 
 | Board | Sheet | Scenario |
 |---|---|---|
 | `dl-place-start` | head: the device's name / "Tap the spot in Office where it stands."; quiet "Cancel" | R-17.1 |
 | `dl-place-placed`, `-night` | the marker stands; "Drag the marker to move it."; "Done", quiet "Remove the marker" | R-17.2, R-17.3, R-17.5 |
 
-The marker is plain: a disc of `size-icon` in `surface` with a `hairline-strong` edge and
-`shadow-1`, and an `inverse` centre of `size-dot`. It carries no colour and no icon; the
-viewer draws it at the tapped spot (the board's `Marker` stands in for it). A tap on a
+The marker is plain ink that follows the house, like everything else on the ground: a disc
+of `size-icon` in `on-canvas` with `shadow-1` and a centre of `size-dot` in `canvas`. The
+centre of the disc is the spot. Its touch target, for a tap and for a drag, is `size-touch`
+around that centre. It carries no colour and no icon; the viewer draws it at the tapped
+spot (the board's `Mark kind="marker"` stands in for it). A tap on a
 placed marker opens the device like any device of the model (R-17.9). It leaves when the
 rebuilt model has the device (R-17.6 to R-17.8); nothing is shown for that.
 
 ## 10 Not linked, and rows in other panels
 
 `dl-notlinked-offer` (R-22.1, R-15.1): a tap on a model device without a link opens device
-level with a sheet: the model's name / "<room>, not linked"; `body` in `text-secondary`:
+level with the ring of section 3 on the device and a sheet: the model's name / "<room>, not linked"; `body` in `text-secondary`:
 "Nothing in Home Assistant goes with this lamp yet, so it can't be switched from here.";
 primary "Link this device", which opens section 3 for this device alone.
 
@@ -208,10 +234,11 @@ Rows that other features draw, with this feature's words:
 | `Phone` | `Model`, `StatusBar`, `Sheet` measured for the free area, optional back button | now: `ha-connection.jsx` measures its setup sheet the same way |
 | `Tablet` | `Model`, `StatusBar`, `SidePanel fit` | with `Phone` |
 | `Actions` | `Button` primary, secondary, quiet | when a second feature has the same step ending |
-| `Marker` | tokens only | no: the viewer draws it |
+| `Mark` | tokens only: the ring for "this device" and the placed marker | no: the viewer draws both |
 
-Shared changes asked for (nothing was changed):
-- `Banner`: a kind with its own text and action, for "New devices in the model" / "Link them".
+Shared change made (additive, the old look is the default): `Banner text action`, section 8.
+
+Shared changes asked for, not made:
 - Choice rows: the chosen row's check and the other rows' ring differ in size (noted in the
   ha-connection review already); `dl-area-pick` and `dl-pick-content` inherit it.
 - `SkeletonRows` always draws an icon; the rooms step has rows without one, so loading is a
@@ -234,9 +261,11 @@ Shared changes asked for (nothing was changed):
 1. For the owner: Devices and model has two lists behind a segmented control, "Devices"
    (open at first, so every device is listed with its link) and "Rooms". One long list with
    tappable room heads was the other way.
-2. For the owner: the second line of a linked device is its entity (`light.example_...`).
-   It is the exact link, and technical. The area's name would be friendlier and say less.
-3. For the owner: the new-devices message is an ink bar under the menu button. It stays
+2. For the owner: the second line of a linked device is the model's name of the device
+   ("In the model: Floor lamp"), as the design review recommends; the entity id
+   (`light.example_...`) stands on the device's own page only. Say so and the list shows
+   the entity instead.
+3. For the owner: the new-devices message is a quiet banner under the menu button. It stays
    until the new devices are linked or skipped; the spec does not say whether it can be
    dismissed, and no close button is drawn.
 4. The spec left these to the design: all rooms are confirmed with one "Continue"; the area
@@ -249,11 +278,27 @@ Shared changes asked for (nothing was changed):
 6. Open (spec gap): the list of R-8 offers entities of the kind that are not linked yet;
    whether an entity taken by another device is hidden or shown as taken is not said. Drawn
    as shown, not pickable.
-7. Open (viewer): zoom to a device, the tap on a spot and the marker need new bridge calls
-   (spec notes); the cameras on the boards (`VIEW`) are stand-ins on the example home's
-   render, not design values. The robot vacuum is drawn over the night render, where it is
-   in view.
+7. Open (viewer): zoom to a device, the ring around it, the tap on a spot and the marker
+   need new bridge calls (spec notes); the cameras on the boards (`VIEW`) are stand-ins on
+   the example home's render, not design values. The robot vacuum is drawn over the night
+   render, where it is in view. Whether the ring grows with a device larger than
+   `size-touch` on screen is for the viewer to settle.
 8. Counts, names and entities on the boards are samples from the example home (15 devices).
+   The lamp with several bulbs is the bedroom's floor lamp, because it is in view; ceiling
+   lamps of the example home have no object in the render.
+9. Design review round 1 (2026-11-29), all 12 findings worked in: the ring for "this
+   device" and cameras with the device in view (1); the quiet banner (2); the marker in ink
+   with a stated target (3); the room camera for `dl-area-pick` and `dl-place-*` (4);
+   `SectionTitle` for every group name and for the candidate's origin (5); one answer to a
+   name that can't be changed (6, with the name as the headline instead of a row, so that
+   finding 11 holds on that page too); the model's name as the second line (7); the status
+   bar rule (8, and point 10); "No area" and "Set when the model was built" (9); the
+   radiator's note (10); compact pages over a name field (11); `-night` in the ids of
+   `dl-device-lamp-night-tablet`, `dl-device-vacuum-night`, `dl-pick-empty-night`, and
+   `dl-done-empty` drawn by day (12).
+10. Open (foundation): nothing protects the status bar over a zoomed model beyond the rule of
+    house-view (the viewer's top padding). At device level the clock can stand on wood or on
+    a lit wall. A scrim or a fixed strip would be a foundation decision.
 
 ## 14 Raw values
 

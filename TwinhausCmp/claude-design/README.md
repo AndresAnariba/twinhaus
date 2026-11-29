@@ -72,7 +72,8 @@ The house on a board is the committed render of the invented example home
 
 ## Changelog
 
-- 2026-11-29 rooms: Menu > Rooms with a key plan per room, a room's scenes and devices, "Show in the house", renaming, the list beside the room on a tablet, 21 boards (`design/06-rooms-spec.md`)
+- 2026-11-29 device-linking, shared: design review round 1 worked in (a ring for "this device", quiet banner, ink marker, compact name pages); three ids now end in `-night`; new optional `Banner text action` (`design/04-device-linking-spec.md`, 13.9)
+- 2026-11-29 rooms: Menu > Rooms with a key plan per room, a room's scenes and devices, "Show in the house", renaming, the list beside the room on a tablet, 23 boards; design review round 1 worked in (`design/06-rooms-spec.md`)
 - 2026-11-29 device-control: the room panel with a summary per device, the controls of lamp, radiator, speaker and robot vacuum, "Pick rooms" with its list of rooms, unreachable, failed and not connected, 41 boards; design review round 1 worked in (`design/05-device-control-spec.md`, 11)
 - 2026-11-29 settings, shared: design review round 1 worked in; `Page`, `Masked`, `Note` moved to the shared files (ha-connection uses them too); new optional `Dialog actions`, `Button flat`/`tone`, `Row trailing="external"`, icon `external` (`design/03-settings-spec.md`, 9)
 - 2026-11-29 device-linking: the linking setup over the house (rooms, devices by kind, pick from list, leftovers), Devices and model, renaming, the new-devices banner, placing a marker, 34 boards (`design/04-device-linking-spec.md`)

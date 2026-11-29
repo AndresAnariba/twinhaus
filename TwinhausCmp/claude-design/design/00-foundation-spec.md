@@ -1,11 +1,12 @@
 # 00 Foundation: tokens, shared components, the frame of a screen
 
-Boards: `fd-*` (4, foundations.jsx), `cp-*` (11, components.jsx), `ly-*` (10, layouts.jsx; two are
+Boards: `fd-*` (4, foundations.jsx), `cp-*` (14, components.jsx), `ly-*` (10, layouts.jsx; two are
 variants `-a`, `-b` that wait for the owner's choice, section 11.6).
 Requirement ids: none (shared by every feature; `covers: 'shared'`).
 New tokens: all of `tokens.css`.
 New components: all of `shared-ui.jsx`, `shared-house.jsx` and `icons.jsx` (section 8).
-Status: design review round 1 worked in (2026-11-29); waits for the owner's approval.
+Status: design review round 1 worked in (2026-11-29); shared pass after six features
+(2026-11-29, section 8 "Shared pass" and 11.7 to 11.9); waits for the owner's approval.
 
 Sections: 1 Direction, 2 Three axes, 3 Colour, 4 Type, 5 Space, radius, size, elevation,
 6 Icons, 7 Motion, 8 Components, 9 Frame of a screen (phone and tablet), 10 Raw values,
@@ -57,6 +58,7 @@ sampled from the night render). Boards use roles, not materials.
 | `danger`, `caution` | errors and deleting; warnings. In the light theme `heat` is orange, `caution` olive and `danger` crimson, so the three stay apart at dot size |
 | `gradient-hue`, `gradient-kelvin`, `light-white` | the colour field and the warmth track; lamp light, the same in both themes |
 | `scrim` | behind a dialog and behind the menu on a tablet |
+| `canvas-veil` | behind the status bar while the model is zoomed and runs under it: the ground's colour at 0.92 across the bar, fading to nothing over the same height below it. Follows the house (section 9) |
 
 Contrast: text roles 4.5:1 on `page` and `surface`; `text-tertiary` and `outline` 3:1.
 `python claude-design/preview/check.py --contrast` prints every ratio.
@@ -71,10 +73,14 @@ light figures carry the large temperature. Weights 300 (display only), 400, 500.
 |---|---|---|---|
 | `display` | 64 / 64 | 300 | one large value on a screen: a temperature |
 | `headline` | 30 / 36 | 400 | the name of a place: a room, a page, a menu entry |
-| `title` | 22 / 28 | 500 | dialog and state titles, a value in a row |
-| `body` | 17 / 24 | 400 | running text, field input, the title of a row |
-| `label` | 15 / 20 | 500 | buttons, tiles, banner, slider labels |
-| `caption` | 13 / 18 | 400 | summaries, help, group names |
+| `title` | 22 / 28 | 500 | dialog and state titles, the name of a scrolled page |
+| `body` | 17 / 24 | 400 | running text, field input, the title of a row, a value in a row (a radiator's target) |
+| `label` | 15 / 20 | 500 | buttons, tiles, banner, the value of a slider |
+| `caption` | 13 / 18 | 400 | summaries, help, group names, the name of a control (field, slider, a choice in a panel) |
+
+Weight follows rank: nothing inside a row or a control is heavier than the name that leads its
+panel or list. So a value in a row is `body`, and the name of a control is `caption` in
+`text-secondary` (`ControlLabel`), never `label`.
 
 Figures are tabular everywhere (`TH.type` sets it). Sentence case everywhere. Temperatures
 have one decimal and a degree sign without a unit letter (`21.5°`); the weather value has none.
@@ -99,8 +105,9 @@ surface step and the hairline do the work.
 ## 6 Icons
 
 `icons.jsx`: one line set on a 24 grid, stroke `icon-stroke`, round caps, colour of the text
-beside it. Names: menu, back, close, chevron, check, plus, minus, undo, reset, power, mic,
-wave, lamp, radiator, speaker, vacuum, sun, thermometer, play, pause, alert, offline.
+beside it. Names: menu, back, close, chevron, check, external, plus, minus, undo, reset, power,
+mic, wave, lamp, radiator, speaker, vacuum, sun, thermometer, play, pause, previous, next, alert,
+offline.
 The menu has no icons. A feature that needs an icon adds it to this set.
 
 ## 7 Motion
@@ -118,7 +125,7 @@ All on `window.TH`. States are props, shown on the named board.
 
 | Component | Board | Notes |
 |---|---|---|
-| `Button` primary, secondary, quiet, danger; `control`, `control-sm`; icon; full width | `cp-buttons-states` | default, pressed, disabled, loading. Loading keeps the width: the spinner takes the icon's place, or the label's when there is no icon |
+| `Button` primary, secondary, quiet, danger; `control`, `control-sm`; icon; full width | `cp-buttons-states` | default, pressed, disabled, loading. Loading keeps the width: the spinner takes the icon's place, or the label's when there is no icon. Disabled: primary and danger are flat (`fill`, label `text-tertiary`), never the kind's colour greyed; secondary and quiet go `opacity-disabled` |
 | `IconButton` plain, fill, float | `cp-buttons-states`, `cp-floating-states` | float is the only shape allowed on the model |
 | `ActionTile` | `cp-buttons-states` | one-tap action; `active` = applied, a second tap switches back; disabled keeps the flat `fill`, icon and label go `text-tertiary`. The icon is the device, the action is in the words |
 | `Switch`, `Segmented`, choice rows | `cp-toggles-states` | the switch flips at once (optimistic), no loading state |
@@ -156,9 +163,8 @@ shown on the boards named, not yet on a `cp-*` board:
   icon; children stand under the body (`hc-setup-http`, `hc-setup-selfsigned`).
 - `Dialog actions`: a question with more than two answers: full-width buttons one under the
   other, gap `space-2`, the way out last and quiet (`set-privacy-automations`).
-- `Button flat`: disabled the quiet way, like `ActionTile`: `fill` and the label in
-  `text-tertiary` instead of the kind's colour at `opacity-disabled` (`set-assistant-nokey`).
-  Open: whether this becomes the disabled look of every primary button (`03-settings-spec.md`, 10.8).
+- `Button flat`: gone as a prop. Its look is now what every disabled primary and danger button
+  has (the table above; decided 2026-11-29, section 11.7).
 - `Button tone`: another ink for the label of a secondary or quiet button, `danger` for an
   action that deletes (`set-privacy-content`).
 - `Row trailing="external"` and the icon `external` (an arrow leaving a box): the row leaves
@@ -171,9 +177,35 @@ default; shown on the boards named, not yet on a `cp-*` board:
   no icon, padding `space-4` on both sides, the text in `text-secondary` and the action
   `space-2` after it in `text`; as wide as its words (`dl-banner-shown`, `-night`).
 
+Shared pass (2026-11-29, after six features). Fixes the reviews left open, and what three
+files built locally (rule of two). Every part has a specimen on the `cp-*` board named.
+
+| Part | Board | Rule |
+|---|---|---|
+| `LightDot off` | `cp-device-states` | a flat dot in `track` without an edge: darker than the ground, so it is never taken for a lit white, which is a pale disc with a `hairline-strong` edge. The hollow ring is gone |
+| `ControlLabel`, `LabeledSlider` | `cp-sliders-states`, `cp-panels-states` | the name of a control is `caption` in `text-secondary` (`text-tertiary` when disabled); the value stays `label`. The same for the choices of `VacuumPanel` |
+| `SceneTile name lights state` | `cp-buttons-states` | `size-tile`, `fill`, the lights of the scene as dots, then the name on one line. `active` (applied last): an inset ring of `border-focus` in `text`, so the dots read the same on every tile. A ring means "the one of several that is on"; the inverse fill of `ActionTile` means "applied, tap to undo". `disabled`: name `text-tertiary`, dots `opacity-disabled` |
+| `Row title` | `cp-rows-states` | always one line, cut with an ellipsis |
+| `Row state="selected"` | `cp-rows-states` | the one that is open beside the list: a band of `fill`, `radius-sm`, `space-3` inside the edge; no hairline; `trailing="chevron"` leaves its place empty |
+| `Row leading` | `cp-rows-states` | an icon name, or a node that leads the row (a dot, a drawing) |
+| `Row detail`, `DeviceRow detail` | `cp-device-states` | a third line in `caption`, under the summary's words (past the dot): what a speaker plays |
+| `Row trailing="check"`, `"choice"` | `cp-toggles-states` | the same round size (`size-icon-sm` in the icon's box): a ring in `outline`, and for the chosen one a disc in `inverse` with the check in `text-on-inverse` |
+| `Reason title body` | `cp-rows-states` | what can't be done here, in the place of the row that would do it: title `body` in `text-tertiary`, the reason `caption` in `text-secondary`, may wrap; nothing to tap |
+| `Page trailing` | `cp-rows-states` | the one action of a page at the end of the AppBar's row, after the banner |
+| `ColorPicker modes` | `cp-picker-modes` | `['Colour', 'White']` or one of them; with one there is no `Segmented`. `swatches` may be left out |
+| `SkeletonRows icon={false}` | `cp-placeholder-states` | rows that will have no leading icon |
+| `Dialog cancel={null}`, `loading` | `cp-feedback-kinds` | a notice with one button; a confirm that waits: spinner in the button, the way out disabled |
+| icons `previous`, `next` | `fd-icons-set` | a bar and a triangle, line only |
+| `StatusBar veil`, token `canvas-veil` | `cp-frame-zoomed`, `-night-tablet` | section 9 |
+| `House view opacity` | `cp-frame-zoomed` | `view` = `{ x, y, zoom }`: a stand-in for the viewer's room and device cameras on the example home's render; not a design value |
+| `Sheet mic notice narrow` | `cp-frame-zoomed`, `hv-room-portrait-tablet` | the mic and a snackbar ride on the sheet's edge, `space-4` above it, the notice centred on the mic; `narrow`: `content-max` plus two gutters, centred |
+| `HouseScreen` | `cp-frame-zoomed`, `-night-tablet` | the whole frame of a house screen, phone and tablet (section 9); every feature draws its house screens with it |
+| `DeviceControl`, `DeviceList` | `cp-device-states` | the control at the end of a device row by kind (switch; play or pause as `IconButton` `fill`; a radiator's target in `body`; a robot vacuum has none) and the rows of a room from data; `stale`, `blocked`, `more` |
+| `LampPanel`, `RadiatorPanel`, `SpeakerPanel`, `VacuumPanel` | `cp-panels-states` | the panel of one device, drawn by device-control (`05-device-control-spec.md`, sections 3 to 6, has the rules); data comes in as props, the words of the controls are the panel's. `more={false}`: the phone sheet at rest |
+
 Signature detail: the light dot. A lamp's row, its slider thumb and its swatches show the
 lamp's actual light; radiators, speakers and the vacuum use `heat`, `sound`, `clean`. Off is
-a hollow dot.
+a flat dot in `track`.
 
 ## 9 Frame of a screen
 
@@ -196,6 +228,18 @@ House screens (`ly-home-rest`, `-night`, `-tablet`, `-night-tablet`, `ly-home-of
   the model's area. Between 600 and 839 the phone layout is used.
 - Not connected: the model at `opacity-stale`, controls disabled, banner. Text is never dimmed:
   the panel says "Last known states" and the rows follow `stale` (section 8).
+- The status bar. At home level the model is framed below the bar (the viewer's top padding)
+  and the bar stands on the bare ground. As soon as the model is zoomed (room level, device
+  level, a setup step that shows one device, a zoom by hand) it runs under the bar, and
+  `canvas-veil` stands behind the clock: the ground's colour across the bar, fading out over
+  the bar's height below it. It lies under the floating buttons and the panel, follows the
+  house like the bar's ink, and is the only gradient over the model (`StatusBar veil`).
+- `HouseScreen` draws all of this (`cp-frame-zoomed`, `-night-tablet`): the house or what
+  stands in its place (`ground`), what the viewer draws on it (`marks`), the status bar, the
+  floating buttons (`left`: menu, back or none; `reset`), the banner's line, text on the
+  ground (`onCanvas`), the sheet with the mic and a notice on its edge, or the side panel with
+  the mic at the bottom right of the model's area. `fit`: the panel is as tall as its content
+  and on a phone the model takes what the sheet leaves. Feature boards do not build the frame.
 
 Pages (`ly-page-list`, `-tablet`): `AppBar` (back, then the page name as `headline`; compact
 with the name beside the arrow once scrolled), rows directly on `page`. On a tablet one
@@ -239,3 +283,18 @@ tablet 1280 x 800, column 412, wide 840, in dp) and the gallery's own styles in 
    house). `ly-home-mixed-night-b`: the house, like the ground; the theme then decides pages,
    menu and dialogs only. After the choice the other board is deleted and, for b, section 2
    and the `Sheet`, `SidePanel` and float `IconButton` change to follow `data-house`.
+7. Decided for the whole app (orchestrator, 2026-11-29, for the owner to confirm): a disabled
+   primary button is always flat; the grey slab is gone and `Button flat` with it. Renaming a
+   room is a page of its own with one fixed message place (`rm-rename-*`), opened by a
+   "Rename" row from Rooms and from Devices and model. In "Pick rooms" the way out beside
+   "Clean n rooms" is "Cancel" (`05-device-control-spec.md`, 11.4).
+8. Shared pass, look changes beyond the fixes asked for, all from one rule replacing two:
+   a radiator's target in a row is `body` everywhere (it was `title` on `hv-room-*`,
+   `rm-room-*` and `cp-device-states`); the notice beside the mic is centred on the mic
+   (`hv-error-shown`, `dc-lamp-failed` had it on the mic's bottom line); `cp-device-states`
+   lost the sample "Dock" button in the robot's row (the room panel has none).
+9. Open after the shared pass: `layouts.jsx` still builds the home level from the frame's
+   parts instead of `HouseScreen` (same look; not edited in this pass). `Stepper` (point 5)
+   is still not drawn. Not used by a board yet, specimen only: `Page trailing`, `Row leading`
+   as a node, `SkeletonRows icon={false}`, `Dialog loading` and `cancel={null}`,
+   `ColorPicker` with colour only.

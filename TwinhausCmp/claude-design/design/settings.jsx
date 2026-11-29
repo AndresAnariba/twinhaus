@@ -241,7 +241,7 @@
           help={k.lines.map((line) => <Text key={line.text} role="caption" tone={line.tone || 'text-secondary'}>{line.text}</Text>)}
         />
         <div style={stack('space-2')}>
-          <Button full flat state={k.primary}>{COPY.save}</Button>
+          <Button full state={k.primary}>{COPY.save}</Button>
           {k.cancel ? <Button kind="quiet" full>Cancel</Button> : null}
         </div>
       </div>

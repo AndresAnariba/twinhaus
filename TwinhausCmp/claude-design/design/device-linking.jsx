@@ -1,9 +1,9 @@
 /*
  * twinhaus feature boards: device-linking. Section "device-linking", prefix dl.
  * Spec: 04-device-linking-spec.md. Brief: device-linking-brief.md.
- * Uses the shared components of window.TH. Local compositions (spec section 11): Model (the
- * shared House under a sample camera, as in house-view.jsx), Phone and Tablet (the setup
- * sheet over the model), Mark (the ring and the marker). The home level behind the banner is sample content.
+ * Uses the shared components of window.TH; the frame is the shared HouseScreen. Local compositions
+ * (spec section 11): Step (a setup step in that frame), Mark (the ring and the marker), Actions.
+ * The home level behind the banner is sample content.
  *
  * Boards (requirement ids)
  *   dl-rooms-loading           setup, step 1: the registries are being read (R-1.1, R-4.1)
@@ -31,8 +31,8 @@
  *   dl-linked-limited          not an administrator: the name can't be changed (R-19.3, R-19.9)
  *   dl-linked-failed           a rename failed: the old name stays (R-19.6, R-19.7)
  *   dl-linked-unlink           remove the link: asks first (R-18.4)
- *   dl-room-content            one room: its name and its area (R-19.2, R-6.4)
- *   dl-room-noarea             a room without an area keeps the model's name (R-19.10, R-21.3)
+ *   dl-room-content            one room: its area, and "Rename", which opens the rename page of rooms (R-19.2, R-6.4)
+ *   dl-room-noarea             a room without an area keeps the model's name: the reason in the row's place (R-19.10, R-21.3)
  *   dl-entity-content          a device that is not in the model yet (R-13.2, R-17.4)
  *   dl-banner-shown            after a rebuild: new devices in the model (R-16.2, R-16.3, R-16.4)
  *   dl-banner-shown-night      the same over the night house
@@ -44,8 +44,8 @@
 (function () {
   const v = TH.v;
   const {
-    Text, Spinner, Button, IconButton, Segmented, Field, Row, SectionTitle, DeviceRow, ActionTile, StateBlock, Dialog, Note, Banner,
-    StatusBar, House, TopControls, Sheet, SidePanel, PanelHead, Mic, Page
+    Text, Spinner, Button, IconButton, Segmented, Field, Row, SectionTitle, Reason, DeviceRow, ActionTile, StateBlock, Dialog, Note, Banner,
+    PanelHead, Page, HouseScreen
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home, all invented) ---------- */
@@ -84,7 +84,8 @@
     nameHome: 'Name in Home Assistant', nameApp: 'Name in the app',
     groupHelp: 'The name of the group is kept on this phone.',
     notAdmin: USER.limited + ' is not an administrator in Home Assistant, so names can\'t be changed from the app.',
-    banner: 'New devices in the model', bannerAction: 'Link them', linkThis: 'Link this device'
+    banner: 'New devices in the model', bannerAction: 'Link them', linkThis: 'Link this device',
+    rename: 'Rename', renameLine: 'Changes the name in Home Assistant'
   };
 
   /* One entry per device step of the setup. name: the device in the model. where: its room and its
@@ -184,10 +185,11 @@
     confirm: 'Remove'
   };
   const ROOM = {
-    content: { title: 'Living room', rename: true, rows: [['Area', 'Living room', 'chevron'], ['Name in the model', 'Living room + kitchen']] },
+    content: { title: 'Living room', rows: [['Area', 'Living room', 'chevron'], ['Name in the model', 'Living room + kitchen']] },
+    /* reason: why the room can't be renamed; one sentence, no period (the copy rule of 06-rooms-spec.md, 9.9) */
     noarea: {
       title: 'Hall', rows: [['Area', COPY.noArea, 'chevron']],
-      note: 'Hall goes with no area in Home Assistant, so it keeps the model\'s name and can\'t be renamed.'
+      reason: 'Hall goes with no area in Home Assistant, so it keeps the model\'s name and can\'t be renamed'
     }
   };
   const PLACE = {
@@ -206,7 +208,6 @@
   /* The camera of a board: which point of the example home's render (0..1 of its width and height)
      stands in the middle of the free area, and how much closer than the home framing. Stand-ins for
      the viewer's zoom to a device and to a room, not design values (spec section 13.7). */
-  const IMAGE = { w: 1280, h: 960 };
   const VIEW = {
     floorLamp: { x: 0.428, y: 0.795, zoom: 2.8 },
     bedroomLamp: { x: 0.412, y: 0.297, zoom: 2.8 },
@@ -218,28 +219,10 @@
     office: { x: 0.77, y: 0.53, zoom: 2.4 }
   };
 
-  const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
   const gutter = '0 ' + v('space-6');
   const stack = (gap) => ({ display: 'flex', flexDirection: 'column', gap: v(gap) });
-  const underControls = 'calc(' + v('board-status') + ' + ' + v('space-2') + ' + ' + v('size-control') + ')';
-  const besidePanel = 'calc(' + v('panel-width') + ' + 2 * ' + v('space-4') + ')';
-  const TABLET_BOX = { top: v('board-status'), left: 0, right: besidePanel, bottom: 0 };
 
-  /* ---- Local compositions: the model, the marker, the frames --------------------------------- */
-  /* view: one of VIEW, or nothing for the home framing. The 3D view fills the window; box is only
-     where the model is framed (what setPadding leaves). */
-  function Model({ time, box, view }) {
-    if (!view) { return <House time={time} box={box} />; }
-    const shift = 'translate(' + (50 - view.x * 100) + '%, ' + (50 - view.y * 100) + '%)';
-    return (
-      <div style={{ position: 'absolute', ...box, display: 'flex', alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: 'none', width: '100%', aspectRatio: IMAGE.w + ' / ' + IMAGE.h, transform: 'scale(' + view.zoom + ') ' + shift }}>
-          <House time={time} box={whole} />
-        </div>
-      </div>
-    );
-  }
-
+  /* ---- Local compositions: the marker, the frames ---------------------------------------------- */
   /* What the viewer draws on the model; the boards stand in for it, in the middle of the free area.
      kind 'ring': "this device", a ring around the device the step asks about, the same on every step.
      kind 'marker': a placed marker, an ink disc that follows the house; its centre is the spot and its
@@ -259,42 +242,21 @@
     );
   }
 
-  /* Phone: the step is a sheet as tall as its content; the model takes what is left above it. The
-     board measures the sheet the way the app does before it calls setPadding. back: one step back. */
-  function Phone({ time, view, back, mark, children }) {
-    const holder = React.useRef(null);
-    const [sheet, setSheet] = React.useState(0);
-    React.useLayoutEffect(() => {
-      const node = holder.current.firstElementChild;
-      const measure = () => setSheet(node.offsetHeight);
-      measure();
-      const observer = new ResizeObserver(measure);
-      observer.observe(node);
-      return () => observer.disconnect();
-    }, []);
-    const box = { top: back ? underControls : v('board-status'), left: 0, right: 0, bottom: sheet + 'px' };
+  /* A step of the setup in the shared frame, without menu and mic. Phone: a sheet as tall as its content,
+     the model takes what is left above it. tablet: the panel beside the model, as tall as its content.
+     view: a key of VIEW. back: one step back. mark: what Mark draws on the model. */
+  function Step({ time, view, back, mark, tablet, children }) {
     return (
-      <div style={whole}>
-        <Model time={time} box={box} view={VIEW[view]} />
-        {mark ? <Mark box={box} kind={mark} /> : null}
-        <StatusBar />
-        {back ? <TopControls left={<IconButton icon="back" kind="float" />} /> : null}
-        <div ref={holder}><Sheet peek={false} handle={false}>{children}</Sheet></div>
-      </div>
+      <HouseScreen
+        time={time} view={VIEW[view]} tablet={tablet} fit left={back ? 'back' : null} mic={false}
+        marks={mark ? (box) => <Mark box={box} kind={mark} /> : null}
+      >
+        {children}
+      </HouseScreen>
     );
   }
-
-  /* Width 840 and more: the step is the panel beside the model, as tall as its content. */
-  function Tablet({ time, view, mark, children }) {
-    return (
-      <div style={whole}>
-        <Model time={time} box={TABLET_BOX} view={VIEW[view]} />
-        {mark ? <Mark box={TABLET_BOX} kind={mark} /> : null}
-        <StatusBar />
-        <SidePanel fit>{children}</SidePanel>
-      </div>
-    );
-  }
+  const Phone = Step;
+  const Tablet = (props) => <Step tablet {...props} />;
 
   /* The actions under a step: the kind's own confirm beside the main one, a quiet one below. */
   function Actions({ test, primary, quiet }) {
@@ -446,21 +408,12 @@
   /* The home level at the first start after a rebuild. The banner stands in the banner's line. */
   function HomeLevel({ time }) {
     return (
-      <div style={whole}>
-        <House time={time} box={{ top: underControls, left: 0, right: 0, bottom: v('sheet-peek') }} />
-        <StatusBar />
-        <TopControls
-          left={<IconButton icon="menu" kind="float" />}
-          banner={<Banner text={COPY.banner} action={COPY.bannerAction} />}
-        />
-        <div style={{ position: 'absolute', right: v('space-4'), bottom: 'calc(' + v('sheet-peek') + ' + ' + v('space-4') + ')' }}><Mic /></div>
-        <Sheet>
-          <PanelHead title={HOME.title} summary={HOME[time]} />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: gutter }}>
-            {ACTIONS.map((action) => <ActionTile key={action.label} icon={action.icon} label={action.label} />)}
-          </div>
-        </Sheet>
-      </div>
+      <HouseScreen time={time} banner={<Banner text={COPY.banner} action={COPY.bannerAction} />}>
+        <PanelHead title={HOME.title} summary={HOME[time]} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: gutter }}>
+          {ACTIONS.map((action) => <ActionTile key={action.label} icon={action.icon} label={action.label} />)}
+        </div>
+      </HouseScreen>
     );
   }
 
@@ -516,16 +469,18 @@
     );
   }
 
+  /* Renaming a room is the page of the rooms feature (rm-rename-*), opened by "Rename"; where the room
+     can't be renamed the reason stands in the row's place, as on the room's page in Rooms. */
   function RoomPage({ state }) {
     const r = ROOM[state];
     return (
-      <Page title={r.title} compact={r.rename}>
-        <div style={{ padding: (r.rename ? v('space-2') : '0') + ' ' + v('space-6') + ' ' + v('space-4') }}>
-          {r.rename ? <Field label={COPY.nameHome} value={r.title} /> : <Text role="body" tone="text-secondary">{r.note}</Text>}
-        </div>
+      <Page title={r.title}>
         {r.rows.map(([title, value, trailing], i) => (
           <Row key={title} title={title} value={value} trailing={trailing} divider={i < r.rows.length - 1} />
         ))}
+        <div style={{ marginTop: v('space-6') }}>
+          {r.reason ? <Reason title={COPY.rename} body={r.reason} /> : <Row title={COPY.rename} subtitle={COPY.renameLine} trailing="chevron" divider={false} />}
+        </div>
       </Page>
     );
   }

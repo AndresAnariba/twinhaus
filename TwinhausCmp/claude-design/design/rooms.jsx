@@ -1,11 +1,10 @@
 /*
  * twinhaus feature boards: rooms. Section "rooms", prefix rm.
  * Spec: 06-rooms-spec.md. Brief: rooms-brief.md.
- * Uses the shared components of window.TH. Local compositions (spec section 8): KeyPlan (the
- * plan of the home with one room marked), SceneTile (a stand-in until scenes draws its own),
- * Reason, Panes (list and room side by side on a tablet).
- * The device rows and the device panel are sample content: device-control draws them
- * (dc-room-*, dc-lamp-*); the scene editor and the list for managing scenes belong to scenes.
+ * Uses the shared components of window.TH, among them SceneTile, Reason, the device rows
+ * (DeviceList) and the lamp's panel (LampPanel). Local compositions (spec section 8): KeyPlan
+ * (the plan of the home with one room marked), Panes (list and room side by side on a tablet).
+ * The scene editor and the list for managing scenes belong to scenes.
  *
  * Boards (requirement ids)
  *   rm-list-content          Rooms: every room of the model, alphabetical (R-1.1, R-11.1, R-13.1, R-13.2, R-14.1)
@@ -35,8 +34,8 @@
 (function () {
   const v = TH.v;
   const {
-    Icon, Text, Button, IconButton, Switch, LabeledSlider, Field, Row, SectionTitle, DeviceRow, LightDot, ActionTile,
-    Note, Snackbar, StatusBar, Sheet, SidePanel, PanelHead, Scrim, AppBar, Page
+    Icon, Text, Button, IconButton, Field, Row, SectionTitle, Reason, LightDot, ActionTile, SceneTile,
+    Note, Snackbar, StatusBar, Sheet, SidePanel, Scrim, AppBar, Page, DeviceList, LampPanel
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home in the evening, all invented) ---- */
@@ -55,9 +54,11 @@
   const LONG = { key: 'living', name: 'Living room and open kitchen', summary: '4 lights on, 19.5°, 2 speakers playing, robot cleaning' };
   const OFF = { summary: 'Off', dot: { off: true }, control: 'switch-off' };
   const on = (summary, color) => ({ summary: summary, dot: { color: color }, control: 'switch-on' });
+  const PLAYING = 'Paper Lanterns, The Low Tide';   /* what the two speakers play: title, artist (as in device-control.jsx) */
   /* One room opened. area: false = the room goes with no area in Home Assistant. scenes: name and the lights
-     of its lamps; active: the scene applied last. A device: summary, dot, control (switch-on | switch-off |
-     pause) or target; blocked: Home Assistant reports it as unavailable. unplaced: not in the model yet. */
+     of its lamps; active: the scene applied last. A device (the shape of the shared DeviceList): summary, detail,
+     dot, control (switch-on | switch-off | pause) or target; blocked: Home Assistant reports it as unavailable.
+     unplaced: not in the model yet. */
   const ROOM = {
     living: {
       name: 'Living room', area: true, active: 'Evening',
@@ -72,8 +73,8 @@
         { kind: 'lamp', name: 'Kitchen spots', ...on('On, 70%', LIGHT.neutral) },
         { kind: 'lamp', name: 'Uplight', summary: 'Unreachable', dot: { off: true }, control: 'switch-off', blocked: true },
         { kind: 'radiator', name: 'Radiator', summary: 'Heating, now 19.5°', dot: { tone: 'heat' }, target: '21.0°' },
-        { kind: 'speaker', name: 'Soundbar', summary: 'Playing, 30%, with Kitchen speaker', dot: { tone: 'sound' }, control: 'pause' },
-        { kind: 'speaker', name: 'Kitchen speaker', summary: 'Playing, 20%, with Soundbar', dot: { tone: 'sound' }, control: 'pause' }
+        { kind: 'speaker', name: 'Soundbar', summary: 'Playing, 30%, with Kitchen speaker', detail: PLAYING, dot: { tone: 'sound' }, control: 'pause' },
+        { kind: 'speaker', name: 'Kitchen speaker', summary: 'Playing, 20%, with Soundbar', detail: PLAYING, dot: { tone: 'sound' }, control: 'pause' }
       ],
       unplaced: [{ kind: 'lamp', name: 'Shelf light', ...on('On, 40%, amber', LIGHT.amber) }]
     },
@@ -88,7 +89,7 @@
     bathroom: { name: 'Bathroom', area: true, scenes: [], devices: [], unplaced: [] }
   };
   const TAIL = 4;   /* rm-room-scrolled starts at this device of the list */
-  const LAMP = { name: 'Floor lamp', room: 'Living room', on: 'On', slider: 'Brightness', level: 0.6, levelText: '60%' };
+  const LAMP = { name: 'Floor lamp', room: 'Living room', color: LIGHT.warm, level: 0.6, levelText: '60%' };
 
   const COPY = {
     rooms: 'Rooms', show: 'Show in the house', scenes: 'Scenes', edit: 'Edit', add: 'Add scene', noScenes: 'No scenes yet',
@@ -156,85 +157,34 @@
     );
   }
 
-  const opens = (plan) => <span style={{ display: 'flex', alignItems: 'center', gap: v('space-2') }}>{plan}<Icon name="chevron" tone="text-tertiary" /></span>;
-
-  /* state: default | active (applied last) | disabled (not connected). The dots are the lights of the scene. */
-  function SceneTile({ name, lights, state = 'default' }) {
-    const active = state === 'active';
-    return (
-      <div style={{
-        ...TH.type('label'), height: v('size-tile'), borderRadius: v('radius-sm'), display: 'flex', alignItems: 'center', gap: v('space-3'),
-        padding: '0 ' + v('space-3'), background: v('fill'), color: state === 'disabled' ? v('text-tertiary') : v('text'),
-        boxShadow: active ? 'inset 0 0 0 ' + v('border-focus') + ' ' + v('text') : 'none'
-      }}>
-        <span style={{ display: 'flex', gap: v('space-1'), opacity: state === 'disabled' ? v('opacity-disabled') : 1 }}>
-          {lights.map((light, i) => <LightDot key={i} color={light} />)}
-        </span>
-        {name}
-      </div>
-    );
-  }
-
-  /* A thing that can't be done here, and why: the words stay readable. */
-  function Reason({ title, body }) {
-    return (
-      <div style={{ padding: v('space-2') + ' ' + v('space-6') }}>
-        <Text role="body" tone="text-tertiary">{title}</Text>
-        <Text role="caption" tone="text-secondary">{body}</Text>
-      </div>
-    );
-  }
+  /* The end of a row that opens a room: the key plan, then the chevron (open: its place, kept empty). */
+  const opens = (plan, open) => (
+    <span style={{ display: 'flex', alignItems: 'center', gap: v('space-2') }}>
+      {plan}{open ? <span style={{ width: v('size-icon'), flex: 'none' }} /> : <Icon name="chevron" tone="text-tertiary" />}
+    </span>
+  );
 
   /* ---- Rooms ------------------------------------------------------------------------------------- */
-  /* A name stays on one line and ends with an ellipsis when it is too long. */
+  /* The page's name stays on one line and ends with an ellipsis when it is too long (a Row's title does by itself). */
   const oneLine = (text) => <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>;
 
-  /* current: the room that is open beside the list (tablet): it lies on a piece of fill and shows no chevron,
-     the key plan stays in its column. long: one room has a long name and a long summary. */
+  /* current: the room that is open beside the list (tablet): Row state="selected", the key plan stays in its
+     column. long: one room has a long name and a long summary. */
   function RoomList({ stale, current, long }) {
     return ROOMS.map((entry, i) => {
       const room = long && entry.key === LONG.key ? { ...entry, ...LONG } : entry;
-      const mark = room.dot ? <LightDot {...room.dot} /> : null;
-      const plan = <KeyPlan room={room.key} />;
-      if (room.key === current) {
-        return (
-          <div key={room.key} style={{ margin: '0 ' + v('space-3'), borderRadius: v('radius-sm'), background: v('fill') }}>
-            <Row
-              title={oneLine(room.name)} subtitle={room.summary} mark={mark} pad="space-3" divider={false}
-              trailing={<span style={{ display: 'flex', alignItems: 'center', gap: v('space-2') }}>{plan}<span style={{ width: v('size-icon'), flex: 'none' }} /></span>}
-            />
-          </div>
-        );
-      }
+      const open = room.key === current;
       return (
         <Row
-          key={room.key} title={oneLine(room.name)} subtitle={room.summary} mark={mark} trailing={opens(plan)}
-          state={stale ? 'stale' : 'default'} divider={i < ROOMS.length - 1 && ROOMS[i + 1].key !== current}
+          key={room.key} title={room.name} subtitle={room.summary} mark={room.dot ? <LightDot {...room.dot} /> : null}
+          trailing={opens(<KeyPlan room={room.key} />, open)} state={open ? 'selected' : stale ? 'stale' : 'default'}
+          divider={i < ROOMS.length - 1 && ROOMS[i + 1].key !== current}
         />
       );
     });
   }
 
   /* ---- A room ------------------------------------------------------------------------------------ */
-  function control(device, blocked) {
-    const look = blocked ? 'disabled' : 'default';
-    if (device.target) { return <Text role="title" tone={blocked ? 'text-secondary' : 'text'}>{device.target}</Text>; }
-    if (device.control === 'pause') { return <IconButton icon="pause" kind="fill" state={look} />; }
-    return device.control ? <Switch on={device.control === 'switch-on'} state={look} /> : null;
-  }
-
-  function Devices({ list, stale }) {
-    return list.map((device, i) => {
-      const blocked = stale || device.blocked;
-      return (
-        <DeviceRow
-          key={device.name} kind={device.kind} name={device.name} summary={device.summary} dot={device.dot}
-          state={blocked ? 'stale' : 'default'} trailing={control(device, blocked)} divider={i < list.length - 1}
-        />
-      );
-    });
-  }
-
   function Scenes({ room, stale }) {
     return (
       <div>
@@ -270,9 +220,9 @@
             <Button kind="secondary" size="control-sm">{COPY.emptyAction}</Button>
           </div>
         ) : null}
-        <Devices list={room.devices.slice(tail || 0)} stale={stale} />
+        <DeviceList devices={room.devices.slice(tail || 0)} stale={stale} />
         {room.unplaced.length ? <SectionTitle>{COPY.unplaced}</SectionTitle> : null}
-        <Devices list={room.unplaced} stale={stale} />
+        <DeviceList devices={room.unplaced} stale={stale} />
         <div style={{ marginTop: v('space-6') }}>
           {why ? <Reason title={COPY.rename} body={why} /> : <Row title={COPY.rename} subtitle={COPY.renameLine} trailing="chevron" divider={false} />}
         </div>
@@ -280,18 +230,8 @@
     );
   }
 
-  /* The device controls on top of Rooms: sample content, the panel of device-control (dc-lamp-rest-night). */
-  function LampPanel() {
-    return (
-      <div>
-        <PanelHead title={LAMP.name} summary={LAMP.room} trailing={<IconButton icon="close" kind="fill" />} />
-        <Row title={LAMP.on} trailing={<Switch on />} divider={false} />
-        <div style={{ padding: gutter }}>
-          <LabeledSlider label={LAMP.slider} valueText={LAMP.levelText} value={LAMP.level} dot={LIGHT.warm} />
-        </div>
-      </div>
-    );
-  }
+  /* The device controls on top of Rooms: the shared panel of device-control, at rest (dc-lamp-rest-night). */
+  const lampPanel = <LampPanel lamp={LAMP} on more={false} />;
 
   /* ---- Rename a room ----------------------------------------------------------------------------- */
   /* The message place between the field and the button is always size-control high: it holds the help line, an
@@ -306,7 +246,7 @@
             <Text role="caption" tone={r.error ? 'danger' : 'text-secondary'}>{r.error || COPY.renameHelp}</Text>
           )}
         </div>
-        <Button full flat state={r.button}>{COPY.save}</Button>
+        <Button full state={r.button}>{COPY.save}</Button>
       </div>
     );
   }
@@ -355,7 +295,7 @@
   const room = (id, extra) => () => (
     <Page
       title={oneLine(extra && extra.long ? LONG.name : ROOM[id].name)} compact={Boolean(extra && extra.tail)} banner={extra && extra.state === 'offline' ? 'offline' : null}
-      over={extra && extra.device ? <Sheet peek={false} handle={false}><LampPanel /></Sheet> : null}
+      over={extra && extra.device ? <Sheet peek={false} handle={false}>{lampPanel}</Sheet> : null}
     >
       <RoomBody id={id} state={extra && extra.state} tail={extra && extra.tail} />
       {extra && extra.failed ? notice : null}
@@ -394,7 +334,7 @@
     <Panes current="living" title={ROOM.living.name}><RoomBody id="living" /></Panes>
   )));
   TH.board('rooms', 'rm-room-device-tablet', tablet('Rooms, tablet: device controls on top', 'R-16.1', () => (
-    <Panes current="living" title={ROOM.living.name} over={<SidePanel fit><LampPanel /></SidePanel>}><RoomBody id="living" /></Panes>
+    <Panes current="living" title={ROOM.living.name} over={<SidePanel fit>{lampPanel}</SidePanel>}><RoomBody id="living" /></Panes>
   )));
   TH.board('rooms', 'rm-rename-typed-tablet', tablet('Rename a room, tablet', 'R-8.1', () => (
     <Panes current="living" title={COPY.renameTitle + RENAME.typed.room} close><RenameForm state="typed" /></Panes>

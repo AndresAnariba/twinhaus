@@ -207,9 +207,9 @@ look of every primary button is a foundation decision (section 10.8).
    second dialog is asked at all when the app already knows it is not connected is not said;
    drawn as asked, then `set-privacy-notremoved`.
 7. The number of automations in `set-privacy-automations` (3) and the licence list are samples.
-8. For the owner (foundation): the disabled primary button is flat here (`Button flat`) and
-   still `inverse` at `opacity-disabled` on the boards of other features (for example
-   `hc-setup-empty`). One of the two should become the rule.
+8. Closed (2026-11-29, `00-foundation-spec.md`, 11.7): every disabled primary button is flat;
+   the `flat` prop is gone and `hc-setup-empty` and the others follow. `Dialog loading` exists
+   now (section 9's gap); the delete in progress is still not drawn as a board.
 9. Added copy, not in the spec: the second message line after a rejected key ("The key isn't
    saved. Check it and paste it again.") and "The app data is deleted either way."
 

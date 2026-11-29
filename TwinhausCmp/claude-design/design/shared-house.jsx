@@ -1,11 +1,14 @@
 /*
- * twinhaus shared components, part 2: what stands on and around the 3D house, and the
- * frame of a screen. Shared, no boards. Spec: 00-foundation-spec.md, section 8.
- * Boards that show them: layouts.jsx (ly-*) and components.jsx (cp-floating-states).
+ * twinhaus shared components, part 2: what stands on and around the 3D house, the frame of
+ * a screen, and the devices in the panel of a house screen. Shared, no boards.
+ * Spec: 00-foundation-spec.md, sections 8 and 9.
+ * Boards that show them: layouts.jsx (ly-*), components.jsx (cp-floating-states, cp-frame-*,
+ * cp-panels-*) and every feature that draws a house screen.
  *
  * Exposes on window.TH:
  *   StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, Mic, Scrim,
- *   AppBar, Menu, PanelHead, Page
+ *   AppBar, Menu, PanelHead, Page, HouseScreen,
+ *   DeviceControl, DeviceList, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
  *
  * The house is the committed render of the invented example home, by path. Nothing is
  * drawn on the model itself except round floating buttons; text on the ground around it
@@ -13,7 +16,10 @@
  */
 (function () {
   const v = TH.v;
-  const { Icon, Text, Spinner, IconButton } = TH;
+  const {
+    Icon, Text, Spinner, Button, IconButton, Switch, Segmented, LabeledSlider, ControlLabel, ColorPicker, Row, DeviceRow,
+    LightDot, Banner
+  } = TH;
 
   /* Fixed frame data: the system draws the real bars. */
   const FRAME = { time: '9:30' };
@@ -21,20 +27,30 @@
     day: '/docs/images/test-house-home.png',
     night: '/docs/images/test-house-night.png'
   };
+  /* The proportions of the example home's render: geometry of the stand-in, not a design value. */
+  const IMAGE = { w: 1280, h: 960 };
+  const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
+  const underControls = 'calc(' + v('board-status') + ' + ' + v('space-2') + ' + ' + v('size-control') + ')';
+  const besidePanel = 'calc(' + v('panel-width') + ' + 2 * ' + v('space-4') + ')';
 
-  /* over: 'canvas' (colours follow the house) | 'page' (colours follow the theme) */
-  function StatusBar({ over = 'canvas' }) {
+  /* over: 'canvas' (colours follow the house) | 'page' (colours follow the theme).
+     veil: the model is zoomed and runs under the bar, so the ground's colour stands behind the clock and
+     fades out under the bar (canvas-veil); at home level the model is framed below the bar and needs none. */
+  function StatusBar({ over = 'canvas', veil }) {
     const tone = over === 'canvas' ? 'on-canvas' : 'text';
     return (
-      <div style={{
-        position: 'absolute', top: 0, left: 0, right: 0, height: v('board-status'), display: 'flex',
-        alignItems: 'center', justifyContent: 'space-between', padding: '0 ' + v('space-6'), color: v(tone)
-      }}>
-        <Text role="caption" tone={tone}>{FRAME.time}</Text>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ width: v('size-icon-sm'), height: v('size-icon-sm'), stroke: 'currentColor', strokeWidth: v('icon-stroke') }}>
-          <path d="M4 8h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM21.5 10.5v3" />
-          <path d="M5.5 10.5h8v3h-8z" fill="currentColor" />
-        </svg>
+      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: v('board-status') }}>
+        {veil ? <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 'calc(2 * ' + v('board-status') + ')', background: v('canvas-veil') }} /> : null}
+        <div style={{
+          position: 'relative', height: '100%', display: 'flex',
+          alignItems: 'center', justifyContent: 'space-between', padding: '0 ' + v('space-6'), color: v(tone)
+        }}>
+          <Text role="caption" tone={tone}>{FRAME.time}</Text>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ width: v('size-icon-sm'), height: v('size-icon-sm'), stroke: 'currentColor', strokeWidth: v('icon-stroke') }}>
+            <path d="M4 8h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM21.5 10.5v3" />
+            <path d="M5.5 10.5h8v3h-8z" fill="currentColor" />
+          </svg>
+        </div>
       </div>
     );
   }
@@ -47,15 +63,26 @@
     );
   }
 
-  /* time: 'day' | 'night'. box: where the 3D view's free area is (what setPadding leaves). */
-  function House({ time = 'day', box, stale }) {
-    /* stale: Home Assistant is not connected, the model shows the last known states, greyed */
+  /* time: 'day' | 'night'. box: where the 3D view's free area is (what setPadding leaves).
+     stale: Home Assistant is not connected, the model shows the last known states, greyed.
+     view: a camera, { x, y, zoom }: which point of the render (0..1 of its width and height) stands in the
+     middle of the free area, and how much closer than the home framing. A stand-in for the viewer's room and
+     device cameras, not a design value; the zoomed model runs on under the buttons and the panel.
+     opacity: a still of a cross-fade (the loading animation). */
+  function House({ time = 'day', box, stale, view, opacity = 1 }) {
+    const image = (
+      <img
+        src={HOUSE_IMAGE[time]} alt=""
+        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', opacity: stale ? v('opacity-stale') : opacity }}
+      />
+    );
+    if (!view) { return <div style={{ position: 'absolute', ...box }}>{image}</div>; }
+    const shift = 'translate(' + (50 - view.x * 100) + '%, ' + (50 - view.y * 100) + '%)';
     return (
-      <div style={{ position: 'absolute', ...box }}>
-        <img
-          src={HOUSE_IMAGE[time]} alt=""
-          style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', opacity: stale ? v('opacity-stale') : 1 }}
-        />
+      <div style={{ position: 'absolute', ...box, display: 'flex', alignItems: 'center' }}>
+        <div style={{ position: 'relative', flex: 'none', width: '100%', aspectRatio: IMAGE.w + ' / ' + IMAGE.h, transform: 'scale(' + view.zoom + ') ' + shift }}>
+          {image}
+        </div>
       </div>
     );
   }
@@ -82,11 +109,18 @@
 
   /* Phone: the panel is a sheet at the bottom. It ends under the navigation bar.
      handle={false}: a sheet with one height cannot be dragged and shows no handle.
-     nav={false}: something else stands under the sheet (the keyboard), so it does not reach the navigation bar. */
-  function Sheet({ children, peek = true, handle = true, nav = true }) {
+     nav={false}: something else stands under the sheet (the keyboard), so it does not reach the navigation bar.
+     mic: a state of Mic; notice: a snackbar. Both ride on the sheet's edge at any height of the sheet, the
+     notice in the mic's line and centred on it.
+     narrow: on a window wider than a phone that still uses the phone layout (a tablet in portrait) the sheet
+     is content-max plus its gutters, centred. */
+  function Sheet({ children, peek = true, handle = true, nav = true, mic, notice, narrow }) {
+    const across = narrow
+      ? { left: '50%', transform: 'translateX(-50%)', width: 'calc(' + v('content-max') + ' + 2 * ' + v('space-6') + ')', maxWidth: '100%' }
+      : { left: 0, right: 0 };
     return (
       <div style={{
-        position: 'absolute', left: 0, right: 0, bottom: 0, background: v('surface'), boxShadow: v('shadow-2'),
+        position: 'absolute', ...across, bottom: 0, background: v('surface'), boxShadow: v('shadow-2'),
         height: peek ? v('sheet-peek') : 'auto',
         borderRadius: v('radius-lg') + ' ' + v('radius-lg') + ' 0 0',
         borderTop: v('border') + ' solid ' + v('hairline'),
@@ -97,6 +131,15 @@
         </div>
         {children}
         {nav ? <NavHandle /> : null}
+        {mic || notice ? (
+          <div style={{
+            position: 'absolute', left: v('space-4'), right: v('space-4'), bottom: 'calc(100% + ' + v('space-4') + ')',
+            display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: v('space-2')
+          }}>
+            {notice ? <div style={{ flex: 1, minWidth: 0 }}>{notice}</div> : null}
+            {mic ? <Mic state={mic} /> : null}
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -199,14 +242,20 @@
 
   /* A whole page that is not the house: status bar, AppBar, the content in one column of content-max.
      banner: the kind of the connection banner, at the end of the AppBar's row. tablet: no navigation handle.
-     over: a dialog, centred above the page on a scrim. */
-  function Page({ title, banner, tablet, back = true, compact, over, children }) {
-    const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
+     trailing: the one action of the page, at the end of the AppBar's row after the banner (an IconButton or
+     a compact quiet Button). over: a dialog, centred above the page on a scrim. */
+  function Page({ title, banner, trailing, tablet, back = true, compact, over, children }) {
+    const end = banner || trailing ? (
+      <div style={{ display: 'flex', alignItems: 'center', gap: v('space-1'), flex: 'none' }}>
+        {banner ? <Banner kind={banner} /> : null}
+        {trailing}
+      </div>
+    ) : null;
     return (
       <div style={whole}>
         <StatusBar over="page" />
         <div style={{ maxWidth: v('content-max'), margin: '0 auto' }}>
-          <AppBar title={title} back={back} compact={compact} trailing={banner ? <TH.Banner kind={banner} /> : null} />
+          <AppBar title={title} back={back} compact={compact} trailing={end} />
           {children}
         </div>
         {tablet ? null : <NavHandle />}
@@ -220,5 +269,217 @@
     );
   }
 
-  Object.assign(TH, { StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar, Menu, Page });
+  /* ---- The frame of a house screen ------------------------------------------------------------- */
+  /* Phone: the panel is a Sheet with the mic on its edge. tablet (width 840 and more): a SidePanel beside
+     the model, the mic at the bottom right of the model's area.
+     time, view, stale: the House. ground: what stands in the model's place instead; marks: what the viewer
+     draws on the model. Both are a node or a function of the free area's box.
+     left: 'menu' | 'back' | null (a setup step without a way back: the model starts under the status bar).
+     reset: the reset-camera button. banner: a kind of the connection banner, or a node for the banner's line.
+     onCanvas: text on the ground. mic: a state of Mic, or false. notice: a snackbar in the line of the mic.
+     peek, handle, narrow: the Sheet's. fit: the panel is as tall as its content; on a phone the model then
+     takes what the sheet leaves (the board measures the sheet the way the app does before setPadding).
+     bottom: where the screen ends when something stands under it (the keyboard's height).
+     over: what lies on top of everything (a scrim with a dialog or the menu). */
+  function HouseScreen({
+    time = 'day', view, stale, tablet, ground, marks, left = 'menu', reset, banner, onCanvas, mic = 'idle', notice,
+    peek = true, handle = true, narrow, fit, bottom, over, children
+  }) {
+    const holder = React.useRef(null);
+    const [sheet, setSheet] = React.useState(0);
+    const measured = Boolean(fit && !tablet);
+    React.useLayoutEffect(() => {
+      if (!measured) { return undefined; }
+      const node = holder.current.firstElementChild;
+      const measure = () => setSheet(node.offsetHeight);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(node);
+      return () => observer.disconnect();
+    }, [measured]);
+    const end = 'calc(' + besidePanel + ' + ' + v('space-2') + ')';
+    const box = tablet
+      ? { top: v('board-status'), left: 0, right: besidePanel, bottom: 0 }
+      : { top: left ? underControls : v('board-status'), left: 0, right: 0, bottom: measured ? sheet + 'px' : v('sheet-peek') };
+    const part = (it) => (typeof it === 'function' ? it(box) : it);
+    const float = (icon) => <IconButton icon={icon} kind="float" />;
+    return (
+      <div style={{ ...whole, bottom: bottom || 0 }}>
+        {ground ? part(ground) : <House time={time} box={box} view={view} stale={stale} />}
+        {part(marks)}
+        <StatusBar veil={Boolean(view)} />
+        {left ? (
+          <TopControls
+            end={tablet ? end : null} left={float(left)} right={reset ? float('reset') : null}
+            banner={typeof banner === 'string' ? <Banner kind={banner} over="canvas" /> : banner}
+          />
+        ) : null}
+        {onCanvas}
+        {tablet && (mic || notice) ? (
+          <div style={{
+            position: 'absolute', left: v('space-6'), right: end, bottom: v('space-6'),
+            display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: v('space-4')
+          }}>
+            <div style={{ minWidth: v('panel-width'), maxWidth: v('content-max') }}>{notice}</div>
+            {mic ? <Mic state={mic} /> : null}
+          </div>
+        ) : null}
+        {tablet ? <SidePanel fit={fit}>{children}</SidePanel> : (
+          <div ref={holder}>
+            <Sheet peek={peek && !fit} handle={handle && !fit} nav={!bottom} narrow={narrow} mic={mic} notice={notice}>{children}</Sheet>
+          </div>
+        )}
+        {over}
+      </div>
+    );
+  }
+
+  /* ---- Devices: the rows of a room and the panel of one device ------------------------------------ */
+  /* The words of the controls. Names, rooms, values and what plays are data and come in as props. */
+  const WORDS = {
+    on: 'On', off: 'Off', unreachable: 'Unreachable', stale: 'Last known state', brightness: 'Brightness', volume: 'Volume',
+    group: 'Plays with ', groupHelp: 'Change the group under Speakers in the menu',
+    pick: 'Pick rooms', stop: 'Stop', dock: 'Dock', noPick: 'This robot can\'t clean single rooms'
+  };
+  const gutter = { padding: '0 ' + v('space-6') };
+  /* The close button leaves the level: the device panel closes to its room. */
+  const leave = <IconButton icon="close" kind="fill" />;
+
+  /* The control at the end of a device row. device: { control: switch-on | switch-off | play | pause } or
+     { target: a radiator's target, a value in body so it is never heavier than the names }. blocked: it
+     shows a last known state and can't be used. A robot vacuum has none. */
+  function DeviceControl({ device, blocked }) {
+    const look = blocked ? 'disabled' : 'default';
+    if (device.target) { return <Text role="body" tone={blocked ? 'text-secondary' : 'text'}>{device.target}</Text>; }
+    if (device.control === 'play' || device.control === 'pause') { return <IconButton icon={device.control} kind="fill" state={look} />; }
+    return device.control ? <Switch on={device.control === 'switch-on'} state={look} /> : null;
+  }
+
+  /* devices: [{ kind, name, summary, detail, dot, control | target, blocked }]; blocked: Home Assistant reports
+     the device as unavailable. stale: not connected, every row shows its last known state.
+     more: the list goes on under the edge, so the last row keeps its hairline. */
+  function DeviceList({ devices, stale, more, pad }) {
+    return devices.map((device, i) => {
+      const blocked = Boolean(stale || device.blocked);
+      return (
+        <DeviceRow
+          key={device.name} kind={device.kind} name={device.name} summary={device.summary} detail={device.detail} dot={device.dot}
+          pad={pad} state={blocked ? 'stale' : 'default'} divider={Boolean(more) || i < devices.length - 1}
+          trailing={<DeviceControl device={device} blocked={blocked} />}
+        />
+      );
+    });
+  }
+
+  /* Every device panel takes more={false} for the phone sheet at rest: it ends on its first block. */
+  /* lamp: { name, room, modes, mode, color, x, y, kelvin, kelvinText, level, levelText }; modes: what the lamp
+     can do (ColorPicker), none for brightness only. on: its state. blocked: 'unreachable' | 'stale' (not
+     connected). swatches: the fixed lights, shown for a lamp with colour. */
+  function LampPanel({ lamp, on, blocked, more = true, swatches = [] }) {
+    const live = on && !blocked;
+    const word = blocked === 'unreachable' ? WORDS.unreachable : on ? WORDS.on : WORDS.off;
+    const modes = lamp.modes || [];
+    return (
+      <div>
+        <PanelHead title={lamp.name} summary={blocked === 'stale' ? WORDS.stale : lamp.room} trailing={leave} />
+        <Row title={word} trailing={<Switch on={on && blocked !== 'unreachable'} state={blocked ? 'disabled' : 'default'} />} divider={false} />
+        <div style={gutter}>
+          <LabeledSlider
+            label={WORDS.brightness} valueText={on && blocked !== 'unreachable' ? lamp.levelText : null} value={on ? lamp.level : 0}
+            dot={live ? lamp.color : null} state={live ? 'default' : 'disabled'}
+          />
+          {more && modes.length ? (
+            <div style={{ marginTop: v('space-4'), paddingBottom: v('space-4'), opacity: live ? 1 : v('opacity-disabled') }}>
+              <ColorPicker
+                modes={modes} mode={lamp.mode} color={lamp.color} x={lamp.x} y={lamp.y} kelvin={lamp.kelvin} kelvinText={lamp.kelvinText}
+                swatches={modes.indexOf('Colour') < 0 ? [] : swatches} selected={lamp.color}
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  /* radiator: { name, room, target: the large figure, note, dot, off: it has an off mode, on: false =
+     switched off, top: at its maximum }. */
+  function RadiatorPanel({ radiator }) {
+    const step = radiator.on ? 'default' : 'disabled';
+    return (
+      <div>
+        <PanelHead title={radiator.name} summary={radiator.room} trailing={leave} />
+        <div style={{ ...gutter, display: 'flex', alignItems: 'center', gap: v('space-2') }}>
+          <Text role="display" tone={radiator.on ? 'text' : 'text-secondary'} style={{ flex: 1 }}>{radiator.target}</Text>
+          <IconButton icon="minus" kind="fill" state={step} />
+          <IconButton icon="plus" kind="fill" state={radiator.top ? 'disabled' : step} />
+        </div>
+        <div style={{ ...gutter, display: 'flex', alignItems: 'center', gap: v('space-2'), marginTop: v('space-2') }}>
+          <LightDot {...radiator.dot} />
+          <Text role="caption" tone="text-secondary">{radiator.note}</Text>
+        </div>
+        {radiator.off ? <Row title={radiator.on ? WORDS.on : WORDS.off} trailing={<Switch on={radiator.on} />} divider={false} /> : null}
+      </div>
+    );
+  }
+
+  /* speaker: { name, room, track: { title, artist }, playing, skip: it offers previous and next, volume,
+     volumeText, group: the speakers it plays with }. */
+  function SpeakerPanel({ speaker, more = true }) {
+    const transport = (
+      <div style={{ display: 'flex', alignItems: 'center', gap: v('space-1') }}>
+        {speaker.skip ? <IconButton icon="previous" /> : null}
+        <IconButton icon={speaker.playing ? 'pause' : 'play'} kind="fill" />
+        {speaker.skip ? <IconButton icon="next" /> : null}
+      </div>
+    );
+    return (
+      <div>
+        <PanelHead title={speaker.name} summary={speaker.room} trailing={leave} />
+        <Row
+          title={speaker.track.title} subtitle={speaker.track.artist} mark={<LightDot {...(speaker.playing ? { tone: 'sound' } : { off: true })} />}
+          trailing={transport} divider={false}
+        />
+        <div style={gutter}><LabeledSlider label={WORDS.volume} valueText={speaker.volumeText} value={speaker.volume} /></div>
+        {more && speaker.group ? <Row title={WORDS.group + speaker.group} subtitle={WORDS.groupHelp} divider={false} /> : null}
+      </div>
+    );
+  }
+
+  /* robot: { name, room, state, battery, dot, pick: it can clean single rooms, stop, dock: whether the
+     button does anything in this state, choices: [{ label, options, value }] only what the integration has }. */
+  function VacuumPanel({ robot, more = true }) {
+    /* The buttons share the line: each grows from its own width, whether there are three or two. */
+    const action = (label, works) => (
+      <div style={{ flex: '1 1 auto' }}><Button kind="secondary" full state={works ? 'default' : 'disabled'}>{label}</Button></div>
+    );
+    return (
+      <div>
+        <PanelHead title={robot.name} summary={robot.room} trailing={leave} />
+        <div style={{ ...gutter, paddingBottom: v('space-6') }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2') }}>
+            <LightDot {...robot.dot} />
+            <Text role="body">{robot.state}</Text>
+          </div>
+          <Text role="caption" tone="text-secondary">{robot.battery}</Text>
+          <div style={{ display: 'flex', gap: v('space-2'), marginTop: v('space-4') }}>
+            {robot.pick ? action(WORDS.pick, true) : null}
+            {action(WORDS.stop, robot.stop)}
+            {action(WORDS.dock, robot.dock)}
+          </div>
+          {robot.pick ? null : <Text role="caption" tone="text-secondary" style={{ marginTop: v('space-2') }}>{WORDS.noPick}</Text>}
+          {(more ? robot.choices : []).map((choice) => (
+            <div key={choice.label} style={{ marginTop: v('space-6') }}>
+              <ControlLabel style={{ marginBottom: v('space-2') }}>{choice.label}</ControlLabel>
+              <Segmented options={choice.options} value={choice.value} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  Object.assign(TH, {
+    StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar, Menu, Page, HouseScreen,
+    DeviceControl, DeviceList, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
+  });
 })();

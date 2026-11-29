@@ -162,8 +162,14 @@ name beside the back arrow in `title`), so the field is the one place the name s
 a page without a field keeps the `headline`. Top: the `Field` with the name, `space-2` under
 the bar; `space-6` lower the facts; `space-6` lower the actions as rows.
 
-A name that can't be changed is shown one way: no field, the name as the page's `headline`,
-the reason under it (`dl-linked-limited`, `dl-room-noarea`).
+A device's name that can't be changed is shown one way: no field, the name as the page's
+`headline`, the reason under it (`dl-linked-limited`).
+
+A room is renamed the way Rooms does it, everywhere (decided 2026-11-29, `06-rooms-spec.md`,
+section 4): the room's page keeps the `headline` and ends, `space-6` under its rows, in a row
+"Rename" / "Changes the name in Home Assistant" with a chevron, which opens the rename page of
+rooms (`rm-rename-*`: the field, one fixed message place, "Save name"). Where the room can't
+be renamed, the shared `Reason` stands in that row's place.
 
 | Board | What is shown | Scenario |
 |---|---|---|
@@ -172,8 +178,8 @@ the reason under it (`dl-linked-limited`, `dl-room-noarea`).
 | `dl-linked-limited` | no field; the name as `headline`, under it in `caption` / `text-secondary` "Sam is not an administrator in Home Assistant, so names can't be changed from the app."; the link actions stay | R-19.3, R-19.9, R-1.6 |
 | `dl-linked-failed` | the field shows the old name again; under it a `Note` in `danger`: "Couldn't rename it in Home Assistant" / "The name stays as it was." The field is not marked: the name in it is not wrong | R-19.6, R-19.7 |
 | `dl-linked-unlink` | `Dialog` "Remove the link?" / "Floor lamp stays in the model and shows as not linked. Living room floor lamp stays in Home Assistant."; "Cancel" / `danger` "Remove" | R-18.4 |
-| `dl-room-content` | `Field` "Name in Home Assistant" (renames the area); rows "Area" (value, chevron: the list of `dl-area-pick` as a page) and "Name in the model" | R-19.2, R-6.4 |
-| `dl-room-noarea` | no field; "Hall goes with no area in Home Assistant, so it keeps the model's name and can't be renamed."; row "Area" / "No area" | R-19.10, R-21.3 |
+| `dl-room-content` | the name as `headline`; rows "Area" (value, chevron: the list of `dl-area-pick` as a page) and "Name in the model"; then the row "Rename" (opens `rm-rename-content`, which renames the area) | R-19.2, R-6.4 |
+| `dl-room-noarea` | the name as `headline`; row "Area" / "No area"; in the place of "Rename" the `Reason` "Rename" / "Hall goes with no area in Home Assistant, so it keeps the model's name and can't be renamed" (one sentence, no period, the words of `rm-room-noarea`) | R-19.10, R-21.3 |
 | `dl-entity-content` | a device the model does not have: the name field, "Not in the model yet" with its entity and area; rows "Place in the house" / "Mark where it stands in Office" and "Link to a device in the model" | R-17.4, R-13.2 |
 
 - A name is saved with the keyboard's done action; while Home Assistant answers, a `Spinner`
@@ -230,19 +236,16 @@ Rows that other features draw, with this feature's words:
 
 | Name | Made of | Move to the shared file |
 |---|---|---|
-| `Model` | `House` scaled and shifted by a sample camera | now: `house-view.jsx` has the same one |
-| `Phone` | `Model`, `StatusBar`, `Sheet` measured for the free area, optional back button | now: `ha-connection.jsx` measures its setup sheet the same way |
-| `Tablet` | `Model`, `StatusBar`, `SidePanel fit` | with `Phone` |
+| `Step` (`Phone`, `Tablet`) | the shared `HouseScreen` with `fit`, no menu, no mic, `House view=` for the camera | moved with the shared pass (2026-11-29): `Model` and the measured sheet are `HouseScreen`'s now (`00-foundation-spec.md`, 8 and 9) |
 | `Actions` | `Button` primary, secondary, quiet | when a second feature has the same step ending |
 | `Mark` | tokens only: the ring for "this device" and the placed marker | no: the viewer draws both |
 
 Shared change made (additive, the old look is the default): `Banner text action`, section 8.
 
-Shared changes asked for, not made:
-- Choice rows: the chosen row's check and the other rows' ring differ in size (noted in the
-  ha-connection review already); `dl-area-pick` and `dl-pick-content` inherit it.
-- `SkeletonRows` always draws an icon; the rooms step has rows without one, so loading is a
-  spinner in the head.
+Shared changes asked for, made with the shared pass (2026-11-29, `00-foundation-spec.md`, 8):
+- Choice rows: ring and chosen mark have the same size (`dl-area-pick`, `dl-pick-content`).
+- `SkeletonRows icon={false}` exists; `dl-rooms-loading` keeps its spinner in the head.
+- The status bar over the zoomed model has `canvas-veil` behind it (closes 13.10).
 
 ## 12 Motion
 
@@ -296,9 +299,11 @@ Shared changes asked for, not made:
    radiator's note (10); compact pages over a name field (11); `-night` in the ids of
    `dl-device-lamp-night-tablet`, `dl-device-vacuum-night`, `dl-pick-empty-night`, and
    `dl-done-empty` drawn by day (12).
-10. Open (foundation): nothing protects the status bar over a zoomed model beyond the rule of
-    house-view (the viewer's top padding). At device level the clock can stand on wood or on
-    a lit wall. A scrim or a fixed strip would be a foundation decision.
+10. Closed with the shared pass (2026-11-29): the status bar over a zoomed model stands on
+    `canvas-veil` (`00-foundation-spec.md`, section 9).
+11. Decided 2026-11-29 (orchestrator, for the owner to confirm): a room is renamed on the
+    rename page of rooms; `dl-room-content` lost its name field and got the "Rename" row
+    (section 7). A device's name is still changed in the field on its own page.
 
 ## 14 Raw values
 

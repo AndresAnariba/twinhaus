@@ -181,6 +181,8 @@
   --on-canvas: var(--slate-800);
   --on-canvas-secondary: var(--slate-500);
   --on-canvas-fill: rgb(30 32 40 / 0.14);
+  /* behind the status bar while the model is zoomed and runs under it: the ground, fading out below the bar */
+  --canvas-veil: linear-gradient(180deg, rgb(244 241 236 / 0.92) 0%, rgb(244 241 236 / 0.92) 50%, rgb(244 241 236 / 0) 100%);
 }
 
 [data-house="night"] {
@@ -188,4 +190,5 @@
   --on-canvas: var(--paper-100);
   --on-canvas-secondary: var(--paper-500);
   --on-canvas-fill: rgb(244 241 236 / 0.18);
+  --canvas-veil: linear-gradient(180deg, rgb(30 32 40 / 0.92) 0%, rgb(30 32 40 / 0.92) 50%, rgb(30 32 40 / 0) 100%);
 }

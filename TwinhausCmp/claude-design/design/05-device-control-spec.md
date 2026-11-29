@@ -49,9 +49,9 @@ device, `size-row` high, with a `hairline` between rows and none under the last.
   with Kitchen speaker" needs more than the 240 the line has), and R-4.4 asks for the group;
   a long title may lose its end, the group may not. Two grouped speakers repeat the track
   because each row has to stand alone.
-- `dc-room-on` shows lamps that are on in the light theme: on the paper surface the dot of a
-  white lamp and the hollow dot of a lamp that is off are both pale rings. The board is there
-  to show it; the cure is in the shared `LightDot` (section 9).
+- `dc-room-on` shows lamps that are on in the light theme beside a lamp that is off: a white
+  light is a pale disc with an edge, off is a flat dot in `track` (the shared `LightDot`,
+  changed with the shared pass; "hollow" in the table above now reads "the flat off dot").
 - "Unreachable" (R-20.1): the row in `stale` (name and summary at full contrast, the icon and
   the dot step back), the summary says "Unreachable", the control is disabled.
 
@@ -183,8 +183,9 @@ Boards: `dc-speaker-rest` (paused), `-rest-night` (playing), `-pulled-night` (th
 - Phone: the sheet at rest shows the head, the buttons and the first row, the second cut by
   the edge (a list); pulled up, all rooms (`dc-vacuum-list-night`). Tablet: the whole list.
 - "Clean 2 rooms" (primary; "Clean rooms", disabled, while none is picked) asks Home
-  Assistant, ends the mode and returns to the robot (R-11.3). "Done" ends the mode without
-  cleaning; back does the same (R-11.5). The picks are kept until the robot's panel is closed.
+  Assistant, ends the mode and returns to the robot (R-11.3). "Cancel" ends the mode without
+  cleaning; back does the same (R-11.5; the approved spec calls this button "Done", open
+  point 4). The picks are kept until the robot's panel is closed.
 - Outside the mode a tap on a room opens that room (R-11.6).
 
 Boards: `dc-vacuum-rest` (docked: "Stop" and "Dock" disabled), `-rest-night` (cleaning),
@@ -218,6 +219,14 @@ The other kinds follow the lamp; they are not drawn again.
 ## 9 Local compositions and gaps
 
 Made in `device-control.jsx` from shared parts.
+
+Shared pass (2026-11-29): everything the third column asks for is in the shared files now
+(`00-foundation-spec.md`, section 8, "Shared pass"). `Model`, `Phone`, `Tablet` are
+`HouseScreen`; `Skip` is `IconButton icon="previous"` / `"next"`; `twoLines` is `DeviceRow
+detail=`; the room's device rows are `DeviceList`; `LampPanel`, `RadiatorPanel`,
+`SpeakerPanel` and `VacuumPanel` moved to `shared-house.jsx` with their words, because rooms
+and house-view show them too. Local now: `RoomPanel`, `PickPanel`, `Picked`. The table is kept
+as the record of what was asked.
 
 | Name | Made of | Asked of the shared files |
 |---|---|---|
@@ -257,7 +266,10 @@ its render), `MARK` (how strongly the stand-in tints a picked room), `SKIP` (pat
 3. For the plan and the renderer: "Pick rooms" needs the whole house in view and a way to
    mark rooms in the model. The bridge (1.5) has `focusRoom` and `roomTapped` but nothing
    that marks several rooms; the look of the mark on the boards is a stand-in.
-4. For the owner (design review, finding 2, stays open): in the mode "Clean n rooms" starts
+4. Decided 2026-11-29 (orchestrator, for the owner to confirm): the button that leaves the
+   mode is "Cancel", as the boards now show. The approved spec still says "Done" (R-11.5):
+   a wording change to the spec is needed (a change request). What was open before:
+   in the mode "Clean n rooms" starts
    the cleaning and "Done" leaves without it. The approved spec names "Done" (R-11.5), so
    the word is kept; the reviewer's point is that "Done" beside "Clean 2 rooms" reads as a
    confirmation and discards. The owner picks one: keep it; call the leaving button

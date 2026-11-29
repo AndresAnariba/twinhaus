@@ -1,7 +1,7 @@
 /*
  * twinhaus feature boards: ha-connection. Section "ha-connection", prefix hc.
  * Spec: 01-ha-connection-spec.md. Brief: ha-connection-brief.md.
- * Uses the shared components of window.TH (Page, Note and Masked moved there with settings);
+ * Uses the shared components of window.TH (the frame over the house is HouseScreen, pages are Page);
  * Fingerprint and the page blocks below are local compositions of them (spec section 8).
  *
  * Boards (requirement ids)
@@ -46,8 +46,7 @@
 (function () {
   const v = TH.v;
   const {
-    Text, Button, IconButton, Field, Row, ActionTile, Dialog, Banner, Snackbar, Masked, Note,
-    StatusBar, NavHandle, House, TopControls, Sheet, SidePanel, PanelHead, Mic, Scrim, Page
+    Text, Button, Field, Row, ActionTile, Dialog, Snackbar, Masked, Note, NavHandle, PanelHead, Scrim, Page, HouseScreen
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; all invented) --------------------------- */
@@ -167,8 +166,6 @@
 
   const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
   const stack = (gap) => ({ display: 'flex', flexDirection: 'column', gap: v(gap) });
-  const underControls = 'calc(' + v('board-status') + ' + ' + v('space-2') + ' + ' + v('size-control') + ')';
-  const besidePanel = 'calc(' + v('panel-width') + ' + 2 * ' + v('space-4') + ')';
 
   /* ---- Local compositions ---------------------------------------------------------------- */
   /* One byte per cell, eight equal columns, so the lines can be compared column by column. */
@@ -214,27 +211,14 @@
     );
   }
 
-  /* Phone: the form is the sheet, as tall as its content; the model takes what is left above it.
-     The board measures the sheet the way the app does before it calls setPadding. */
+  /* The setup in the shared frame, without menu and mic. Phone: the form is the sheet, as tall as its
+     content; the model takes what is left above it, and the keyboard stands under the screen. */
   function SetupPhone({ s, time }) {
-    const holder = React.useRef(null);
-    const [sheet, setSheet] = React.useState(0);
-    React.useLayoutEffect(() => {
-      const node = holder.current.firstElementChild;
-      const measure = () => setSheet(node.offsetHeight);
-      measure();
-      const observer = new ResizeObserver(measure);
-      observer.observe(node);
-      return () => observer.disconnect();
-    }, []);
     return (
       <div style={whole}>
-        <div style={{ ...whole, bottom: s.keyboard ? KEYBOARD.height : 0 }}>
-          <House time={time} stale={!s.live} box={{ top: s.back ? underControls : v('board-status'), left: 0, right: 0, bottom: sheet + 'px' }} />
-          <div ref={holder}><Sheet peek={false} handle={false} nav={!s.keyboard}><SetupContent s={s} /></Sheet></div>
-        </div>
-        <StatusBar />
-        {s.back ? <TopControls left={<IconButton icon="back" kind="float" />} /> : null}
+        <HouseScreen time={time} stale={!s.live} fit left={s.back ? 'back' : null} mic={false} bottom={s.keyboard ? KEYBOARD.height : null}>
+          <SetupContent s={s} />
+        </HouseScreen>
         {s.keyboard ? (
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: KEYBOARD.height, background: v('track'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Text role="caption">{KEYBOARD.label}</Text>
@@ -246,13 +230,7 @@
   }
 
   function SetupTablet({ s, time }) {
-    return (
-      <div style={whole}>
-        <House time={time} stale={!s.live} box={{ top: v('board-status'), left: 0, right: besidePanel, bottom: 0 }} />
-        <StatusBar />
-        <SidePanel fit><SetupContent s={s} /></SidePanel>
-      </div>
-    );
+    return <HouseScreen tablet time={time} stale={!s.live} fit left={null} mic={false}><SetupContent s={s} /></HouseScreen>;
   }
 
   function setup(state, title, covers, time = 'day', tablet) {
@@ -318,28 +296,15 @@
   }
 
   /* ---- The home level while the connection is down ------------------------------------------ */
-  function Home({ time, banner, stale, mic = true, children }) {
+  /* notice: a snackbar in the line of the mic. over: what lies on top (a dialog on a scrim). */
+  function Home({ time, banner, stale, mic = true, notice, over }) {
     return (
-      <div style={whole}>
-        <House time={time} stale={stale} box={{ top: underControls, left: 0, right: 0, bottom: v('sheet-peek') }} />
-        <StatusBar />
-        <TopControls
-          left={<IconButton icon="menu" kind="float" />}
-          banner={banner ? <Banner kind={banner} over="canvas" /> : null}
-        />
-        {mic ? (
-          <div style={{ position: 'absolute', right: v('space-4'), bottom: 'calc(' + v('sheet-peek') + ' + ' + v('space-4') + ')' }}>
-            <Mic state={stale ? 'disabled' : 'idle'} />
-          </div>
-        ) : null}
-        <Sheet>
-          <PanelHead title={HOME.title} summary={stale ? HOME.stale : HOME.summary} />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
-            {ACTIONS.map((action) => <ActionTile key={action.label} icon={action.icon} label={action.label} state={stale ? 'disabled' : 'default'} />)}
-          </div>
-        </Sheet>
-        {children}
-      </div>
+      <HouseScreen time={time} stale={stale} banner={banner} mic={mic ? (stale ? 'disabled' : 'idle') : false} notice={notice} over={over}>
+        <PanelHead title={HOME.title} summary={stale ? HOME.stale : HOME.summary} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
+          {ACTIONS.map((action) => <ActionTile key={action.label} icon={action.icon} label={action.label} state={stale ? 'disabled' : 'default'} />)}
+        </div>
+      </HouseScreen>
     );
   }
 
@@ -387,28 +352,22 @@
   TH.board('ha-connection', 'hc-banner-retry', home('Retries stopped', 'R-18.1, R-18.2', 'day', () => <Home time="day" stale banner="retry" />));
   TH.board('ha-connection', 'hc-banner-login-night', home('Please log in again, night', 'R-19.1, R-19.2', 'night', () => <Home time="night" stale banner="login" />));
   TH.board('ha-connection', 'hc-certificate-changed', home('A trusted certificate changed', 'R-2.10', 'day', () => (
-    <Home time="day" stale mic={false}>
-      <Scrim />
-      <div style={{ ...whole, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Dialog
-          title={COPY.changedTitle} confirm="Trust it" cancel={COPY.noTrust}
-          body={<span>{COPY.changedBody}<Fingerprint rows={FINGERPRINT_NEW} /></span>}
-        />
-      </div>
-    </Home>
-  )));
-  function Failed({ time }) {
-    return (
-      <Home time={time}>
-        <div style={{
-          position: 'absolute', left: v('space-4'), right: 'calc(' + v('space-4') + ' + ' + v('size-mic') + ' + ' + v('space-2') + ')',
-          bottom: 'calc(' + v('sheet-peek') + ' + ' + v('space-4') + ' + ' + v('space-2') + ')'
-        }}>
-          <Snackbar text={COPY.commandFailed} over="canvas" />
+    <Home
+      time="day" stale mic={false}
+      over={(
+        <div style={whole}>
+          <Scrim />
+          <div style={{ ...whole, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Dialog
+              title={COPY.changedTitle} confirm="Trust it" cancel={COPY.noTrust}
+              body={<span>{COPY.changedBody}<Fingerprint rows={FINGERPRINT_NEW} /></span>}
+            />
+          </div>
         </div>
-      </Home>
-    );
-  }
-  TH.board('ha-connection', 'hc-command-failed', home('A command failed', 'R-13.1, R-13.2', 'day', () => <Failed time="day" />));
-  TH.board('ha-connection', 'hc-command-failed-night', home('A command failed, night', 'R-13.1, R-13.2', 'night', () => <Failed time="night" />));
+      )}
+    />
+  )));
+  const failed = (time) => () => <Home time={time} notice={<Snackbar text={COPY.commandFailed} over="canvas" />} />;
+  TH.board('ha-connection', 'hc-command-failed', home('A command failed', 'R-13.1, R-13.2', 'day', failed('day')));
+  TH.board('ha-connection', 'hc-command-failed-night', home('A command failed, night', 'R-13.1, R-13.2', 'night', failed('night')));
 })();

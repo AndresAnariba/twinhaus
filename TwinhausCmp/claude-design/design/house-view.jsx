@@ -1,10 +1,10 @@
 /*
  * twinhaus feature boards: house-view. Section "house-view", prefix hv.
  * Spec: 02-house-view-spec.md. Brief: house-view-brief.md.
- * Uses the shared components of window.TH. Local compositions (spec section 9): Model (the
- * shared House under a sample camera), Plan (the loading drawing), Weather, the panels.
- * The content of the panels is sample content: device-control, quick-actions and weather
- * draw their own boards.
+ * Uses the shared components of window.TH: the frame is HouseScreen, the device rows and the
+ * lamp's panel are DeviceList and LampPanel. Local compositions (spec section 9): Plan (the
+ * loading drawing), Weather, HomePanel, RoomPanel. The content of the panels is sample
+ * content: device-control, quick-actions and weather draw their own boards.
  *
  * Boards (requirement ids)
  *   hv-home-rest               home level, default view (R-1.1, R-1.2, R-5.3, R-12.1, R-13.1)
@@ -35,8 +35,8 @@
 (function () {
   const v = TH.v;
   const {
-    Text, IconButton, Switch, LabeledSlider, Row, SectionTitle, DeviceRow, ActionTile, Snackbar,
-    StatusBar, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, Menu
+    IconButton, Row, SectionTitle, ActionTile, Snackbar, StatusBar, House, CanvasText, PanelHead, Scrim, Menu,
+    HouseScreen, DeviceList, LampPanel
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home, all invented) ---------- */
@@ -96,7 +96,7 @@
     }
   ];
   const AT_REST = 3;   /* device rows the sheet holds at rest: two whole ones and the third cut by the edge, so the list reads as longer */
-  const LAMP = { name: DEVICES[0].name, on: 'On', off: 'Off', slider: 'Brightness', level: 0.6, levelText: '60%' };
+  const LAMP = { name: DEVICES[0].name, room: ROOM.name, color: LIGHT.warm, level: 0.6, levelText: '60%' };
   const MENU = ['Home', 'Rooms', 'Zones', 'Heating', 'Speakers', 'Vacuum', 'Automations', 'Chat'];
   const MENU_FOOTER = ['Settings'];
   const COPY = { error: 'The 3D house couldn\'t be shown on this device', retry: 'Try again' };
@@ -145,27 +145,7 @@
 
   const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
   const underControls = 'calc(' + v('board-status') + ' + ' + v('space-2') + ' + ' + v('size-control') + ')';
-  const besidePanel = 'calc(' + v('panel-width') + ' + 2 * ' + v('space-4') + ')';
-  const PHONE_BOX = { top: underControls, left: 0, right: 0, bottom: v('sheet-peek') };
-  const TABLET_BOX = { top: v('board-status'), left: 0, right: besidePanel, bottom: 0 };
   const turned = (size) => ({ w: size.h, h: size.w });
-
-  /* ---- The model under a camera ------------------------------------------------------------ */
-  /* view: one of VIEW, or nothing for the home framing. The 3D view fills the window, so the
-     zoomed model runs on under the buttons and the panel; box is only where it is framed. */
-  function Model({ time, box, view, opacity = 1 }) {
-    if (!view) {
-      return <div style={{ ...whole, opacity: opacity }}><House time={time} box={box} /></div>;
-    }
-    const shift = 'translate(' + (50 - view.x * 100) + '%, ' + (50 - view.y * 100) + '%)';
-    return (
-      <div style={{ position: 'absolute', ...box, display: 'flex', alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: 'none', width: '100%', aspectRatio: IMAGE.w + ' / ' + IMAGE.h, transform: 'scale(' + view.zoom + ') ' + shift }}>
-          <House time={time} box={whole} />
-        </div>
-      </div>
-    );
-  }
 
   /* ---- The plan: what the loading animation draws -------------------------------------------- */
   const px = ([x, y]) => [
@@ -232,179 +212,93 @@
     );
   }
 
-  function control(state) {
-    if (state.target) { return <Text role="title">{state.target}</Text>; }
-    if (state.control === 'play' || state.control === 'pause') { return <IconButton icon={state.control} kind="fill" />; }
-    return <Switch on={state.control === 'switch-on'} />;
-  }
-
   /* The close button leaves the level: the room panel closes to home, the device panel to its room. */
-  const leave = <IconButton icon="close" kind="fill" />;
-
   function RoomPanel({ time, count = DEVICES.length }) {
-    const shown = DEVICES.slice(0, count);
+    const shown = DEVICES.slice(0, count).map((device) => ({ kind: device.kind, name: device.name, ...device[time] }));
     return (
       <div>
-        <PanelHead title={ROOM.name} summary={ROOM[time]} trailing={leave} />
-        {shown.map((device, i) => (
-          <DeviceRow
-            key={device.name} kind={device.kind} name={device.name} summary={device[time].summary} dot={device[time].dot}
-            trailing={control(device[time])} divider={i < shown.length - 1 || count < DEVICES.length}
-          />
-        ))}
+        <PanelHead title={ROOM.name} summary={ROOM[time]} trailing={<IconButton icon="close" kind="fill" />} />
+        <DeviceList devices={shown} more={count < DEVICES.length} />
       </div>
     );
   }
 
-  function DevicePanel({ time }) {
-    const on = time === 'night';
-    return (
-      <div>
-        <PanelHead title={LAMP.name} summary={ROOM.name} trailing={leave} />
-        <Row title={on ? LAMP.on : LAMP.off} trailing={<Switch on={on} />} divider={false} />
-        <div style={{ padding: '0 ' + v('space-6') }}>
-          <LabeledSlider
-            label={LAMP.slider} valueText={on ? LAMP.levelText : null} value={on ? LAMP.level : 0}
-            dot={on ? LIGHT.warm : null} state={on ? 'default' : 'disabled'}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  /* ---- The frame of the house screen ------------------------------------------------------------ */
-  /* ground: what stands in the model's place (Model or Plan). reset: the reset-camera button.
-     mic: the assistant is on. notice: a snackbar in the line of the mic. weather: home level only.
-     narrow: tablet in portrait, the sheet is content-max and its gutters wide, centred, the mic on its edge. */
-  function Phone({ ground, reset, mic = true, notice, weather, peek = true, narrow, children }) {
-    return (
-      <div style={whole}>
-        {ground}
-        <StatusBar />
-        <TopControls left={<IconButton icon="menu" kind="float" />} right={reset ? <IconButton icon="reset" kind="float" /> : null} />
-        {weather ? <Weather /> : null}
-        <div style={narrow ? { position: 'absolute', top: 0, bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 'calc(' + v('content-max') + ' + 2 * ' + v('space-6') + ')' } : null}>
-        <Sheet peek={peek}>
-          {children}
-          {/* rides on the sheet's edge, at any height of the sheet */}
-          <div style={{
-            position: 'absolute', left: v('space-4'), right: v('space-4'), bottom: 'calc(100% + ' + v('space-4') + ')',
-            display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', gap: v('space-2')
-          }}>
-            {notice ? <div style={{ flex: 1, minWidth: 0 }}>{notice}</div> : null}
-            {mic ? <Mic /> : null}
-          </div>
-        </Sheet>
-        </div>
-      </div>
-    );
-  }
-
-  /* Width 840 and more (a tablet in landscape, a phone in landscape): the panel beside the model. */
-  function Tablet({ ground, reset, notice, weather, over, fit, children }) {
-    const end = 'calc(' + besidePanel + ' + ' + v('space-2') + ')';
-    return (
-      <div style={whole}>
-        {ground}
-        <StatusBar />
-        <TopControls end={end} left={<IconButton icon="menu" kind="float" />} right={reset ? <IconButton icon="reset" kind="float" /> : null} />
-        {weather ? <Weather /> : null}
-        <div style={{
-          position: 'absolute', left: v('space-6'), right: end, bottom: v('space-6'),
-          display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: v('space-4')
-        }}>
-          <div style={{ minWidth: v('panel-width'), maxWidth: v('content-max') }}>{notice}</div>
-          <Mic />
-        </div>
-        <SidePanel fit={fit}>{children}</SidePanel>
-        {over}
-      </div>
-    );
-  }
-
+  /* ---- Boards ------------------------------------------------------------------------------------ */
+  /* The frame is the shared HouseScreen: the weather stands on the ground at home level only; the plan
+     stands in the model's place while loading and when the 3D house can't be shown. */
+  const weather = <Weather />;
   const error = <Snackbar text={COPY.error} action={COPY.retry} over="canvas" />;
+  const plan = (frame) => (box) => <Plan box={box} frame={frame} />;
   const board = (title, covers, time, size, render) => ({ title: title, covers: covers, size: size, bg: 'canvas', house: time, render: render });
   const phone = (title, covers, time, render) => board(title, covers, time, TH.SIZE.phone, render);
   const tablet = (title, covers, time, render) => board(title, covers, time, TH.SIZE.tablet, render);
 
   /* ---- Boards: home level ---------------------------------------------------------------------- */
   const homePhone = (time, extra) => () => (
-    <Phone ground={<Model time={time} box={PHONE_BOX} view={extra && extra.view} />} weather={!(extra && extra.view)} reset={extra && extra.reset} mic={!(extra && extra.micOff)}>
+    <HouseScreen time={time} view={extra && extra.view} onCanvas={extra && extra.view ? null : weather} reset={extra && extra.reset} mic={extra && extra.micOff ? false : 'idle'}>
       <HomePanel time={time} />
-    </Phone>
+    </HouseScreen>
   );
+  const homeTablet = (extra) => () => <HouseScreen tablet time="day" onCanvas={weather} {...extra}><HomePanel time="day" rooms /></HouseScreen>;
   TH.board('house-view', 'hv-home-rest', phone('Home level', 'R-1.1, R-1.2, R-5.3, R-12.1, R-13.1', 'day', homePhone('day')));
   TH.board('house-view', 'hv-home-rest-night', phone('Home level, night', 'R-1.1, R-1.2, R-12.1, R-13.1', 'night', homePhone('night')));
-  TH.board('house-view', 'hv-home-rest-tablet', tablet('Home level, tablet', 'R-1.1, R-11.3', 'day', () => (
-    <Tablet ground={<Model time="day" box={TABLET_BOX} />} weather><HomePanel time="day" rooms /></Tablet>
-  )));
+  TH.board('house-view', 'hv-home-rest-tablet', tablet('Home level, tablet', 'R-1.1, R-11.3', 'day', homeTablet()));
   TH.board('house-view', 'hv-home-zoomed', phone('Home level, zoomed in: reset camera', 'R-6.1, R-6.4, R-7.1, R-7.2, R-7.3', 'day', homePhone('day', { view: VIEW.zoomed, reset: true })));
   TH.board('house-view', 'hv-home-micoff', phone('Home level, assistant off', 'R-12.4', 'night', homePhone('night', { micOff: true })));
 
   /* ---- Boards: room level ---------------------------------------------------------------------- */
-  const roomModel = (time, box) => <Model time={time} box={box} view={VIEW.room} />;
-  const roomPhone = (time) => () => <Phone ground={roomModel(time, PHONE_BOX)}><RoomPanel time={time} count={AT_REST} /></Phone>;
-  const roomTablet = (time) => () => <Tablet ground={roomModel(time, TABLET_BOX)}><RoomPanel time={time} /></Tablet>;
+  const roomPhone = (time, extra) => () => (
+    <HouseScreen time={time} view={VIEW.room} {...extra}><RoomPanel time={time} count={extra && extra.peek === false ? undefined : AT_REST} /></HouseScreen>
+  );
+  const roomTablet = (time) => () => <HouseScreen tablet time={time} view={VIEW.room}><RoomPanel time={time} /></HouseScreen>;
   TH.board('house-view', 'hv-room-rest', phone('Room level', 'R-2.1, R-2.2, R-4.2, R-5.2, R-11.1, R-12.2, R-13.2', 'day', roomPhone('day')));
   TH.board('house-view', 'hv-room-rest-night', phone('Room level, night', 'R-2.1, R-11.1, R-12.2, R-13.2', 'night', roomPhone('night')));
-  TH.board('house-view', 'hv-room-pulled', phone('Room level, sheet pulled up', 'R-11.2', 'night', () => (
-    <Phone ground={roomModel('night', PHONE_BOX)} peek={false}><RoomPanel time="night" /></Phone>
-  )));
+  TH.board('house-view', 'hv-room-pulled', phone('Room level, sheet pulled up', 'R-11.2', 'night', roomPhone('night', { peek: false })));
   TH.board('house-view', 'hv-room-rest-tablet', tablet('Room level, tablet', 'R-2.1, R-11.3', 'day', roomTablet('day')));
   TH.board('house-view', 'hv-room-rest-night-tablet', tablet('Room level, tablet, night', 'R-2.1, R-11.3', 'night', roomTablet('night')));
-  TH.board('house-view', 'hv-room-portrait-tablet', board('Room level, tablet in portrait', 'R-10.2, R-10.3, R-11', 'day', turned(TH.SIZE.tablet), () => (
-    <Phone ground={roomModel('day', PHONE_BOX)} narrow><RoomPanel time="day" count={AT_REST} /></Phone>
-  )));
+  /* Tablet in portrait: the phone layout, the sheet content-max wide and centred, the mic on its edge. */
+  TH.board('house-view', 'hv-room-portrait-tablet', board('Room level, tablet in portrait', 'R-10.2, R-10.3, R-11', 'day', turned(TH.SIZE.tablet), roomPhone('day', { narrow: true })));
   TH.board('house-view', 'hv-room-landscape', board('Room level, phone in landscape', 'R-10.1, R-10.3', 'night', turned(TH.SIZE.phone), roomTablet('night')));
 
   /* ---- Boards: device level -------------------------------------------------------------------- */
-  const deviceModel = (time, box) => <Model time={time} box={box} view={VIEW.device} />;
-  const devicePhone = (time) => () => <Phone ground={deviceModel(time, PHONE_BOX)}><DevicePanel time={time} /></Phone>;
+  const devicePanel = (time) => <LampPanel lamp={LAMP} on={time === 'night'} more={false} />;
+  const devicePhone = (time) => () => <HouseScreen time={time} view={VIEW.device}>{devicePanel(time)}</HouseScreen>;
   TH.board('house-view', 'hv-device-rest', phone('Device level', 'R-3.1, R-3.2, R-3.3, R-4.1, R-5.1, R-12.3, R-13.3, R-14', 'day', devicePhone('day')));
   TH.board('house-view', 'hv-device-rest-night', phone('Device level, night', 'R-3.1, R-3.3, R-12.3, R-13.3', 'night', devicePhone('night')));
   TH.board('house-view', 'hv-device-rest-tablet', tablet('Device level, tablet', 'R-3.3, R-11.3', 'night', () => (
-    <Tablet ground={deviceModel('night', TABLET_BOX)} fit><DevicePanel time="night" /></Tablet>
+    <HouseScreen tablet time="night" view={VIEW.device} fit>{devicePanel('night')}</HouseScreen>
   )));
 
   /* ---- Boards: the loading animation, as still frames (spec section 6 has the motion) ------------- */
   const loadingPhone = (time, frame) => () => (
-    <Phone
-      weather
-      ground={(
+    <HouseScreen
+      time={time} onCanvas={weather}
+      ground={(box) => (
         <div style={whole}>
-          {frame === FRAME.reveal ? <Model time={time} box={PHONE_BOX} opacity={frame.model} /> : null}
-          <Plan box={PHONE_BOX} frame={frame} />
+          {frame === FRAME.reveal ? <House time={time} box={box} opacity={frame.model} /> : null}
+          <Plan box={box} frame={frame} />
         </div>
       )}
     >
       <HomePanel time={time} />
-    </Phone>
+    </HouseScreen>
   );
   TH.board('house-view', 'hv-loading-outline', phone('Loading 1: the outer wall is drawn', 'R-8.1', 'day', loadingPhone('day', FRAME.outline)));
   TH.board('house-view', 'hv-loading-plan', phone('Loading 2: the plan waits, room by room', 'R-8.1, R-8.3', 'day', loadingPhone('day', FRAME.plan)));
   TH.board('house-view', 'hv-loading-plan-night', phone('Loading 2, night', 'R-8.1, R-8.3', 'night', loadingPhone('night', FRAME.plan)));
-  TH.board('house-view', 'hv-loading-plan-tablet', tablet('Loading 2, tablet', 'R-8.1', 'day', () => (
-    <Tablet ground={<Plan box={TABLET_BOX} frame={FRAME.plan} />} weather><HomePanel time="day" rooms /></Tablet>
-  )));
+  TH.board('house-view', 'hv-loading-plan-tablet', tablet('Loading 2, tablet', 'R-8.1', 'day', homeTablet({ ground: plan(FRAME.plan) })));
   TH.board('house-view', 'hv-loading-reveal', phone('Loading 3: the model takes the place of the plan', 'R-8.2', 'day', loadingPhone('day', FRAME.reveal)));
 
   /* ---- Boards: the 3D house can't be shown ----------------------------------------------------- */
   const errorPhone = (time) => () => (
-    <Phone ground={<Plan box={PHONE_BOX} frame={FRAME.error} />} weather notice={error}><HomePanel time={time} /></Phone>
+    <HouseScreen time={time} ground={plan(FRAME.error)} onCanvas={weather} notice={error}><HomePanel time={time} /></HouseScreen>
   );
   TH.board('house-view', 'hv-error-shown', phone('The 3D house can\'t be shown', 'R-9.1, R-9.2, R-9.3, R-9.4', 'day', errorPhone('day')));
   TH.board('house-view', 'hv-error-shown-night', phone('The 3D house can\'t be shown, night', 'R-9.1, R-9.3', 'night', errorPhone('night')));
-  TH.board('house-view', 'hv-error-shown-tablet', tablet('The 3D house can\'t be shown, tablet', 'R-9.1, R-9.3', 'day', () => (
-    <Tablet ground={<Plan box={TABLET_BOX} frame={FRAME.error} />} weather notice={error}><HomePanel time="day" rooms /></Tablet>
-  )));
+  TH.board('house-view', 'hv-error-shown-tablet', tablet('The 3D house can\'t be shown, tablet', 'R-9.1, R-9.3', 'day', homeTablet({ ground: plan(FRAME.error), notice: error })));
 
   /* ---- Board: the menu on a tablet --------------------------------------------------------------- */
-  TH.board('house-view', 'hv-menu-open-tablet', tablet('Menu, tablet', 'R-13.1', 'day', () => (
-    <Tablet
-      ground={<Model time="day" box={TABLET_BOX} />} weather
-      over={<div style={whole}><Scrim /><Menu entries={MENU} footer={MENU_FOOTER} current="Home" /><StatusBar over="page" /></div>}
-    >
-      <HomePanel time="day" rooms />
-    </Tablet>
-  )));
+  TH.board('house-view', 'hv-menu-open-tablet', tablet('Menu, tablet', 'R-13.1', 'day', homeTablet({
+    over: <div style={whole}><Scrim /><Menu entries={MENU} footer={MENU_FOOTER} current="Home" /><StatusBar over="page" /></div>
+  })));
 })();

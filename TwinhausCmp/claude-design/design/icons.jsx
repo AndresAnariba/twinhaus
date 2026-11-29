@@ -50,6 +50,8 @@
     ],
     play: [['path', { d: 'M8 5.5v13l10.5-6.5z' }]],
     pause: [['path', { d: 'M8.5 5.5v13M15.5 5.5v13' }]],
+    previous: [['path', { d: 'M7 6v12M18 6.5v11l-8.5-5.5z' }]],
+    next: [['path', { d: 'M17 6v12M6 6.5v11l8.5-5.5z' }]],
     alert: [['path', { d: 'M12 4.5l8.7 15H3.3zM12 10.5v4M12 17v.01' }]],
     offline: [
       ['circle', { cx: 12, cy: 12, r: 8.5 }],

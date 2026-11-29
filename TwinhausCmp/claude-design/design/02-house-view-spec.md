@@ -200,6 +200,12 @@ of the model's area, as wide as the sentence in one line and the action, at leas
 
 Made in `house-view.jsx` from shared parts; nothing was copied.
 
+Shared pass (2026-11-29): `Model` is `House view=`, `Phone` and `Tablet` are `HouseScreen`
+(the sheet carries the mic and the notice), `RoomPanel`'s rows are `DeviceList` and
+`DevicePanel` is the shared `LampPanel` (`00-foundation-spec.md`, section 8, "Shared pass").
+With it: the radiator's target is `body` (closes 11.8), the zoomed model has `canvas-veil`
+behind the status bar, off dots are flat. The table is kept as the record.
+
 | Name | Made of | Move to the shared file when |
 |---|---|---|
 | `Model` | `House` inside a scaled box | `House` gets a `view` (a camera): room-level boards of every later feature need it |

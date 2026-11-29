@@ -5,8 +5,8 @@
  *
  * Exposes on window.TH:
  *   type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider,
- *   ColorPicker, Field, Row, SectionTitle, LightDot, DeviceRow, ActionTile, StateBlock,
- *   SkeletonRows, Dialog, Masked, Note, Banner, Snackbar, Specimen, Columns
+ *   ControlLabel, ColorPicker, Field, Row, SectionTitle, Reason, LightDot, DeviceRow, ActionTile,
+ *   SceneTile, StateBlock, SkeletonRows, Dialog, Masked, Note, Banner, Snackbar, Specimen, Columns
  *
  * A feature board uses these from TH and never copies them. Every state is a prop
  * (state="pressed"), because a board is a still picture.
@@ -59,15 +59,15 @@
 
   /* kind: primary | secondary | quiet | danger; size: control | control-sm; state: default | pressed | disabled | loading */
   /* tone: another ink for the label of a secondary or quiet button (danger for an action that deletes).
-     flat: the quiet disabled look, like ActionTile: flat fill and the label in text-tertiary instead of the
-     kind's colour at opacity-disabled. */
-  function Button({ kind = 'primary', size = 'control', state = 'default', icon, full, tone, flat, children }) {
+     A disabled primary or danger button is flat, like a disabled ActionTile: fill and the label in
+     text-tertiary, never the kind's colour greyed. Secondary and quiet step back with opacity-disabled. */
+  function Button({ kind = 'primary', size = 'control', state = 'default', icon, full, tone, children }) {
     const look = { ...BUTTON_KIND[kind] };
     if (tone) { look.color = v(tone); }
     if (state === 'pressed' && (kind === 'secondary' || kind === 'quiet')) { look.background = v('fill-pressed'); }
     const small = size === 'control-sm';
     const loading = state === 'loading';
-    const flatOff = flat && state === 'disabled';
+    const flatOff = state === 'disabled' && (kind === 'primary' || kind === 'danger');
     if (flatOff) { look.background = v('fill'); look.color = v('text-tertiary'); }
     return (
       <div style={{
@@ -176,11 +176,17 @@
     );
   }
 
+  /* The name of the control is a caption, like a field's label: it never outweighs the value beside it
+     or the title of the row above. */
+  function ControlLabel({ children, disabled, style }) {
+    return <Text role="caption" tone={disabled ? 'text-tertiary' : 'text-secondary'} style={style}>{children}</Text>;
+  }
+
   function LabeledSlider({ label, valueText, ...slider }) {
     return (
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Text role="label" tone={slider.state === 'disabled' ? 'text-tertiary' : 'text'}>{label}</Text>
+          <ControlLabel disabled={slider.state === 'disabled'}>{label}</ControlLabel>
           <Text role="label" tone="text-secondary">{valueText}</Text>
         </div>
         <Slider {...slider} />
@@ -189,24 +195,27 @@
   }
 
   /* ---- Light dot: the one mark that carries colour ------------------------------------ */
-  /* color: the lamp's light (data), or a state token name with tone=. Hollow when off. */
+  /* color: the lamp's light (data), or a state token name with tone=. off: a flat dot in track, darker than
+     the ground and without an edge, so it is never taken for a lit white (a pale disc with an edge). */
   function LightDot({ color, tone, off }) {
     return (
       <span style={{
         display: 'inline-block', width: v('size-dot'), height: v('size-dot'), borderRadius: v('radius-full'), flex: 'none',
-        background: off ? 'transparent' : tone ? v(tone) : color,
-        border: off ? v('border') + ' solid ' + v('outline') : tone ? 'none' : v('border') + ' solid ' + v('hairline-strong')
+        background: off ? v('track') : tone ? v(tone) : color,
+        border: off || tone ? 'none' : v('border') + ' solid ' + v('hairline-strong')
       }} />
     );
   }
 
   /* ---- Colour picker ------------------------------------------------------------------ */
-  /* mode: 'Colour' | 'White'. x, y: thumb position 0..1 in the colour field. kelvin: 0..1. */
-  function ColorPicker({ mode, color, x, y, kelvin, kelvinText, swatches, selected }) {
+  /* modes: what the lamp can do, ['Colour', 'White'] or one of them; with one, no Segmented is shown.
+     mode: the one that is open. x, y: thumb position 0..1 in the colour field. kelvin: 0..1.
+     swatches: fixed lights under the control, or none. */
+  function ColorPicker({ modes = ['Colour', 'White'], mode = modes[0], color, x, y, kelvin, kelvinText, swatches = [], selected }) {
     const ring = v('border-focus') + ' solid ' + v('light-white');
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: v('space-4') }}>
-        <Segmented options={['Colour', 'White']} value={mode} />
+        {modes.length > 1 ? <Segmented options={modes} value={mode} /> : null}
         {mode === 'Colour' ? (
           <div style={{
             height: v('size-picker'), borderRadius: v('radius-sm'), position: 'relative',
@@ -222,17 +231,19 @@
         ) : (
           <LabeledSlider label="Warmth" valueText={kelvinText} value={kelvin} track="gradient-kelvin" dot={color} />
         )}
-        <div style={{ display: 'flex', gap: v('space-3') }}>
-          {swatches.map((swatch) => (
-            <div key={swatch} style={{
-              width: v('size-swatch'), height: v('size-swatch'), borderRadius: v('radius-full'), background: swatch,
-              border: v('border') + ' solid ' + v('hairline-strong'),
-              boxShadow: swatch === selected
-                ? '0 0 0 ' + v('border-focus') + ' ' + v('surface') + ', 0 0 0 calc(2 * ' + v('border-focus') + ') ' + v('inverse')
-                : 'none'
-            }} />
-          ))}
-        </div>
+        {swatches.length ? (
+          <div style={{ display: 'flex', gap: v('space-3') }}>
+            {swatches.map((swatch) => (
+              <div key={swatch} style={{
+                width: v('size-swatch'), height: v('size-swatch'), borderRadius: v('radius-full'), background: swatch,
+                border: v('border') + ' solid ' + v('hairline-strong'),
+                boxShadow: swatch === selected
+                  ? '0 0 0 ' + v('border-focus') + ' ' + v('surface') + ', 0 0 0 calc(2 * ' + v('border-focus') + ') ' + v('inverse')
+                  : 'none'
+              }} />
+            ))}
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -263,40 +274,59 @@
   }
 
   /* ---- Rows --------------------------------------------------------------------------- */
-  /* trailing: 'chevron' | 'check' | 'choice' | a node. value: short text before the trailing mark.
-     'choice' is a row of a choice that is not chosen (a ring in the box of the check); the chosen one has 'check'.
-     state: default | pressed | disabled (not available) | stale (last known state, still readable) */
-  function Row({ title, subtitle, leading, trailing, value, tone = 'text', state = 'default', divider = true, pad = 'space-6', mark }) {
-    const ring = (
+  const clip = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+
+  /* The mark of a choice, chosen or not: the same round size in the box of an icon. A ring that is not
+     chosen, an ink disc with the check that is. */
+  function ChoiceMark({ chosen }) {
+    const round = { width: v('size-icon-sm'), height: v('size-icon-sm'), borderRadius: v('radius-full'), display: 'flex', alignItems: 'center', justifyContent: 'center' };
+    return (
       <span style={{ width: v('size-icon'), height: v('size-icon'), flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ width: v('size-icon-sm'), height: v('size-icon-sm'), borderRadius: v('radius-full'), border: v('border') + ' solid ' + v('outline') }} />
+        {chosen
+          ? <span style={{ ...round, background: v('inverse'), color: v('text-on-inverse') }}><Icon name="check" size="icon-sm" /></span>
+          : <span style={{ ...round, border: v('border') + ' solid ' + v('outline') }} />}
       </span>
     );
-    /* 'external': the row leaves the app (a link that opens in the browser) */
-    const end = trailing === 'chevron' ? <Icon name="chevron" tone="text-tertiary" />
+  }
+
+  /* title: one line, cut with an ellipsis. leading: an icon name, or a node (a drawing that leads the row).
+     trailing: 'chevron' | 'external' (the row leaves the app) | 'check' (the chosen one of a choice) |
+     'choice' (one that is not chosen) | a node. value: short text before the trailing mark.
+     subtitle, mark: the second line and the dot before it. detail: a third line, under the subtitle's words.
+     state: default | pressed | selected (the one that is open beside the list: a band of fill inside the
+     gutter, no chevron, no hairline) | disabled (not available) | stale (last known state, still readable) */
+  function Row({ title, subtitle, detail, leading, trailing, value, tone = 'text', state = 'default', divider = true, pad = 'space-6', mark }) {
+    const selected = state === 'selected';
+    const blank = <span style={{ width: v('size-icon'), flex: 'none' }} />;
+    const end = trailing === 'chevron' ? (selected ? blank : <Icon name="chevron" tone="text-tertiary" />)
       : trailing === 'external' ? <Icon name="external" tone="text-tertiary" />
-      : trailing === 'check' ? <Icon name="check" /> : trailing === 'choice' ? ring : trailing;
+      : trailing === 'check' ? <ChoiceMark chosen /> : trailing === 'choice' ? <ChoiceMark /> : trailing;
     /* stale: the words stay readable; the icon and the dot step back, the control is passed in disabled */
-    const muted = { opacity: state === 'stale' ? v('opacity-disabled') : 1 };
+    const muted = { opacity: state === 'stale' ? v('opacity-disabled') : 1, display: 'flex' };
+    const band = selected
+      ? { margin: '0 ' + v('space-3'), padding: v('space-2') + ' calc(' + v(pad) + ' - ' + v('space-3') + ')', borderRadius: v('radius-sm'), background: v('fill') }
+      : { padding: v('space-2') + ' ' + v(pad), background: state === 'pressed' ? v('fill-pressed') : 'transparent' };
     return (
       <div style={{
-        minHeight: v('size-row'), display: 'flex', alignItems: 'center', gap: v('space-4'), padding: v('space-2') + ' ' + v(pad),
-        background: state === 'pressed' ? v('fill-pressed') : 'transparent', position: 'relative',
+        ...band, minHeight: v('size-row'), display: 'flex', alignItems: 'center', gap: v('space-4'), position: 'relative',
         opacity: state === 'disabled' ? v('opacity-disabled') : 1
       }}>
-        {leading ? <span style={muted}><Icon name={leading} tone="text-secondary" /></span> : null}
+        {leading ? <span style={muted}>{typeof leading === 'string' ? <Icon name={leading} tone="text-secondary" /> : leading}</span> : null}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Text role="body" tone={tone}>{title}</Text>
+          <Text role="body" tone={tone} style={clip}>{title}</Text>
           {subtitle ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: v('space-2') }}>
-              {mark ? <span style={{ ...muted, display: 'flex' }}>{mark}</span> : null}
-              <Text role="caption" tone="text-secondary" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{subtitle}</Text>
+              {mark ? <span style={muted}>{mark}</span> : null}
+              <Text role="caption" tone="text-secondary" style={clip}>{subtitle}</Text>
             </div>
+          ) : null}
+          {detail ? (
+            <Text role="caption" tone="text-secondary" style={{ ...clip, paddingLeft: mark ? 'calc(' + v('size-dot') + ' + ' + v('space-2') + ')' : 0 }}>{detail}</Text>
           ) : null}
         </div>
         {value ? <Text role="body" tone="text-secondary">{value}</Text> : null}
         {end}
-        {divider ? <div style={{ position: 'absolute', left: v(pad), right: v(pad), bottom: 0, height: v('border'), background: v('hairline') }} /> : null}
+        {divider && !selected ? <div style={{ position: 'absolute', left: v(pad), right: v(pad), bottom: 0, height: v('border'), background: v('hairline') }} /> : null}
       </div>
     );
   }
@@ -305,12 +335,24 @@
     return <Text role="caption" tone="text-secondary" style={{ padding: v('space-6') + ' ' + v(pad) + ' ' + v('space-2') }}>{children}</Text>;
   }
 
+  /* A thing that can't be done here, and why: in the place of the row that would do it. The words stay
+     readable; nothing can be tapped. */
+  function Reason({ title, body, pad = 'space-6' }) {
+    return (
+      <div style={{ padding: v('space-2') + ' ' + v(pad) }}>
+        <Text role="body" tone="text-tertiary">{title}</Text>
+        <Text role="caption" tone="text-secondary">{body}</Text>
+      </div>
+    );
+  }
+
   /* One device in a room panel or a list. kind: lamp | radiator | speaker | vacuum.
-     dot: { color } a lamp's light, { tone } heat | sound | clean, or { off: true }. */
-  function DeviceRow({ kind, name, summary, dot, trailing, state = 'default', pad, divider }) {
+     dot: { color } a lamp's light, { tone } heat | sound | clean, or { off: true }.
+     detail: a second caption line under the summary (what a speaker plays). */
+  function DeviceRow({ kind, name, summary, detail, dot, trailing, state = 'default', pad, divider }) {
     return (
       <Row
-        leading={kind} title={name} subtitle={summary} state={state} pad={pad} divider={divider}
+        leading={kind} title={name} subtitle={summary} detail={detail} state={state} pad={pad} divider={divider}
         mark={dot ? <LightDot {...dot} /> : null}
         trailing={trailing}
       />
@@ -334,6 +376,25 @@
     );
   }
 
+  /* A scene: its name and the lights of its lamps. state: default | pressed | active (the scene applied
+     last: a ring in ink, so the lights read the same as on the other tiles) | disabled (not connected).
+     A ring means "the one of several that is on"; the inverse fill of ActionTile means "applied, tap to undo". */
+  function SceneTile({ name, lights, state = 'default' }) {
+    const off = state === 'disabled';
+    return (
+      <div style={{
+        ...type('label'), height: v('size-tile'), borderRadius: v('radius-sm'), display: 'flex', alignItems: 'center', gap: v('space-3'),
+        padding: '0 ' + v('space-3'), background: state === 'pressed' ? v('fill-pressed') : v('fill'), color: off ? v('text-tertiary') : v('text'),
+        boxShadow: state === 'active' ? 'inset 0 0 0 ' + v('border-focus') + ' ' + v('text') : 'none'
+      }}>
+        <span style={{ display: 'flex', gap: v('space-1'), flex: 'none', opacity: off ? v('opacity-disabled') : 1 }}>
+          {lights.map((light, i) => <LightDot key={i} color={light} />)}
+        </span>
+        <span style={clip}>{name}</span>
+      </div>
+    );
+  }
+
   /* ---- Empty, loading, error ------------------------------------------------------------ */
   function StateBlock({ kind = 'empty', title, body, action }) {
     return (
@@ -346,13 +407,14 @@
     );
   }
 
-  /* Loading: the shape of the rows that will come. widths: one pair of percentages per row. */
-  function SkeletonRows({ widths, pad = 'space-6' }) {
+  /* Loading: the shape of the rows that will come. widths: one pair of percentages per row.
+     icon={false}: the rows that come have no leading icon. */
+  function SkeletonRows({ widths, pad = 'space-6', icon = true }) {
     return (
       <div>
         {widths.map(([first, second], i) => (
           <div key={i} style={{ height: v('size-row'), display: 'flex', alignItems: 'center', gap: v('space-4'), padding: '0 ' + v(pad) }}>
-            <div style={{ width: v('size-icon'), height: v('size-icon'), borderRadius: v('radius-full'), background: v('fill-pressed') }} />
+            {icon ? <div style={{ width: v('size-icon'), height: v('size-icon'), borderRadius: v('radius-full'), background: v('fill-pressed') }} /> : null}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: v('space-2') }}>
               <div style={{ width: first, height: v('space-3'), borderRadius: v('radius-xs'), background: v('fill-pressed') }} />
               <div style={{ width: second, height: v('space-2'), borderRadius: v('radius-xs'), background: v('fill') }} />
@@ -365,8 +427,10 @@
 
   /* ---- Dialog, banner, snackbar --------------------------------------------------------- */
   /* actions: for a question with more than two answers, a list of { label, kind } drawn as full-width
-     buttons one under the other, the way out last; confirm, cancel and danger are then not used. */
-  function Dialog({ title, body, confirm, cancel = 'Cancel', danger, actions }) {
+     buttons one under the other, the way out last; confirm, cancel and danger are then not used.
+     cancel={null}: a notice with one button. loading: the confirm waits for an answer (it keeps its width,
+     the way out is disabled until the answer is there). */
+  function Dialog({ title, body, confirm, cancel = 'Cancel', danger, actions, loading }) {
     return (
       <div style={{
         width: v('dialog-width'), background: v('surface'), borderRadius: v('radius-md'), boxShadow: v('shadow-2'),
@@ -380,8 +444,8 @@
           </div>
         ) : (
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: v('space-2'), marginTop: v('space-4') }}>
-            <Button kind="quiet">{cancel}</Button>
-            <Button kind={danger ? 'danger' : 'primary'}>{confirm}</Button>
+            {cancel ? <Button kind="quiet" state={loading ? 'disabled' : 'default'}>{cancel}</Button> : null}
+            <Button kind={danger ? 'danger' : 'primary'} state={loading ? 'loading' : 'default'}>{confirm}</Button>
           </div>
         )}
       </div>
@@ -484,8 +548,8 @@
   }
 
   Object.assign(TH, {
-    type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider, LightDot, ColorPicker,
-    Field, Row, SectionTitle, DeviceRow, ActionTile, StateBlock, SkeletonRows, Dialog, Masked, Note, Banner, Snackbar,
-    Specimen, Columns
+    type, Text, Spinner, Button, IconButton, Switch, Segmented, Slider, LabeledSlider, ControlLabel, LightDot, ColorPicker,
+    Field, Row, SectionTitle, Reason, DeviceRow, ActionTile, SceneTile, StateBlock, SkeletonRows, Dialog, Masked, Note,
+    Banner, Snackbar, Specimen, Columns
   });
 })();

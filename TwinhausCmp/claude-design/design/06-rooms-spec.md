@@ -104,7 +104,7 @@ every kind uses its panel from device-control. The model is not shown here.
 A page whose `headline` names the room: "Rename Living room" (the name the room has, also
 after the field was emptied). `Field` "Name in Home Assistant" with the name in it, in
 focus; `space-4` lower the message place; `space-6` lower `Button` primary, full width,
-"Save name". The button is disabled (`flat`) while the name is the one the room has.
+"Save name". The button is disabled (flat, as every disabled primary button) while the name is the one the room has.
 
 The message place is always `size-control` high and holds one thing: the help line
 (`caption`), an error (`caption` in `danger`) or a `Note` of two lines. "Save name" stands
@@ -175,7 +175,15 @@ Local in `rooms.jsx`: `KeyPlan` (inline SVG; in the app the room polygons of
 `manifest.json` under the manifest's camera, drawn with `outline` and `text`), `SceneTile`,
 `Reason`, `Panes`, and the sample `LampPanel`.
 
-Shared changes asked for (nothing shared was edited):
+Shared pass (2026-11-29): every change in the table below was made (`00-foundation-spec.md`,
+section 8, "Shared pass"). `SceneTile` and `Reason` are shared; the device rows are
+`DeviceList` (a playing speaker now has its second line, a radiator's target is `body`); the
+panel on top is the shared `LampPanel`; the open room on a tablet is `Row state="selected"`;
+`Row` cuts its title itself; the off dot is flat, so "neutral white" and "off" stay apart
+(closes 9.7); renaming is this feature's page everywhere (closes 9.4). Not taken up, same
+look as before: the key plan still ends the row, "Show in the house" is still a row.
+
+Shared changes asked for (the record):
 
 | Change | Why |
 |---|---|

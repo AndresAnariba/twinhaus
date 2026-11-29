@@ -24,3 +24,4 @@ updated: 2026-11-29
 - (2026-11-29) Said, after seeing the new colours: "I really like it. The only thing that's not perfect for me is the scene color circle. Ot looks kind of like a sphere I don't know. It should be similar to the top bar background, but inside the circle"
 - (2026-11-29) Said, after seeing the chat redraw: "I dont like the chat. Now you can't tell what message came from me and what from the assistant. My message should be inside a bouble as it was before"
 - (2026-11-29) Said, about the chat: "Put the date in the middle, not to the left. Also the time should be below the message."
+- (2026-11-29) Asked whether the user's words in the live card over the house should get the chat bubble too, the owner said: "You decide how it should look in home view assistant". Decided by the orchestrator (owner delegated): yes, the live card uses the same bubble for the user's words, so the chat and the house view read the same way.

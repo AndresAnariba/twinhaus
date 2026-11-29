@@ -1,19 +1,20 @@
 # 16 assistant: Chat, and live voice over the house
 
-Boards: `as-*` (37, `assistant.jsx`): Chat 21, tablet page 1, the microphone button over the
-house 13, tablet house 2.
+Boards: `as-*` (38, `assistant.jsx`): Chat 21, tablet page 1, the microphone button over the
+house 14, tablet house 2.
 Requirement ids: R-1 to R-30 of `assistant` (R-3.1, R-4.1, R-13.2, R-13.4, R-18, R-25 and
 R-26 have no board of their own: they are behaviour, section 7).
 New tokens: none.
 New components: shared `Mark` (`icons.jsx`, 2026-11-29: also the `Mic`'s `thinking`). Local:
-`Head`, `Foot`, `Day`, `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`, `LiveCard`. Shared changes
+`Head`, `Foot`, `Day`, `Swatch`, `Bubble`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`, `LiveCard`. Shared changes
 asked for and made: section 9.
 Status: drawn 2026-11-29; design review rounds 1 and 2 and the spec update (one conversation,
 dates, times, the waiting state) worked in; round 2 redrew the body of the conversation (actions
 led by the home's light); waits for the
 design review and the owner. 2026-11-29, owner change: the user's words back in a bubble
 at the right (section 2). 2026-11-29, owner change: the date in the middle, the time under
-every message (section 2).
+every message (section 2). 2026-11-29, decided by the orchestrator (owner delegated): over
+the house the user's words stand in the chat's bubble too (section 6, `as-mic-saying` new).
 
 Sections: 1 Chat, 2 A conversation, 3 The bar, 4 Asking first, 5 The waiting state, 6 Live
 mode over the house, 7 Interactions, 8 Motion, 9 Local compositions and gaps, 10 Decisions and
@@ -204,11 +205,26 @@ least `size-mic` high; `radius-sm` while it shows one state or one line, `radius
 holds more (an answer and an action, a question with buttons, a state with a button). It holds
 the last thing each side said, never a list: the conversation is in Chat (R-15.2).
 
+The user's words over the house are the chat's bubble (`Bubble`, section 2: `inverse` fill,
+`body` in `text-on-inverse`, padding `space-3` and `space-4`, `radius-md` with `radius-xs` at
+the bottom right), so Chat and the house read the same way (decided by the orchestrator, the
+owner delegated it, 2026-11-29). The bubble is the user's side and the card the assistant's:
+the bubble stands on its own at the right of the card's column, toward the button, never
+inside the card. Alone (`as-mic-saying`, `as-mic-heard-night`) it is all there is, on the
+bottom line, no card; with an answer (`as-mic-offline-night`) it stands `space-2` above the
+card. No time and no `mic` icon over the house: the card shows none, and the compact pair
+stays two objects. Words still being said are the outline of the same shape, a `border` of
+`hairline-strong` and the words in `text-secondary`; over the house the outline takes the
+card's `surface` as its fill (in Chat it has none), because a clear outline on the model
+would not read by day or at night. Both take `shadow-1`, as the card does. When the user
+stops speaking the outline fills with `inverse`. When an action comes the bubble leaves: the
+answer and the action say it.
+
 | Content | Look |
 |---|---|
 | a state | `label`, with one line in `caption` `text-secondary`: "Listening" and what it looks at ("Looking at the whole house", "Looking at Living room", "Looking at Floor lamp") |
 | a failure | the state led by `alert` at `icon-sm` in `danger`, `space-2` apart; the line under the words |
-| the user's words | `text-secondary`, `body`, until the answer comes; when the answer has no action, `caption` above it |
+| the user's words | the bubble above, outside the card (see above): the outline while being said, filled once said |
 | the answer | `body` in `text`; it is also spoken |
 | an action | one line, `space-2` lower: one lamp's `LightDot`; the `Swatch` of several lamps' lights (the lamps that were on) or of a scene's; or the icon of a device without a light (`icon-sm`), the action in `label`, "Undo". The user's words are left out then: the answer and the action say it |
 | asking first | section 4 |
@@ -221,7 +237,8 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
 |---|---|---|
 | `as-mic-hidden-night` | the assistant is off or no provider is set up: no button | R-3.2, R-17.1 |
 | `as-mic-listening`, `-night`, `-night-tablet` | live mode started at home level and at room level | R-5.1, R-5.2, R-6.1, R-7.1, R-7.4 |
-| `as-mic-heard-night` | the user's words, the button `thinking` | R-6.3, R-10.1 |
+| `as-mic-saying` | the user's words while they are said, room level by day: the outline bubble alone, the button `listening` | R-6.3 |
+| `as-mic-heard-night` | the user's words in the filled bubble alone, the button `thinking` | R-6.3, R-10.1 |
 | `as-mic-answer-night`, `-tablet` | the view has moved to the lamp and its panel is open: answer, action, "Undo"; the panel shows the new level | R-5.3, R-6.2, R-7.2, R-10.2, R-12.1, R-13.1, R-14.1, R-14.2 |
 | `as-mic-several` | "All lights off" asked at room level: the view is back at home level | R-2.1, R-13.3 |
 | `as-mic-scene-night` | a scene described at room level is saved for that room | R-2.3, R-22.2, R-22.4 |
@@ -229,7 +246,7 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
 | `as-mic-unheard` | "Didn't catch that", "Still listening" | R-21.3 |
 | `as-mic-permission` | the button `idle`, the live card: "Voice needs the microphone", "twinhaus is not allowed to use it", "Phone settings" | R-21.1 |
 | `as-mic-unreachable` | live mode has ended, the button `idle`: "Couldn't reach the assistant" led by `alert`, "Tap the microphone to try again" | R-20.1, R-20.2 |
-| `as-mic-offline-night` | not connected: the model stale, the banner, the button still works; the user's words and "I can't change devices until Home Assistant reconnects." | R-19.1 |
+| `as-mic-offline-night` | not connected: the model stale, the banner, the button still works; the user's words in the bubble above the card "I can't change devices until Home Assistant reconnects." | R-19.1 |
 | `as-mic-failed-night` | the command failed: the panel is back at the old level, the card says so with `alert` in `danger` | R-14.3 |
 
 ## 7 Interactions
@@ -284,7 +301,9 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
 - The bar changes mode by cross-fading its parts in `dur-state`; the box and the buttons do
   not move. The time of a recording counts; nothing pulses.
 - The live card comes and goes in `dur-state` and grows by cross-fading its content; the
-  microphone button keeps its place. Its `listening` ring is still; in `thinking` the mark
+  microphone button keeps its place. The bubble over the house grows with the words as they
+  are said, fills with `inverse` in `dur-state` when they are sent, and moves up by the
+  card's height in `dur-state` when the answer's card comes in under it. Its `listening` ring is still; in `thinking` the mark
   on the button is drawn as in the waiting state (section 5, the same round and the same
   reduced motion).
 - The model moves in `dur-camera`, the panel cross-fades with it (foundation, section 7).
@@ -294,8 +313,9 @@ while the answer is on its way (turn by turn with the Claude API, R-10).
 
 ## 9 Local compositions and gaps
 
-Local in `assistant.jsx`: `Head`, `Foot`, `Day`, `Swatch`, `Said`, `Deeds`, `Talk`, `Bar`, `Chat`,
-`LiveCard`. The panels under the house (`PANEL`) are sample content. Shared: `Mark`
+Local in `assistant.jsx`: `Head`, `Foot`, `Day`, `Swatch`, `Bubble` (the bubble alone, used by
+`Said` and `LiveCard`; `over` gives the outline the `surface` fill and both `shadow-1`), `Said`,
+`Deeds`, `Talk`, `Bar`, `Chat`, `LiveCard`. The panels under the house (`PANEL`) are sample content. Shared: `Mark`
 (`icons.jsx`, `TH.Mark drawing size on`), moved there 2026-11-29 for the `Mic`.
 
 Shared changes made (2026-11-29, `00-foundation-spec.md`, section 8):

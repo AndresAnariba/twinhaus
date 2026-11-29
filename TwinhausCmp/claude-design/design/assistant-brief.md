@@ -52,6 +52,10 @@ the microphone button over the house, where the assistant knows what the user is
   light by its kind's icon.
 - Over the house live mode is one card beside the microphone button with the last words of
   each side; the model and the panel stay in use.
+- Over the house the user's words stand in the same bubble as in Chat, on their own above the
+  assistant's card: the outline while they are said, filled once said. Asked whether the live
+  card should get the bubble, the owner said "You decide how it should look in home view
+  assistant"; the orchestrator decided yes (2026-11-29), so Chat and the house read the same way.
 - The live card says what the assistant is looking at when it starts to listen.
 - The button that gives OK is named by what it does.
 - The empty conversation says what can be asked, what the two voice buttons do, and where the

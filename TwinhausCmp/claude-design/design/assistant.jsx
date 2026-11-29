@@ -3,7 +3,7 @@
  * Spec: 16-assistant-spec.md. Brief: assistant-brief.md.
  * Uses the shared components of window.TH (Page, HouseScreen, Mic, Row, Field, Note, StateBlock, Snackbar,
  * PanelHead, DeviceList, LampPanel, ActionTile, LightDot, TH.swatch, Mark). Local compositions (spec section 9):
- * Head, Foot, Day, Swatch, Said, Deeds, Talk, Bar, Chat, LiveCard. The panels under the house are sample
+ * Head, Foot, Day, Swatch, Bubble, Said, Deeds, Talk, Bar, Chat, LiveCard. The panels under the house are sample
  * content: house-view, device-control and quick-actions draw their own boards.
  *
  * Boards (requirement ids)
@@ -33,7 +33,8 @@
  *   as-mic-hidden-night      assistant off or no provider: no microphone button (R-3.2, R-17.1)
  *   as-mic-listening         home level, live mode started (R-5.1, R-6.1, R-7.4)
  *   as-mic-listening-night   room level (R-5.2, R-7.1)
- *   as-mic-heard-night       the user's words as text, the answer on its way (R-6.3, R-10.1)
+ *   as-mic-saying            the user's words while they are said: the outline bubble (R-6.3)
+ *   as-mic-heard-night       the user's words in the bubble, the answer on its way (R-6.3, R-10.1)
  *   as-mic-answer-night      the view moved to the lamp: answer, action, "Undo" (R-5.3, R-6.2, R-7.2, R-10.2, R-12.1, R-13.1, R-14.1, R-14.2)
  *   as-mic-several           several rooms changed: home level (R-2.1, R-13.3)
  *   as-mic-scene-night       a scene made for the room looked at (R-2.3, R-22.2, R-22.4)
@@ -163,6 +164,7 @@
   const LIVE = {
     home: { status: 'Listening', line: 'Looking at the whole house' },
     room: { status: 'Listening', line: 'Looking at Living room' },
+    saying: { heard: 'Dim the floor lamp', pending: true },
     heard: { heard: 'Dim the floor lamp to 30%' },
     answer: { said: 'Done, down from 60%.', did: [DID.dimmed] },
     several: { said: 'Three lamps were on.', did: [DID.lightsOff] },
@@ -255,18 +257,27 @@
      space-12 more. radius-md with the bottom-right corner at radius-xs, so it points down to its Foot.
      The Foot stands at the right on the gutter: the mic icon when spoken, the place looked at, the time it was
      sent. pending: still being said, an outline of hairline-strong with the words in text-secondary, no time. */
+  /* The bubble alone, shared by Said and the live card. over: over the house, where the outline takes the
+     card's surface and both take shadow-1, so the words read on the model by day and at night. */
+  function Bubble({ pending, over, children }) {
+    return (
+      <div style={{
+        boxSizing: 'border-box', padding: v('space-3') + ' ' + v('space-4'),
+        borderRadius: v('radius-md') + ' ' + v('radius-md') + ' ' + v('radius-xs') + ' ' + v('radius-md'),
+        background: pending ? (over ? v('surface') : 'transparent') : v('inverse'),
+        border: v('border') + ' solid ' + (pending ? v('hairline-strong') : v('inverse')),
+        boxShadow: over ? v('shadow-1') : 'none'
+      }}>
+        <Text role="body" tone={pending ? 'text-secondary' : 'text-on-inverse'}>{children}</Text>
+      </div>
+    );
+  }
+
   function Said({ children, pending, at, twelve, spoken, where }) {
     const words = (where ? COPY.in + where + (at ? ', ' : '') : '') + (at ? clock(at, twelve) : '');
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', padding: '0 ' + v('space-4') + ' 0 calc(' + v('space-4') + ' + ' + v('space-12') + ')' }}>
-        <div style={{
-          boxSizing: 'border-box', padding: v('space-3') + ' ' + v('space-4'),
-          borderRadius: v('radius-md') + ' ' + v('radius-md') + ' ' + v('radius-xs') + ' ' + v('radius-md'),
-          background: pending ? 'transparent' : v('inverse'),
-          border: v('border') + ' solid ' + (pending ? v('hairline-strong') : v('inverse'))
-        }}>
-          <Text role="body" tone={pending ? 'text-secondary' : 'text-on-inverse'}>{children}</Text>
-        </div>
+        <Bubble pending={pending}>{children}</Bubble>
         {spoken || words ? (
           <Foot end pad="space-2">
             {spoken ? <Icon name="mic" size="icon-sm" tone="text-secondary" /> : null}
@@ -432,10 +443,17 @@
   /* Live mode over the house: the last thing each side said, beside the microphone button.
      status, line: a state of live mode in place of words (alert: a failure, led by the alert mark); action:
      the button of the state. heard: the user's words; said: the assistant's. about: the action it asks about.
-     did: its actions, each with "Undo". ask: it waits for OK; the word of the button that does it. */
-  function LiveCard({ alert, status, line, action, heard, about, said, did = [], ask }) {
-    const tall = Boolean(did.length || ask || action || (heard && said));
+     did: its actions, each with "Undo". ask: it waits for OK; the word of the button that does it.
+     The user's words are the chat's bubble (Bubble over), standing on its own at the right above the card,
+     space-2 apart; alone it is all there is (pending: still being said, the outline). The card is the
+     assistant's side. */
+  function LiveCard({ alert, status, line, action, heard, pending, about, said, did = [], ask }) {
+    const tall = Boolean(did.length || ask || action);
+    const bubble = heard ? <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Bubble pending={pending} over>{heard}</Bubble></div> : null;
+    if (!(status || action || about || said || did.length || ask)) { return bubble; }
     return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: v('space-2') }}>
+      {bubble}
       <div style={{ ...card(tall), minHeight: v('size-mic'), boxSizing: 'border-box', boxShadow: v('shadow-1'), padding: v('space-3') + ' ' + v('space-4'), display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         {status ? (
           <div style={{ display: 'flex', gap: v('space-2'), alignItems: 'flex-start' }}>
@@ -452,8 +470,7 @@
             {lead(about, true)}<Text role="caption" tone="text-secondary">{about.line}</Text>
           </div>
         ) : null}
-        {heard ? <Text role={said ? 'caption' : 'body'} tone="text-secondary">{heard}</Text> : null}
-        {said ? <Text role="body" style={{ marginTop: heard || about ? v('space-1') : 0 }}>{said}</Text> : null}
+        {said ? <Text role="body" style={{ marginTop: about ? v('space-1') : 0 }}>{said}</Text> : null}
         {did.map((one) => (
           <div key={one.title} style={{ display: 'flex', alignItems: 'center', gap: v('space-2'), marginTop: said ? v('space-2') : 0, minHeight: v('size-control-sm') }}>
             {lead(one, true)}
@@ -467,6 +484,7 @@
             <Button kind="danger">{ask}</Button>
           </div>
         ) : null}
+      </div>
       </div>
     );
   }
@@ -551,6 +569,7 @@
   TH.board('assistant', 'as-mic-hidden-night', house('No microphone button: assistant off or no provider', 'R-3.2, R-17.1', 'night', stage('home', 'night', { mic: false })));
   TH.board('assistant', 'as-mic-listening', house('Live mode at home level', 'R-5.1, R-6.1, R-7.4', 'day', stage('home', 'day', { mic: 'listening', live: LIVE.home })));
   TH.board('assistant', 'as-mic-listening-night', house('Live mode at room level', 'R-5.2, R-7.1', 'night', stage('room', 'night', { mic: 'listening', live: LIVE.room })));
+  TH.board('assistant', 'as-mic-saying', house('Live mode: the user\'s words while they are said', 'R-6.3', 'day', stage('room', 'day', { mic: 'listening', live: LIVE.saying })));
   TH.board('assistant', 'as-mic-heard-night', house('Live mode: the user\'s words, the answer on its way', 'R-6.3, R-10.1', 'night', stage('room', 'night', { mic: 'thinking', live: LIVE.heard })));
   TH.board('assistant', 'as-mic-answer-night', house('Live mode: the view moved to the lamp', 'R-5.3, R-6.2, R-7.2, R-10.2, R-12.1, R-13.1, R-14.1, R-14.2', 'night', stage('lamp', 'night', { mic: 'listening', live: LIVE.answer })));
   TH.board('assistant', 'as-mic-several', house('Live mode: several rooms changed, home level', 'R-2.1, R-13.3', 'day', stage('home', 'day', { mic: 'listening', live: LIVE.several })));

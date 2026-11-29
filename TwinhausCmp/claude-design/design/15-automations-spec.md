@@ -1,13 +1,14 @@
 # 15 automations: the list, the heating schedule as a line, and the forms
 
-Boards: `au-*` (36, `automations.jsx`): the list 4, creating 2, the heating schedule 9 and its
-radiators 1, holiday 4, presence simulation 2, lighting schedule 4, timer 1, the blank
+Boards: `au-*` (38, `automations.jsx`): the list 4, creating 2, the heating schedule 9 and its
+radiators 1, holiday 5, presence simulation 2, lighting schedule 5, timer 1, the blank
 "when... then..." 3, the pages a row opens 6.
 Requirement ids: R-1 to R-20 of `automations`. No board of their own: R-3.2, R-3.3, R-6.4,
 R-6.6, R-9.6 to R-9.8, R-12 (the cleaning schedule is the vacuum's page, `vc-schedule-*`),
 R-15.4, R-20.2: behaviour, section 8.
 New tokens: none. Missing: the height of a chart (section 11.1).
-New components: none shared (the shared files were not touched). Local: `Chart`, `Change`,
+New components: none shared. Shared: `TH.TimePicker` and `TH.DatePicker` (`shared-pickers.jsx`,
+a sheet, `00-foundation-spec.md`, section 8 "Pickers"). Local: `Chart`, `Change`,
 `Lines`, `Days`, `Figure`, `Foot`, `Blocked`, `HeatForm`, `Form`, `List`. Asked for in the
 shared files: section 9.
 Status: drawn 2026-11-29; design review round 1 worked in (11.13); waits for the owner.
@@ -99,7 +100,7 @@ below are the ones that make it fit. Top to bottom:
    - `space-2` under the chart the hours at 0, 6, 12, 18 and 24 in `caption`: the first starts
      at the left edge, the last ends at the right edge, the others are centred on their tick.
 4. `space-3`, the picked change in exact controls (`Change`). One line: "From" (`caption`), a
-   compact secondary `Button` with the time (it opens the time picker, missing, section 9); at
+   compact secondary `Button` with the time (it opens the shared `TH.TimePicker` in a sheet); at
    the end the temperature in `title`, `space-2`, then minus and plus (`IconButton` `fill`,
    `space-2` apart): the order of `Figure` (section 5). `space-3` under it, so the touch
    targets of the two lines do not overlap: a compact secondary `Button` "Add a change" and a
@@ -145,8 +146,8 @@ A page "Holiday". The first sentence is the state of the page, in `body`: while 
 off, what it does, in `text-secondary`: "The heating schedules pause and every radiator stays
 at one temperature until you are back"; while it runs, in `text`: "Paused until 6 Dec". Then:
 
-1. A `Row` "Back on" with the date as its value and a chevron: it opens the date picker
-   (missing, section 9). Without a date: "Pick a date".
+1. A `Row` "Back on" with the date as its value and a chevron: it opens the shared
+   `TH.DatePicker` in a sheet (`au-holiday-date`). Without a date: "Pick a date".
 2. `Figure`: the holiday temperature in `display` (16.0° offered, R-7.2), then minus and plus
    at the end of its line (`IconButton` `fill`), under it in `caption` "Every radiator, while
    you are away". Steps and limits are the radiators' (R-7.4).
@@ -157,6 +158,7 @@ at one temperature until you are back"; while it runs, in `text`: "Paused until 
 |---|---|---|
 | `au-holiday-off` | no date: the place empty, the button disabled | R-7.1, R-7.2 |
 | `au-holiday-set` | a date: "The schedules run again on 6 Dec at 00:00. Lighting and cleaning schedules keep running" | R-7.2, R-7.4 |
+| `au-holiday-date` | "Back on" opens the shared `DatePicker`: today ringed, a day after it picked | R-7.2, R-7.3 |
 | `au-holiday-early` | today or earlier: "Pick a date after today" in `danger`, the button disabled | R-7.3 |
 | `au-holiday-on` | it runs: "Paused until 6 Dec" leads the page; the button is secondary: "Resume schedules now", and the `caption` says what it does: "Resuming puts the radiators back on their schedules at once" | R-8.2, R-8.3, R-8.5 |
 
@@ -176,7 +178,8 @@ in `body` and `text`, above the rows.
 | Your own (`au-blank-*`, the blank "when... then...") | under "When" one row for what starts it, with the day tiles when it is a time; under "Then" one row for what it does; `space-6`; "Name" | "Applies Dusk in Whole home every day when the sun sets"; "Save automation" |
 
 States: `au-light-blank` (new: "Pick rooms or zones", no day: "Pick at least one day" under the
-tiles, the button disabled), `au-light-content`, `au-light-failed` (the `Note` of
+tiles, the button disabled), `au-light-content`, `au-light-time` ("Switch on" opens the shared
+`TimePicker`), `au-light-failed` (the `Note` of
 `au-heat-failed`), `au-light-changed` (`Note` in `caution`: "Changed in Home Assistant" / "The
 version in the app counts. Publish it to put it back"; the button reads "Publish again",
 R-18.3), `au-blank-empty` ("Pick what starts it", "Pick what it does"; no name yet: the row
@@ -251,7 +254,7 @@ files could not be changed in this pass.
 | `Days` on `TH`, with `off` (flat, section 3) | vacuum and automations draw the same tiles (rule of two) |
 | `Stepper`: a value, then minus and plus | open since the foundation (`00`, 11.5): heating has plain minus and plus under its dial; `Change` and `Figure` here use one order and `IconButton` `fill`; one look should be chosen |
 | the message place with its button (`Foot`) on `TH` | rooms, vacuum and automations each build it |
-| a time picker and a date picker | "From", "Switch on", "Switch off", "At a time"; "Back on", "Ends" |
+| a time picker and a date picker. Made 2026-11-30: `TH.TimePicker` and `TH.DatePicker` in `shared-pickers.jsx`, shown as a sheet (`00-foundation-spec.md`, section 8 "Pickers") | "From", "Switch on", "Switch off", "At a time"; "Back on", "Ends" |
 | `Reason` with a hairline and the height of a row | a row that can't be used between rows (`Blocked`) |
 | `Row value` cut with an ellipsis | a long value (a date in a long language) pushes the title |
 | `Panes` on `TH` | rooms and heating each have one; the list beside the open automation on a tablet needs it (11.8) |
@@ -306,7 +309,7 @@ files could not be changed in this pass.
     "Pick a date after today", "Couldn't save the automation in Home Assistant", "Delete
     <name>?", "Delete", "Cancel" and "changed in Home Assistant".
 12. Not drawn: the menu with "Automations" (`hv-menu-*`), a tablet, more than three lines, the
-    time and date pickers, the pages behind "When a device changes", "Apply a scene" and the
+    pickers other than "Switch on" and "Back on", the pages behind "When a device changes", "Apply a scene" and the
     kinds of device, the snackbar of a refused switch, a form while not connected other than
     the heating schedule, the heating schedule during the holiday, the chart while its window
     widens, the 360 window.

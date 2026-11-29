@@ -1,0 +1,941 @@
+{
+  "scale": 2,
+  "screens": [
+    {
+      "name": "room-rest",
+      "board": "scenes/sc-room-rest",
+      "theme": "light",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/room-rest.png",
+      "actual": "build/visual/actual/room-rest.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "room-rest-night",
+      "board": "scenes/sc-room-rest-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/room-rest-night.png",
+      "actual": "build/visual/actual/room-rest-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "room-rest-night-light",
+      "board": "scenes/sc-room-rest-night",
+      "theme": "light",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/room-rest-night-light.png",
+      "actual": "build/visual/actual/room-rest-night-light.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "room-pulled-night",
+      "board": "scenes/sc-room-pulled-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/room-pulled-night.png",
+      "actual": "build/visual/actual/room-pulled-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "room-empty",
+      "board": "scenes/sc-room-empty",
+      "theme": "light",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/room-empty.png",
+      "actual": "build/visual/actual/room-empty.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "room-offline-night",
+      "board": "scenes/sc-room-offline-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/room-offline-night.png",
+      "actual": "build/visual/actual/room-offline-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "room-partial-night",
+      "board": "scenes/sc-room-partial-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/room-partial-night.png",
+      "actual": "build/visual/actual/room-partial-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "room-failed-night",
+      "board": "scenes/sc-room-failed-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/room-failed-night.png",
+      "actual": "build/visual/actual/room-failed-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "room-rest-night-tablet",
+      "board": "scenes/sc-room-rest-night-tablet",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/room-rest-night-tablet.png",
+      "actual": "build/visual/actual/room-rest-night-tablet.png",
+      "masks": [
+        [
+          0,
+          0,
+          2560,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "home-pulled-night",
+      "board": "scenes/sc-home-pulled-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/home-pulled-night.png",
+      "actual": "build/visual/actual/home-pulled-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "home-empty",
+      "board": "scenes/sc-home-empty",
+      "theme": "light",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/home-empty.png",
+      "actual": "build/visual/actual/home-empty.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "home-offline-night",
+      "board": "scenes/sc-home-offline-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/home-offline-night.png",
+      "actual": "build/visual/actual/home-offline-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "home-pulled-night-tablet",
+      "board": "scenes/sc-home-pulled-night-tablet",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/home-pulled-night-tablet.png",
+      "actual": "build/visual/actual/home-pulled-night-tablet.png",
+      "masks": [
+        [
+          0,
+          0,
+          2560,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-rest-night",
+      "board": "scenes/sc-editor-rest-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-rest-night.png",
+      "actual": "build/visual/actual/editor-rest-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-pulled-night",
+      "board": "scenes/sc-editor-pulled-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-pulled-night.png",
+      "actual": "build/visual/actual/editor-pulled-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-pulled-night-light",
+      "board": "scenes/sc-editor-pulled-night",
+      "theme": "light",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-pulled-night-light.png",
+      "actual": "build/visual/actual/editor-pulled-night-light.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-unsaved",
+      "board": "scenes/sc-editor-unsaved",
+      "theme": "light",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-unsaved.png",
+      "actual": "build/visual/actual/editor-unsaved.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-lamp-night",
+      "board": "scenes/sc-editor-lamp-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-lamp-night.png",
+      "actual": "build/visual/actual/editor-lamp-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-pins-night",
+      "board": "scenes/sc-editor-pins-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-pins-night.png",
+      "actual": "build/visual/actual/editor-pins-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-white-night",
+      "board": "scenes/sc-editor-white-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-white-night.png",
+      "actual": "build/visual/actual/editor-white-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-dim-night",
+      "board": "scenes/sc-editor-dim-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-dim-night.png",
+      "actual": "build/visual/actual/editor-dim-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-radiator-night",
+      "board": "scenes/sc-editor-radiator-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-radiator-night.png",
+      "actual": "build/visual/actual/editor-radiator-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-tried-night",
+      "board": "scenes/sc-editor-tried-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-tried-night.png",
+      "actual": "build/visual/actual/editor-tried-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-offline-night",
+      "board": "scenes/sc-editor-offline-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-offline-night.png",
+      "actual": "build/visual/actual/editor-offline-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-gone-night",
+      "board": "scenes/sc-editor-gone-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-gone-night.png",
+      "actual": "build/visual/actual/editor-gone-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-leave",
+      "board": "scenes/sc-editor-leave",
+      "theme": "light",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-leave.png",
+      "actual": "build/visual/actual/editor-leave.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-delete-night",
+      "board": "scenes/sc-editor-delete-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-delete-night.png",
+      "actual": "build/visual/actual/editor-delete-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-zone-night",
+      "board": "scenes/sc-editor-zone-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-zone-night.png",
+      "actual": "build/visual/actual/editor-zone-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-pulled-night-tablet",
+      "board": "scenes/sc-editor-pulled-night-tablet",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-pulled-night-tablet.png",
+      "actual": "build/visual/actual/editor-pulled-night-tablet.png",
+      "masks": [
+        [
+          0,
+          0,
+          2560,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "editor-lamp-night-tablet",
+      "board": "scenes/sc-editor-lamp-night-tablet",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/editor-lamp-night-tablet.png",
+      "actual": "build/visual/actual/editor-lamp-night-tablet.png",
+      "masks": [
+        [
+          0,
+          0,
+          2560,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "name-typing",
+      "board": "scenes/sc-name-typing",
+      "theme": "light",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/name-typing.png",
+      "actual": "build/visual/actual/name-typing.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "name-missing-night",
+      "board": "scenes/sc-name-missing-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/name-missing-night.png",
+      "actual": "build/visual/actual/name-missing-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "name-taken-night",
+      "board": "scenes/sc-name-taken-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/name-taken-night.png",
+      "actual": "build/visual/actual/name-taken-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "name-full-night",
+      "board": "scenes/sc-name-full-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/name-full-night.png",
+      "actual": "build/visual/actual/name-full-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "name-saving-night",
+      "board": "scenes/sc-name-saving-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/name-saving-night.png",
+      "actual": "build/visual/actual/name-saving-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "rename-typed-night",
+      "board": "scenes/sc-rename-typed-night",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/rename-typed-night.png",
+      "actual": "build/visual/actual/rename-typed-night.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "list-content",
+      "board": "scenes/sc-list-content",
+      "theme": "light",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/list-content.png",
+      "actual": "build/visual/actual/list-content.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "list-content-dark",
+      "board": "scenes/sc-list-content",
+      "theme": "dark",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/list-content-dark.png",
+      "actual": "build/visual/actual/list-content-dark.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "list-zone",
+      "board": "scenes/sc-list-zone",
+      "theme": "light",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/list-zone.png",
+      "actual": "build/visual/actual/list-zone.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "list-zone-dark",
+      "board": "scenes/sc-list-zone",
+      "theme": "dark",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/list-zone-dark.png",
+      "actual": "build/visual/actual/list-zone-dark.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "list-empty",
+      "board": "scenes/sc-list-empty",
+      "theme": "light",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/list-empty.png",
+      "actual": "build/visual/actual/list-empty.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "list-empty-dark",
+      "board": "scenes/sc-list-empty",
+      "theme": "dark",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/list-empty-dark.png",
+      "actual": "build/visual/actual/list-empty-dark.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "list-limited",
+      "board": "scenes/sc-list-limited",
+      "theme": "light",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/list-limited.png",
+      "actual": "build/visual/actual/list-limited.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "list-limited-dark",
+      "board": "scenes/sc-list-limited",
+      "theme": "dark",
+      "check": "look",
+      "ref": "delivery/Phase_2_Design/ref/scenes/list-limited-dark.png",
+      "actual": "build/visual/actual/list-limited-dark.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "add-content",
+      "board": "scenes/sc-add-content",
+      "theme": "light",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/add-content.png",
+      "actual": "build/visual/actual/add-content.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "add-content-dark",
+      "board": "scenes/sc-add-content",
+      "theme": "dark",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/add-content-dark.png",
+      "actual": "build/visual/actual/add-content-dark.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "add-offline",
+      "board": "scenes/sc-add-offline",
+      "theme": "light",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/add-offline.png",
+      "actual": "build/visual/actual/add-offline.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    },
+    {
+      "name": "add-offline-dark",
+      "board": "scenes/sc-add-offline",
+      "theme": "dark",
+      "check": "pixel",
+      "ref": "delivery/Phase_2_Design/ref/scenes/add-offline-dark.png",
+      "actual": "build/visual/actual/add-offline-dark.png",
+      "masks": [
+        [
+          0,
+          0,
+          824,
+          64
+        ],
+        [
+          0,
+          1782,
+          824,
+          1830
+        ]
+      ],
+      "tolerance": 8,
+      "max_diff_pct": 0.5
+    }
+  ]
+}

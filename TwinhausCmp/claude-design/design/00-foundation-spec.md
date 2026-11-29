@@ -1,10 +1,10 @@
 # 00 Foundation: tokens, shared components, the frame of a screen
 
-Boards: `fd-*` (4, foundations.jsx), `cp-*` (15, components.jsx), `ly-*` (9, layouts.jsx;
+Boards: `fd-*` (4, foundations.jsx), `cp-*` (16, components.jsx), `ly-*` (9, layouts.jsx;
 `ly-home-mixed-night-a` keeps its id after the choice of 2026-11-30, section 11.6).
 Requirement ids: none (shared by every feature; `covers: 'shared'`).
 New tokens: all of `tokens.css`.
-New components: all of `shared-ui.jsx`, `shared-house.jsx` and `icons.jsx` (section 8).
+New components: all of `shared-ui.jsx`, `shared-house.jsx`, `shared-pickers.jsx` and `icons.jsx` (section 8).
 Status: design review round 1 worked in (2026-11-29); shared pass after six features
 (2026-11-29, section 8 "Shared pass" and 11.7 to 11.9); "Light as a surface" added with the
 spec update of 2026-11-29 (section 8, 11.11; tokens `on-light`, `on-light-fill`, component
@@ -243,6 +243,16 @@ without the new props every component draws as before. Specimens: `cp-light-stat
 | `AppBar light`, `Page light`, `StatusBar over="light"` | `rm-room-content`, `-tablet` | the head of a room's page tinted: `LightBands` from the top of the screen to under the name (compact: to under the row), bottom corners `radius-lg`, name, back arrow and status bar in `on-light`, `space-2` before the content |
 | `Switch over="light"`, `IconButton over="light"` | `cp-light-states` | on light a switch that is on is `on-light` with a `light-white` knob; an icon button's ink is `on-light`, its `fill` is `on-light-fill` |
 | `SceneTile` (same props) | `cp-buttons-states` | the three dots became one round swatch: `size-swatch`, `TH.swatch` of the scene's lights (a flat disc, filled as a head is), edge `border` in `hairline-strong`, `space-2` from the tile's left edge, `space-3` before the name. `active` keeps the ink ring, `disabled` steps the swatch back. The tile's size did not change |
+
+Pickers (2026-11-30, rule of two: the vacuum's cleaning schedule and the times and dates of
+automations). In `shared-pickers.jsx`, because `shared-ui.jsx` is at the size limit. Specimens:
+`cp-pickers-states`; used on `vc-schedule-time`, `au-light-time`, `au-holiday-date`. No new token.
+
+| Part | Board | Rule |
+|---|---|---|
+| frame of both | `cp-pickers-states` | a modal `Sheet` over the page and its `Scrim`, no handle (one height), `narrow` on a tablet; the title in `title` on the gutter, the picker `space-4` under it on `space-4`, then `Cancel` (quiet) and `Set` (primary, the caller may name it) at the end, `space-4` under the picker. A sheet, not a `Dialog`: the seven columns of a month need `size-touch` each, which `dialog-width` does not hold; the vacuum spec's "dialog" (09, section 7) is this sheet. `sheet={false}`: the same body on card (`radius-lg`, `shadow-2`, `hairline` edge) for a specimen |
+| `TimePicker title hour minute twelve` | `cp-pickers-states`, `vc-schedule-time`, `au-light-time` | wheels of five lines of `size-control-sm`, the values in `title`: the value in `text`, the next line out `text-secondary`, the outer line `text-tertiary`; one band of `fill`, `radius-xs`, `size-control-sm` high behind the middle line across the wheels. Hours and minutes (`00` to `59`, every minute), the colon between them in its own narrow wheel; with `twelve` (the device shows 12-hour times) hours run 1 to 12 and a third wheel `space-4` apart holds AM and PM. Each number wheel at least `size-control` wide, gap `space-2`, centred |
+| `DatePicker title month first days picked today from earlier` | `cp-pickers-states`, `au-holiday-date` | the month's name in `label` with `chevron` buttons (plain `IconButton`, the one back mirrored; disabled when `earlier` is false); the day initials in `caption` `text-tertiary`, Monday first; seven columns of at least `size-touch`, rows of `size-touch`; a day is `body` in a round of `size-control-sm`: picked = `inverse` with `text-on-inverse`, today = a ring of `border` in `outline`, a day before `from` = `text-tertiary` and nothing to tap. A month is five or six rows; the sheet grows with it |
 
 Signature detail: the light dot. A lamp's row, its slider thumb and its swatches show the
 lamp's actual light; radiators, speakers and the vacuum use `heat`, `sound`, `clean`. Off is

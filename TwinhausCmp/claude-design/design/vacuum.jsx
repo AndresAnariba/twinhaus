@@ -2,7 +2,7 @@
  * twinhaus feature boards: vacuum. Section "vacuum", prefix vc.
  * Spec: 09-vacuum-spec.md. Brief: vacuum-brief.md.
  * Uses the shared components of window.TH: the frame of a house screen (HouseScreen), Page, PanelHead, Row,
- * Reason, Segmented, ControlLabel, StateBlock, Snackbar, Dialog, Note. The arrangement of the robot's state,
+ * Reason, Segmented, ControlLabel, StateBlock, Snackbar, Dialog, Note, TimePicker. The arrangement of the robot's state,
  * its buttons and its choices is the one of the shared VacuumPanel (05-device-control-spec.md, section 6).
  * Local compositions (spec section 7): RobotPanel, Marked, SwitchPanel, Days, ScheduleForm.
  *
@@ -25,6 +25,7 @@
  *   vc-list-offline-night         the same, not connected: schedules as they were, no new one (R-11.2, R-11.4)
  *   vc-schedule-blank             a new cleaning schedule, no day picked yet: it can't be saved (R-12.2, R-12.3)
  *   vc-schedule-filled            days and a time, no room: the whole home (R-12.1, R-12.4)
+ *   vc-schedule-time              "Set time" opens the shared TimePicker in a sheet (R-12.1)
  *   vc-schedule-edit              an existing schedule with rooms, and its delete (R-20.2, R-20.3)
  *   vc-schedule-long              the longest case: four rooms on five single days (R-12.1)
  *   vc-schedule-saving            Home Assistant is asked (R-13.1)
@@ -35,7 +36,7 @@
   const v = TH.v;
   const {
     Text, Button, IconButton, Switch, Segmented, ControlLabel, LightDot, Row, SectionTitle, Reason, StateBlock, Snackbar,
-    Dialog, Note, PanelHead, Page, HouseScreen
+    Dialog, Note, PanelHead, Page, HouseScreen, TimePicker
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home, all invented) ---------------- */
@@ -126,7 +127,7 @@
     failed: 'Couldn\'t start Robot vacuum',
     /* The other messages of a failed command (R-10.2); not on a board. */
     stopFailed: 'Couldn\'t stop Robot vacuum', dockFailed: 'Couldn\'t send Robot vacuum to its dock', choiceFailed: 'Couldn\'t set Suction to Turbo',
-    setTime: 'Set time', noDays: 'Pick at least one day', save: 'Save schedule', remove: 'Delete schedule',
+    setTime: 'Set time', timeTitle: 'Starts at', noDays: 'Pick at least one day', save: 'Save schedule', remove: 'Delete schedule',
     settings: 'Cleans with the mode and levels the robot is set to at that time',
     deleteTitle: 'Delete this schedule?', deleteBody: 'Home Assistant stops running it, and it leaves Automations too'
   };
@@ -393,6 +394,9 @@
   );
   TH.board('vacuum', 'vc-schedule-blank', page('New cleaning schedule: no day yet', 'R-12.2, R-12.3', schedule('blank')));
   TH.board('vacuum', 'vc-schedule-filled', page('New cleaning schedule: the whole home', 'R-12.1, R-12.4', schedule('filled')));
+  TH.board('vacuum', 'vc-schedule-time', page('New cleaning schedule: picking the time', 'R-12.1', schedule('filled', {
+    over: <TimePicker title={COPY.timeTitle} hour={9} minute={0} />
+  })));
   TH.board('vacuum', 'vc-schedule-edit', page('A cleaning schedule', 'R-20.2, R-20.3', schedule('edit')));
   TH.board('vacuum', 'vc-schedule-long', page('A cleaning schedule: the longest sentence', 'R-12.1', schedule('long')));
   TH.board('vacuum', 'vc-schedule-saving', page('Cleaning schedule: saving', 'R-13.1', schedule('saving')));

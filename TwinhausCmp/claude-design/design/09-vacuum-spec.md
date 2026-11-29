@@ -1,13 +1,14 @@
 # 09 vacuum: the robot over the house, and its cleaning schedules
 
-Boards: `vc-*` (23, `vacuum.jsx`): the Vacuum page 13 (two on a tablet), the robots to choose
-from 1, the page scrolled on 2, a cleaning schedule 7.
+Boards: `vc-*` (24, `vacuum.jsx`): the Vacuum page 13 (two on a tablet), the robots to choose
+from 1, the page scrolled on 2, a cleaning schedule 8.
 Requirement ids: R-1 to R-20 of `vacuum` (R-1.1's menu entry is drawn by house-view,
 `hv-menu-*`; R-9.2, R-11.3, R-13.2, R-14.1, R-15.2's result, R-19 and R-20.4 to R-20.7 have no
 board of their own: they are behaviour, section 5).
 New tokens: none.
 New components: none shared. Local: `RobotPanel`, `Marked`, `SwitchPanel`, `Days`,
-`ScheduleForm`. Missing in the shared files: a time picker, and the changes of section 7.
+`ScheduleForm`. Shared: the time picker `TH.TimePicker` (`shared-pickers.jsx`). Missing in the
+shared files: the changes of section 7.
 Status: drawn 2026-11-29; design review round 1 worked in (8.15); waits for the owner.
 
 Sections: 1 The Vacuum page, 2 Several robots, none, 3 Scrolled on: rooms and cleaning
@@ -136,7 +137,8 @@ A page (`Page`, back): "New schedule", or "Cleaning schedule" for one that exist
 days and a time, nothing else (R-12.2). Top to bottom:
 
 1. The time as the one large figure (`display`) and at the end of its line a secondary
-   `Button` "Set time", which opens the time picker (missing, section 7). The figure opens
+   `Button` "Set time", which opens the shared `TH.TimePicker` in a sheet (`vc-schedule-time`,
+   `00-foundation-spec.md`, section 8 "Pickers"). The figure opens
    the picker too (section 5). The time is shown in the device's format. The figure starts on
    the gutter the title, the tiles and the rows share: a leading "1" is hung on it (section
    9). It has proportional figures: it stands alone in its line and the button is at the far
@@ -178,6 +180,7 @@ days and a time, nothing else (R-12.2). Top to bottom:
 |---|---|---|
 | `vc-schedule-blank` | as it opens: 09:00, no day ("Pick at least one day" under the days), "Whole home" checked; the button is disabled | R-12.2, R-12.3 |
 | `vc-schedule-filled` | three days, no room: the whole home | R-12.1, R-12.4 |
+| `vc-schedule-time` | "Set time" opens the shared `TimePicker` in a sheet | R-12.1 |
 | `vc-schedule-edit` | a schedule that exists, two rooms, with its delete | R-20.2, R-20.3 |
 | `vc-schedule-long` | the longest sentence: four rooms on five single days | R-12.1 |
 | `vc-schedule-saving` | Home Assistant is asked | R-13.1 |
@@ -224,7 +227,8 @@ whole.
   `dur-panel`. "Water" comes and goes with a cross-fade while the panel changes height in
   `dur-state`.
 - A failed command: as in device-control (`05-device-control-spec.md`, 8).
-- The schedule's page comes and goes like every page; the dialog in `dur-panel`.
+- The schedule's page comes and goes like every page; the time picker's sheet and the dialog
+  in `dur-panel`.
 - Reduced motion: cross-fades in `dur-state` only.
 
 ## 7 Local compositions and gaps
@@ -239,11 +243,11 @@ Local in `vacuum.jsx`, from shared parts and tokens:
 - `Days`: seven on/off tiles, tokens only.
 - `ScheduleForm`.
 
-Shared changes asked for (none was made; the shared files were not touched):
+Shared changes asked for (the first was made in the foundation; none other was made):
 
 | Change | Why |
 |---|---|
-| a time picker (dialog: hours and minutes, 12 or 24 hours by the device) | "Set time" opens it; heating schedules in automations will need it too |
+| a time picker (hours and minutes, 12 or 24 hours by the device). Made 2026-11-30: `TH.TimePicker` in `shared-pickers.jsx`, a sheet, not the dialog asked for here: the date picker beside it needs seven columns of `size-touch`, which `dialog-width` does not hold (`00-foundation-spec.md`, section 8 "Pickers") | "Set time" opens it; heating schedules in automations need it too |
 | `Days` on `TH` | automations picks days too (rule of two, once it is drawn) |
 | the room marks (`Picked` / `Marked`) and the example home's plan (`IMAGE`, `ISO`, `PLAN`) on `TH` | device-control, vacuum and house-view each carry the same geometry |
 | `VacuumPanel` in parts (`state`, `actions`, `choices`) or with `start` and without the close button | the page and the device panel draw the same state line and choices |
@@ -284,7 +288,7 @@ Shared changes asked for (none was made; the shared files were not touched):
 13. Added copy, not in the spec: every line in `COPY` and `FORM` of `vacuum.jsx`.
 14. Not drawn: the menu with "Vacuum" (`hv-menu-*`), more than four levels, the pulled-up
     panel while not connected, "returning" and "error", a schedule page on a tablet or in a
-    narrow window, the time picker, the snackbars other than "Couldn't start", four or more
+    narrow window, the snackbars other than "Couldn't start", four or more
     rooms in the head's line.
 15. Design review round 1 (`delivery/Phase_2_Design/vacuum_design-review.md`), by finding:
     1 the primary follows the action (section 1, 3); 2 the lists stand `space-12` apart

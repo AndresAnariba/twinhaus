@@ -105,16 +105,21 @@ The panel, top to bottom:
 
 1. `PanelHead`: the zone's name; the line under it names its rooms ("Hall, Living room"),
    "Every room" for "Whole home", "Last known states" while not connected. No close button.
+   While lamps of its rooms are on, the head is lit as every room or zone head (`PanelHead
+   light`, system OQ-3): their lights in the top zone, the words on `surface`. On these boards
+   that is the evening (by day the zone's lamps are off, as in house-view); none while not
+   connected.
 2. `SectionTitle` "Scenes" with the quiet `control-sm` button "Edit" at its end (only when
    the zone has scenes), then a grid of two columns, gap `space-2`: one `SceneTile` per scene
    of this zone in the order made, then the `ActionTile` "Add scene". The scene applied last
    is `active`. Without scenes: "Add scene" and beside it "No scenes yet" in `caption`
-   (R-7.2). This is the block of a room in Rooms (`06-rooms-spec.md`, 2.3).
+   (R-7.2). This is the block of a room in Rooms (`06-rooms-spec.md`, 2.3). Not an
+   administrator: "Add scene" and "Edit" are `disabled`, the scenes still apply (scenes R-33.2).
    The sheet at rest (`sheet-peek`) holds the head and the first line of the grid, so two
    scenes can be applied without pulling.
 3. The devices of its rooms, room by room in the order of Menu > Rooms: `SectionTitle` with
-   the room's name, then its `DeviceList` with the same row, summary and control as in Rooms
-   (R-12.1, R-12.2). A room without devices has no section. A device that is not in the model
+   the room's name, then its `DeviceList lamps="tiles"` as in Rooms: the lamps first as
+   `LampTile`s in two columns, the other devices as rows (R-12.1, R-12.2). A room without devices has no section. A device that is not in the model
    yet stands with its room like the others.
 4. Only for a created zone, `space-6` lower: `Row` "Edit zone" with the line "Name and rooms"
    and the chevron, then `Row` "Delete zone" in `danger`. When they can't be used, one
@@ -139,7 +144,7 @@ section 2, which have no mic, it has that row to itself.
 | `zn-zone-offline-night` | not connected: the banner, the model at `opacity-stale`, scene tiles `disabled`, rows `stale`; "Add scene" and "Edit" stay (scenes R-24) | R-14.3 |
 | `zn-zone-offlineend-night` | its end: "Home Assistant isn't connected, so the zone can't be changed" | R-14.2, R-14.4 |
 | `zn-zone-limited-night` | not an administrator: "Sam is not an administrator in Home Assistant, so the zone can't be changed from the app" | R-18.3 |
-| `zn-zone-failed-night` | a command failed: the row is back, a `Snackbar` on the sheet's edge names the device | R-12.2 |
+| `zn-zone-failed-night` | a command failed: the lamp's tile is back, a `Snackbar` on the sheet's edge names the device | R-12.2 |
 | `zn-zone-delete-night` | `Dialog` "Delete Living area?" / "Its 3 scenes are deleted with it. The rooms stay", "Cancel" and the danger button "Delete zone"; a zone without scenes: "The rooms stay" | R-6.3, R-6.4 |
 
 ## 4 Tablet (`zn-*-tablet`), width 840 and more
@@ -232,6 +237,10 @@ Shared changes asked for (nothing shared was edited):
 12. The scenes of "Whole home" and "Living area" hold the same lights as in `scenes.jsx`
     (`SCENES.whole`, `SCENES.zone`), light for light, so one scene has one swatch on every board
     (scenes design review round 2, finding 5).
+13. 2026-11-30, consistency with rooms and device-control: lamps as `LampTile`s (3.3), the lit
+    head (3.1), and "Add scene" and "Edit" disabled for a non-administrator (3.2). The pulled-up
+    sheet holds 7 devices, the tablet's panel 9. `zn-zone-limited-night` is scrolled to its end,
+    so the disabled scenes block is not in its picture.
 
 ## 9 Raw values
 

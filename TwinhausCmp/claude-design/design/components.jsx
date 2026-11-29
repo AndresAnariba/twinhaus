@@ -1,7 +1,7 @@
 /*
  * twinhaus shared component boards. Section "components", prefix cp.
  * Spec: 00-foundation-spec.md, section 8. The components themselves: shared-ui.jsx,
- * shared-house.jsx (window.TH).
+ * shared-house.jsx, shared-pickers.jsx (window.TH).
  *
  * Boards (all cover: shared)
  *   cp-buttons-states          Button, IconButton, ActionTile and SceneTile in their states
@@ -13,6 +13,7 @@
  *   cp-device-states           DeviceRow, DeviceControl, DeviceList per kind, live and with last known states
  *   cp-light-states            a lamp's light as a surface: LampTile in its states, DeviceList lamps="tiles", PanelHead light
  *   cp-feedback-kinds          Banner, Snackbar, Dialog (two buttons, one button, waiting)
+ *   cp-pickers-states          TimePicker (24-hour, 12-hour) and DatePicker (today, days that can't be picked, a day picked)
  *   cp-placeholder-states      empty, loading (with and without icon), error
  *   cp-floating-states         Mic and floating buttons on the ground by day
  *   cp-floating-states-night   the same at night
@@ -25,7 +26,7 @@
   const {
     Button, IconButton, Switch, Segmented, LabeledSlider, ColorPicker, Field, Row, SectionTitle, Reason, DeviceRow, LampTile, LightDot,
     ActionTile, SceneTile, StateBlock, SkeletonRows, Dialog, Banner, Snackbar, Specimen, Columns, Mic, CanvasText, Spinner,
-    PanelHead, Page, HouseScreen, DeviceControl, DeviceList, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
+    PanelHead, Page, HouseScreen, DeviceControl, DeviceList, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel, TimePicker, DatePicker
   } = TH;
 
   /* ---- Sample data (fixtures use the same values) ---------------------------------------- */
@@ -383,6 +384,25 @@
         <Specimen label="Dialog that deletes"><Dialog title="Delete all conversations?" confirm="Delete" danger /></Specimen>
         <Specimen label="Dialog with one button: a notice"><Dialog title="The key was removed" body="The assistant now uses the built-in provider." confirm="OK" cancel={null} /></Specimen>
         <Specimen label="Dialog whose confirm waits for Home Assistant"><Dialog title="Remove 3 automations?" body="They are removed from Home Assistant too." confirm="Remove" danger loading /></Specimen>
+      </Columns>
+    )
+  });
+
+  /* ---- cp-pickers-states ----------------------------------------------------------------------------- */
+  /* Sample: today is Sunday 29 November 2026 (automations.jsx); 1 November is a Sunday, 1 December a Tuesday. */
+  const MONTHS = { november: { month: 'November 2026', first: 6, days: 30 }, december: { month: 'December 2026', first: 1, days: 31 } };
+  TH.board('components', 'cp-pickers-states', {
+    title: 'TimePicker and DatePicker', covers: 'shared', size: TH.SIZE.wide,
+    render: () => (
+      <Columns count={2}>
+        <Specimen label="TimePicker, 24-hour"><TimePicker title="Starts at" hour={9} minute={0} sheet={false} /></Specimen>
+        <Specimen label="TimePicker, 12-hour: the half of the day as a third wheel"><TimePicker title="Switch on" hour={17} minute={30} twelve sheet={false} /></Specimen>
+        <Specimen label="DatePicker: today ringed, days up to today can't be picked">
+          <DatePicker title="Back on" {...MONTHS.november} today={29} from={30} earlier={false} sheet={false} />
+        </Specimen>
+        <Specimen label="DatePicker: a day picked">
+          <DatePicker title="Back on" {...MONTHS.december} picked={6} sheet={false} />
+        </Specimen>
       </Columns>
     )
   });

@@ -94,20 +94,24 @@ weather on the ground of a phone (house-view, weather) is not on these boards.
 
 ## 4 Room panel (`qa-room-*`)
 
-`PanelHead` (the room, one line, the close button), the room's grid, `space-2`, then the
-device rows of device-control. The actions stand above the devices because they are the
-shortest way to the commonest wish.
+`PanelHead` (the room, one line, the close button), the room's grid, `space-4`, then the
+devices as in the shared room panel of `dc-room-*` and `hv-room-*` (`DeviceList
+lamps="tiles"`: the lamps as `LampTile`s in two columns, then the other devices as rows). The
+head is lit with the lights of the lamps that are on (`PanelHead light`, system OQ-3); none
+while not connected. `space-4`, not `space-2`, so the action tiles and the lamp tiles read as
+two blocks. The actions stand above the devices because they are the shortest way to the
+commonest wish.
 
-Phone, the sheet at rest: in every room the head, **one row of tiles and one whole device
-row** with its hairline (74 + 56 + 8 + 64 = 202 of 212; decided by the orchestrator,
-2026-11-29). The room panel stays the place where a device is opened. A room with three or
-four actions shows its first two at rest (lights, then the next kind it has); the second row
-of tiles and the other devices come when the sheet is pulled up. The device row's hairline
-says the panel goes on.
+Phone, the sheet at rest: in every room the head and **one row of action tiles** (74 + 56 =
+130 of 212). A line of lamp tiles (84) does not fit whole under them, and the sheet at rest
+ends on a whole block (2026-11-30; this replaces "one row of tiles and one device row", decided
+by the orchestrator 2026-11-29, for the owner to confirm). A room with three or four actions
+shows its first two at rest (lights, then the next kind it has); the second row of actions
+and the devices come when the sheet is pulled up.
 
 | Board | What is shown | Scenario |
 |---|---|---|
-| `qa-room-rest`, `-night` | Living room at rest: "Lights off", "Radiators off", the first lamp | R-2.1, R-17.3, R-23.4 |
+| `qa-room-rest`, `-night` | Living room at rest: "Lights off", "Radiators off"; at night the head in the lamps' light | R-2.1, R-17.3, R-23.4 |
 | `qa-room-switched` | "Lights off" switched while nothing was on | R-19.1 |
 | `qa-room-pulled-night` | pulled up: the third tile "Pause speakers", switched; both speakers "Paused", lamps and radiator untouched | R-2.2, R-6.1, R-9.1, R-12.1 |
 | `qa-room-hall-night` | Hall: "Lights off" and "Robot to dock"; no radiator, no speaker | R-17.1, R-17.2, R-18.1 |
@@ -180,7 +184,7 @@ Shared changes still asked for:
 | `ActionTile` switched and disabled at once | not connected while an action is switched (R-14, R-21.2). Proposal: the switched look with icon and words in `text-tertiary`. Not drawn |
 | `ActionTile active` | after this review no board needs the ink look for a quick action; the specimen "Lights back on" on `cp-buttons-states` and the sentence in `SceneTile`'s rule can go when the owner agrees |
 | `hv-home-*`, `ly-home-*`, `hc-*`, `dl-*`: the sample tile words | "Radiators to low", "Vacuum to dock" differ from section 2 |
-| `dc-room-rest*`, `hv-room-rest*` | the room sheet at rest now holds one row of tiles and one device row (section 4) |
+| `dc-room-rest*`, `hv-room-rest*` | the room sheet at rest now holds the head and one row of actions (section 4) |
 
 ## 9 Raw values
 
@@ -196,7 +200,8 @@ Also raw, and not design values: `VIEW` (stand-ins for the viewer's room cameras
 
 1. Phone, home level: the actions are the sheet at rest (OQ-14). Nothing else stands there.
 2. Room panel (decided by the orchestrator, for the owner to confirm): actions above the
-   devices; at rest one row of tiles and one device row, the rest on pull.
+   devices; at rest the head and one row of actions, the rest on pull (2026-11-30: the lamps
+   are tiles as in the shared room panel, and a line of them does not fit whole at rest).
 3. For the owner: the speakers action reads "Pause speakers" at home level too. The spec's
    example "Pause all speakers" does not fit one line in the tablet's panel, and the default
    board must not wrap. The price: this tile no longer tells house from room by its words

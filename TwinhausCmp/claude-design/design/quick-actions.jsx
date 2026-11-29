@@ -2,7 +2,8 @@
  * twinhaus feature boards: quick-actions. Section "quick-actions", prefix qa.
  * Spec: 10-quick-actions-spec.md. Brief: quick-actions-brief.md.
  * Uses the shared components of window.TH: the frame of a house screen (HouseScreen), the head of a
- * panel (PanelHead), the one-tap tile (ActionTile), the device rows (DeviceList), Row, SectionTitle,
+ * panel (PanelHead), the one-tap tile (ActionTile), the devices (DeviceList, lamps as tiles as in the room panel of
+ * dc-room-* and hv-room-*), Row, SectionTitle,
  * Snackbar, the weather now in the tablet panel's head (NowHead). Local compositions (spec section 8): Actions, HomePanel, RoomPanel.
  * These boards replace the sample actions on hv-home-* and add the actions to the room panel of dc-room-*.
  *
@@ -18,8 +19,8 @@
  *   qa-home-offline-night         not connected: the actions are disabled (R-14.1)
  *   qa-home-rest-tablet           the panel beside the model, the weather in its head (R-15.1)
  *   qa-home-switched-night-tablet the same with two actions switched (R-15.1, R-9.1)
- *   qa-room-rest                  room panel at rest: the first row of actions and one device (R-2.1, R-17.3, R-23.4)
- *   qa-room-rest-night            the same over the night house
+ *   qa-room-rest                  room panel at rest: the first row of actions (R-2.1, R-17.3, R-23.4)
+ *   qa-room-rest-night            the same over the night house: the head in the light of the lamps that are on
  *   qa-room-switched              "Lights off" switched while nothing was on (R-19.1)
  *   qa-room-pulled-night          the sheet pulled up: actions, then the devices; speakers paused (R-2.2, R-6.1, R-9.1, R-12.1)
  *   qa-room-hall-night            a room with the robot vacuum and without radiator or speaker (R-17.1, R-17.2, R-18.1)
@@ -82,16 +83,16 @@
   ];
   /* A room: actions (only the kinds it has devices for, R-18; the vacuum only where it is placed or cleaning,
      R-17), its line and its devices per state. paused: at night after "Pause speakers"; partly: one speaker
-     could not be paused. */
+     could not be paused. A lamp's level is the short summary of its tile (as in rooms.jsx). */
   const ROOMS = {
     living: {
       name: 'Living room', actions: ['lights', 'off', 'speakers'],
       day: 'Lights off, 21.0°', night: '4 lights on, 19.5°, 2 speakers playing', paused: '4 lights on, 19.5°', partly: '4 lights on, 19.5°, 1 speaker playing',
       devices: [
-        { kind: 'lamp', name: 'Floor lamp', day: OFF, night: { summary: 'On, 60%, warm white', dot: { color: LIGHT.warm }, control: 'switch-on' } },
-        { kind: 'lamp', name: 'Dining pendant', day: OFF, night: { summary: 'On, 80%, neutral white', dot: { color: LIGHT.neutral }, control: 'switch-on' } },
-        { kind: 'lamp', name: 'Kitchen spots', day: OFF, night: { summary: 'On, 70%', dot: { color: LIGHT.neutral }, control: 'switch-on' } },
-        { kind: 'lamp', name: 'Uplight', day: OFF, night: { summary: 'On, 40%, amber', dot: { color: LIGHT.amber }, control: 'switch-on' } },
+        { kind: 'lamp', name: 'Floor lamp', day: OFF, night: { summary: 'On, 60%, warm white', level: '60%', dot: { color: LIGHT.warm }, control: 'switch-on' } },
+        { kind: 'lamp', name: 'Dining pendant', day: OFF, night: { summary: 'On, 80%, neutral white', level: '80%', dot: { color: LIGHT.neutral }, control: 'switch-on' } },
+        { kind: 'lamp', name: 'Kitchen spots', day: OFF, night: { summary: 'On, 70%', level: '70%', dot: { color: LIGHT.neutral }, control: 'switch-on' } },
+        { kind: 'lamp', name: 'Uplight', day: OFF, night: { summary: 'On, 40%, amber', level: '40%', dot: { color: LIGHT.amber }, control: 'switch-on' } },
         {
           kind: 'radiator', name: 'Radiator',
           day: { summary: 'Idle, now 21.0°', dot: { off: true }, target: '21.0°' },
@@ -112,7 +113,7 @@
       name: 'Hall', actions: ['lights', 'vacuum'],
       day: 'Lights off', night: '1 light on, robot cleaning',
       devices: [
-        { kind: 'lamp', name: 'Ceiling light', day: OFF, night: { summary: 'On, 50%, neutral white', dot: { color: LIGHT.neutral }, control: 'switch-on' } },
+        { kind: 'lamp', name: 'Ceiling light', day: OFF, night: { summary: 'On, 50%, neutral white', level: '50%', dot: { color: LIGHT.neutral }, control: 'switch-on' } },
         { kind: 'vacuum', name: 'Robot vacuum', day: { summary: 'Docked, 100% battery', dot: { off: true } }, night: { summary: 'Cleaning, 62% battery', dot: { tone: 'clean' } } }
       ]
     },
@@ -120,7 +121,7 @@
       name: 'Bedroom', actions: ['lights', 'lowest'],
       day: 'Lights off, 19.0°', night: '1 light on, 18.0°',
       devices: [
-        { kind: 'lamp', name: 'Bedside lamp', day: OFF, night: { summary: 'On, 30%, warm white', dot: { color: LIGHT.warm }, control: 'switch-on' } },
+        { kind: 'lamp', name: 'Bedside lamp', day: OFF, night: { summary: 'On, 30%, warm white', level: '30%', dot: { color: LIGHT.warm }, control: 'switch-on' } },
         {
           kind: 'radiator', name: 'Window radiator',
           day: { summary: 'Idle, now 19.0°', dot: { off: true }, target: '19.0°' },
@@ -168,23 +169,32 @@
     );
   }
 
-  const AT_REST = { tiles: 2, devices: 1 };   /* what the phone sheet of a room holds at rest under the head */
+  const AT_REST = { tiles: 2 };   /* what the phone sheet of a room holds at rest under the head: one row of actions */
+
+  /* The lights of the room's lamps that are on, for its tinted head (PanelHead light) and the panel's top zone;
+     none while not connected (as lightsOf in rooms.jsx and device-control.jsx). */
+  const lightsOf = (devices, stale) => (stale ? [] : devices
+    .filter((device) => device.control === 'switch-on' && device.dot.color && !device.blocked)
+    .map((device) => device.dot.color));
 
   /* Room level: the head, the room's actions, then its devices. time: day | night; state: the line of the
      head and the devices' state where it differs from time. rest: the phone sheet at rest. */
   function RoomPanel({ room, time, state = time, switched, stale, rest }) {
     const all = room.devices.map((device) => ({ kind: device.kind, name: device.name, ...(device[state] || device[time]) }));
-    /* The phone sheet at rest holds the head, one row of tiles and one whole device row (74 + 56 + 8 + 64 of
-       the 212 it shows); the second row of tiles and the other devices come when it is pulled up. */
-    const shown = rest ? all.slice(0, AT_REST.devices) : all;
+    /* The phone sheet at rest holds the head and one row of action tiles (74 + 56 of the 212 it shows): a line
+       of lamp tiles (84) no longer fits whole under them. The second row of actions and the devices come when it
+       is pulled up; the devices stand space-4 under the actions, so the two grids of tiles read as two blocks. */
+    const shown = rest ? [] : all;
     const kinds = rest ? room.actions.slice(0, AT_REST.tiles) : room.actions;
     return (
       <div>
-        <PanelHead title={room.name} summary={stale ? COPY.stale : room[state]} trailing={<IconButton icon="close" kind="fill" />} />
+        <PanelHead title={room.name} summary={stale ? COPY.stale : room[state]} light={lightsOf(all, stale)} trailing={<IconButton icon="close" kind="fill" />} />
         <Actions scope="room" kinds={kinds} switched={switched} stale={stale} />
-        <div style={{ paddingTop: v('space-2') }}>
-          <DeviceList devices={shown} stale={stale} more={shown.length < all.length} />
-        </div>
+        {shown.length ? (
+          <div style={{ paddingTop: v('space-4') }}>
+            <DeviceList devices={shown} stale={stale} lamps="tiles" />
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -212,12 +222,17 @@
   TH.board('quick-actions', 'qa-home-switched-night-tablet', tablet('Home level, tablet: two actions switched', 'R-15.1, R-9.1', 'night', homeTablet('night', { state: 'quiet', switched: ['off', 'speakers'] })));
 
   /* Room level */
+  /* The lights of a room's head, for the HouseScreen (the sheet's or the panel's top zone). */
+  const roomLights = (key, time, panel) => {
+    const p = panel || {};
+    return lightsOf(ROOMS[key].devices.map((device) => device[p.state || time] || device[time]), p.stale);
+  };
   const roomPhone = (key, time, panel, frame) => () => (
-    <HouseScreen time={time} view={VIEW[key]} {...frame}>
+    <HouseScreen time={time} view={VIEW[key]} light={roomLights(key, time, panel)} {...frame}>
       <RoomPanel room={ROOMS[key]} time={time} rest={!(frame && frame.peek === false)} {...panel} />
     </HouseScreen>
   );
-  const roomTablet = (time, panel) => () => <HouseScreen tablet time={time} view={VIEW.living}><RoomPanel room={ROOMS.living} time={time} {...panel} /></HouseScreen>;
+  const roomTablet = (time, panel) => () => <HouseScreen tablet time={time} view={VIEW.living} light={roomLights('living', time, panel)}><RoomPanel room={ROOMS.living} time={time} {...panel} /></HouseScreen>;
   TH.board('quick-actions', 'qa-room-rest', phone('Room panel: room actions', 'R-2.1, R-17.3, R-23.4', 'day', roomPhone('living', 'day')));
   TH.board('quick-actions', 'qa-room-rest-night', phone('Room panel, night', 'R-2.1, R-23.4', 'night', roomPhone('living', 'night')));
   TH.board('quick-actions', 'qa-room-switched', phone('Room panel: "Lights off" switched, nothing was on', 'R-19.1', 'day', roomPhone('living', 'day', { switched: ['lights'] })));

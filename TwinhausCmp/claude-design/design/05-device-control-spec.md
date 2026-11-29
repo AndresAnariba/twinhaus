@@ -1,6 +1,6 @@
 # 05 device-control: the room panel and the controls of a lamp, a radiator, a speaker and the robot vacuum
 
-Boards: `dc-*` (43, `device-control.jsx`): room panel 11, lamp 11, radiator 6, speaker 5, robot vacuum 9.
+Boards: `dc-*` (42, `device-control.jsx`): room panel 11, lamp 11, radiator 6, speaker 5, robot vacuum 9.
 Requirement ids: R-1 to R-25 of `device-control` (R-15 to R-18 are what the 3D model shows and
 have nothing native to draw; R-8, R-13, R-14 and R-19 are behaviour and stand in the
 Interactions lines), plus the states of `ha-connection` R-11 and R-13 on these panels.
@@ -12,7 +12,8 @@ New components: shared `LampTile`, `LightBands`, `PanelHead light` (the same sec
 this feature asked of the shared files earlier is in them (section 9). Local: `RoomPanel`,
 `PickPanel`, `Picked`.
 Status: design review round 3 (owner change) worked in, all 7 findings (sections 1, 2, 6
-and 9); the head's variant chosen (2026-11-30, 11.13); 42 boards.
+and 9); the head's variant chosen (2026-11-30, 11.13); "Pick rooms" ends with "Done" again
+(2026-11-30, 11.4); 42 boards.
 
 Sections: 1 Room panel, 2 What every device panel shares, 3 Lamp, 4 Radiator, 5 Speaker,
 6 Robot vacuum, 7 Unreachable, failed, not connected, 8 Motion, 9 Local compositions and
@@ -220,9 +221,9 @@ Boards: `dc-speaker-rest` (paused), `-rest-night` (playing), `-pulled-night` (th
 - Phone: the sheet at rest shows the head, the buttons and one whole room row with its
   hairline (section 2); pulled up, all rooms (`dc-vacuum-list-night`). Tablet: the whole list.
 - "Clean 2 rooms" (primary; "Clean rooms", disabled, while none is picked) asks Home
-  Assistant, ends the mode and returns to the robot (R-11.3). "Cancel" ends the mode without
-  cleaning; back does the same (R-11.5; the approved spec calls this button "Done", open
-  point 4). The picks are kept until the robot's panel is closed.
+  Assistant, ends the mode and returns to the robot (R-11.3). "Done" ends the mode without
+  cleaning; back does the same (R-11.5, open point 4). The picks are kept until the robot's
+  panel is closed.
 - Outside the mode a tap on a room opens that room (R-11.6).
 
 Boards: `dc-vacuum-rest` (docked: "Stop" and "Dock" disabled), `-rest-night` (cleaning),
@@ -308,15 +309,11 @@ its render), `MARK` (how strongly the stand-in tints a picked room), `SKIP` (pat
 3. For the plan and the renderer: "Pick rooms" needs the whole house in view and a way to
    mark rooms in the model. The bridge (1.5) has `focusRoom` and `roomTapped` but nothing
    that marks several rooms; the look of the mark on the boards is a stand-in.
-4. Decided 2026-11-29 (orchestrator, for the owner to confirm): the button that leaves the
-   mode is "Cancel", as the boards now show. The approved spec still says "Done" (R-11.5):
-   a wording change to the spec is needed (a change request). What was open before:
-   in the mode "Clean n rooms" starts
-   the cleaning and "Done" leaves without it. The approved spec names "Done" (R-11.5), so
-   the word is kept; the reviewer's point is that "Done" beside "Clean 2 rooms" reads as a
-   confirmation and discards. The owner picks one: keep it; call the leaving button
-   something else (a spec change); or let "Done" keep the picks and start the cleaning from
-   the robot's panel.
+4. Decided (orchestrator, owner delegated, 2026-11-30; `delivery/Phase_1_Spec/notes/_app.md`):
+   the button that leaves the mode is "Done", the approved spec's word (R-11.5); no spec
+   change. "Clean n rooms" starts the cleaning and "Done" leaves without it. The design's
+   concern stays on record: "Done" beside "Clean 2 rooms" can read as a confirmation, and it
+   ends the mode without cleaning.
 5. For the owner to confirm: "Stop" is disabled unless the robot cleans or returns, "Dock"
    while it is docked. R-21.1 speaks of stop "when the robot is cleaning"; the rest is the
    design's. A docked robot that cannot clean single rooms then has two disabled buttons

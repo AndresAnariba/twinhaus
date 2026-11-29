@@ -69,6 +69,8 @@ Top to bottom:
    `border-focus` in `text` (the look of a focused `Field`), so the ground under its swatch
    does not change (scenes R-26). A tap applies the scene (R-18.1).
    Without scenes: "Add scene" alone and beside it "No scenes yet" in `caption` (R-20.2).
+   Not an administrator: "Add scene" and "Edit" are `disabled`; the scenes still apply and the
+   reason stands where scenes are listed (`sc-list-limited`; scenes R-33.2).
 4. `SectionTitle` "Devices", then the devices as in the room panel (`dc-room-*`; R-2.1, R-2.2,
    R-11.2, R-15.1): the lamps first as `LampTile` in two columns, each in its current light,
    off lamps grey, each with its switch (R-15.2; `DeviceList lamps="tiles"`), then one
@@ -101,7 +103,7 @@ so both empty sentences are quiet (the panel's `StateBlock` of `dc-room-empty` i
 | `rm-room-offline` | not connected: the banner, a plain head, grey lamp tiles with the last light as a stepped-back dot, every row `stale` with its control disabled, scene tiles disabled (label `text-tertiary`, swatch at `opacity-disabled`); "Add scene", "Edit" and "Show in the house" stay (scenes R-24) | R-12.1, R-12.2, R-25.1 |
 | `rm-room-offlineend` | the end of that page | R-12.3 |
 | `rm-room-long` | a long name, scrolled, not connected: the name is cut beside the banner | R-11.1, R-25.1 |
-| `rm-room-limited` | not an administrator, the end of the page | R-9.1, R-9.2 |
+| `rm-room-limited` | not an administrator, the end of the page; above it, out of the picture, "Add scene" and "Edit" are disabled (scenes R-33.2) | R-9.1, R-9.2 |
 | `rm-room-failed` | a command failed: the row shows the state from before, a `Snackbar` "Couldn't switch off Floor lamp" `space-4` above the navigation bar | R-4.1, R-4.2 |
 
 ## 3 Device controls on top (`rm-room-device`)

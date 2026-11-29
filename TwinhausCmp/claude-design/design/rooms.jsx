@@ -187,18 +187,20 @@
   }
 
   /* ---- A room ------------------------------------------------------------------------------------ */
-  function Scenes({ room, stale }) {
+  /* limited: not an administrator. Scenes are applied, never added or changed (scenes R-33.2): "Add scene" and
+     "Edit" are disabled; the reason stands where scenes are listed (sc-list-limited). */
+  function Scenes({ room, stale, limited }) {
     return (
       <div>
         <div style={{ display: 'flex', alignItems: 'flex-end', paddingRight: v('space-2') }}>
           <div style={{ flex: 1 }}><SectionTitle>{COPY.scenes}</SectionTitle></div>
-          {room.scenes.length ? <Button kind="quiet" size="control-sm">{COPY.edit}</Button> : null}
+          {room.scenes.length ? <Button kind="quiet" size="control-sm" state={limited ? 'disabled' : 'default'}>{COPY.edit}</Button> : null}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), alignItems: 'center', padding: gutter }}>
           {room.scenes.map((scene) => (
             <SceneTile key={scene.name} name={scene.name} lights={scene.lights} state={stale ? 'disabled' : scene.name === room.active ? 'active' : 'default'} />
           ))}
-          <ActionTile icon="plus" label={COPY.add} />
+          <ActionTile icon="plus" label={COPY.add} state={limited ? 'disabled' : 'default'} />
           {room.scenes.length ? null : <Text role="caption" tone="text-secondary" style={{ paddingLeft: v('space-2') }}>{COPY.noScenes}</Text>}
         </div>
       </div>
@@ -214,7 +216,7 @@
     return (
       <div>
         {tail ? null : <Row title={COPY.show} trailing={opens(<KeyPlan room={id} />)} divider={false} />}
-        {tail ? null : <Scenes room={room} stale={stale} />}
+        {tail ? null : <Scenes room={room} stale={stale} limited={state === 'limited'} />}
         {tail ? null : <SectionTitle>{COPY.devices}</SectionTitle>}
         {none ? (
           <div style={{ ...stack('space-4'), alignItems: 'flex-start', padding: gutter }}>

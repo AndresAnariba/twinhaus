@@ -2,7 +2,7 @@
  * twinhaus feature boards: assistant. Section "assistant", prefix as.
  * Spec: 16-assistant-spec.md. Brief: assistant-brief.md.
  * Uses the shared components of window.TH (Page, HouseScreen, Mic, Row, Field, Note, StateBlock, Snackbar,
- * PanelHead, DeviceList, LampPanel, ActionTile, LightDot, TH.swatch, Mark). Local compositions (spec section 9):
+ * PanelHead, AppBar, DeviceList, LampPanel, ActionTile, LightDot, TH.swatch, Mark). Local compositions (spec section 9):
  * Head, Foot, Day, Swatch, Bubble, Said, Deeds, Talk, Bar, Chat, LiveCard. The panels under the house are sample
  * content: house-view, device-control and quick-actions draw their own boards.
  *
@@ -12,7 +12,7 @@
  *   as-chat-waiting          the message is sent, the mark is being drawn where the answer will stand (R-1.1, R-30.1)
  *   as-chat-content          the one conversation: a date, a time on every message, actions with "Undo"
  *                            (R-1.2, R-2.1, R-2.3, R-12.1, R-13.4, R-22.1, R-22.4, R-27, R-28.1, R-28.2, R-29.1, R-29.2, R-29.4, R-30.2)
- *   as-chat-days             two days, times in 12-hour format, an automation (R-2.2, R-28.1 to R-28.3, R-29.3)
+ *   as-chat-days             two days before today, "Wednesday, 25 November" and "Yesterday", times in 12-hour format, an automation (R-2.2, R-28.1 to R-28.3, R-29.3)
  *   as-chat-undone           one action undone, the others can still be (R-12.2, R-12.3, R-12.5, R-12.7)
  *   as-chat-scrolled         a long conversation at its end: two actions of one answer (R-12.1, R-12.7, R-27.1, R-28.2)
  *   as-chat-asks             asks which room; only the home and the app (R-7.3, R-22.3, R-23.1)
@@ -50,7 +50,7 @@
 (function () {
   const v = TH.v;
   const {
-    Icon, Text, Button, IconButton, Field, Row, LightDot, ActionTile, StateBlock, Note, Snackbar, Mic, PanelHead, Page,
+    Icon, Text, Button, IconButton, Field, Row, LightDot, ActionTile, StateBlock, Note, Snackbar, Mic, PanelHead, Page, AppBar,
     HouseScreen, DeviceList, LampPanel, Mark
   } = TH;
 
@@ -86,8 +86,9 @@
     deskFailed: { fail: true, title: 'Couldn\'t turn on Desk lamp' },
     dimFailed: { fail: true, title: 'Couldn\'t dim Floor lamp' }
   };
-  /* The days of the sample conversation (fixed, never the current date). */
-  const DAY = { before: 'Thursday 26 November', today: 'Friday 27 November' };
+  /* The date above the first message of a day (OQ-24, accepted): "Today", "Yesterday", otherwise the weekday
+     and the date written out. The sample's today is Friday 27 November (fixed, never the current date). */
+  const DAY = { older: 'Wednesday, 25 November', yesterday: 'Yesterday', today: 'Today' };
   /* The conversation, oldest first. day: the date above the first message of a day. you: the user's words
      (spoken: by voice, where: the place looked at; pending: still being said). it: the assistant's words;
      did: its actions. at: when the message was sent or the answer arrived, 24-hour (the board formats it for
@@ -108,11 +109,13 @@
   const RADIATOR = [{ you: 'Is the bedroom radiator on?', spoken: true, at: '9:10' }, { it: 'Yes. It heats to 21.0°, and the room is at 19.5° now.', at: '9:10' }];
   const TALK = {
     content: FIRST,
+    /* The tablet's page is lower: the scene is answered by its card alone, so the day starts under the name. */
+    tablet: FIRST.slice(0, 4).concat([{ did: [DID.sunset], at: '9:14' }]),
     undone: FIRST.slice(0, 2).concat([{ did: [DID.lightsBack], at: '9:12' }]).concat(FIRST.slice(3)),
     scrolled: FIRST.slice(1).concat(HEAT('9:21'), [
       { you: 'Living room lights off, and pause the music', at: '9:26' }, { did: [DID.livingOff, DID.paused], at: '9:26' }
     ]),
-    days: [{ day: DAY.before }].concat(HEAT('21:40', true), [{ day: DAY.today }, FIRST[1], FIRST[2]]),
+    days: [{ day: DAY.older }].concat(HEAT('21:40', true), [{ day: DAY.yesterday }, FIRST[1], FIRST[2]]),
     waiting: FIRST.slice(0, 2).concat([{ wait: true }]),
     asks: [
       { day: DAY.today }, { you: 'Make a scene that looks like a sunset', at: '9:02' }, { it: 'Which room or zone is it for?', at: '9:02' },
@@ -381,19 +384,22 @@
 
   /* Menu > Chat: the one conversation. talk: one of TALK; intro: what stands while it is empty. Both stand at
      the foot of the column, space-6 above the bar, and grow upwards. bar: the mode of Bar. scrolled: the
-     conversation is longer than the page and runs under the compact AppBar. above: a notice over the bar.
-     keyboard: the system keyboard is open under the page. twelve: times in 12-hour format. */
-  function Chat({ talk, intro, bar = 'empty', scrolled, banner, tablet, above, keyboard, twelve }) {
+     page is compact (its name beside the arrow). under: the conversation is longer than the page and runs
+     under the compact AppBar, which then stands on a hairline. above: a notice over the bar. keyboard: the
+     system keyboard is open under the page. twelve: times in 12-hour format.
+     The conversation starts under the whole AppBar, never in the name's space; space-4 more at its top, so a
+     date at the top stands space-8 under the name, as a date does under the day before (spec 1). */
+  function Chat({ talk, intro, bar = 'empty', scrolled, under, banner, tablet, above, keyboard, twelve }) {
     const lifted = tablet || keyboard;
+    /* The AppBar's height, taken from the AppBar itself (the pattern of heating.jsx). */
+    const head = <div style={{ visibility: 'hidden' }}><AppBar title={COPY.chat} compact={scrolled} /></div>;
     const page = (
       /* tablet also takes the navigation handle away, which the keyboard covers (asked for: Page nav) */
       <Page title={COPY.chat} compact={scrolled} banner={banner} tablet={lifted}>
-        <div style={{
-          position: 'absolute', left: 0, right: 0, top: 'calc(' + v('board-status') + ' + ' + v('size-row') + ')',
-          bottom: lifted ? 0 : v('board-nav'), display: 'flex', flexDirection: 'column'
-        }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: lifted ? 0 : v('board-nav'), display: 'flex', flexDirection: 'column' }}>
+          <div style={{ flex: 'none', borderBottom: v('border') + ' solid ' + (under ? v('hairline') : 'transparent') }}>{head}</div>
           <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-            <div style={{ ...column, flex: 'none', paddingBottom: v('space-6') }}>{talk ? <Talk items={talk} twelve={twelve} /> : intro}</div>
+            <div style={{ ...column, flex: 'none', paddingTop: v('space-4'), paddingBottom: v('space-6') }}>{talk ? <Talk items={talk} twelve={twelve} /> : intro}</div>
           </div>
           <div style={{ ...column, padding: '0 ' + v('space-4') + ' ' + v(tablet ? 'space-4' : 'space-2') }}>
             {above ? <div style={{ marginBottom: v('space-2') }}>{above}</div> : null}
@@ -546,8 +552,8 @@
   TH.board('assistant', 'as-chat-content', page('Chat: the one conversation', 'R-1.2, R-2.1, R-2.3, R-12.1, R-13.4, R-22.1, R-22.4, R-27, R-28.1, R-28.2, R-29.1, R-29.2, R-29.4, R-30.2', chat({ talk: TALK.content })));
   TH.board('assistant', 'as-chat-days', page('Chat: two days, 12-hour times', 'R-2.2, R-28.1 to R-28.3, R-29.3', chat({ talk: TALK.days, twelve: true })));
   TH.board('assistant', 'as-chat-undone', page('Chat: an action undone', 'R-12.2, R-12.3, R-12.5, R-12.7', chat({ talk: TALK.undone })));
-  TH.board('assistant', 'as-chat-scrolled', page('Chat: the end of a long conversation', 'R-12.1, R-12.7, R-27.1, R-28.2', chat({ talk: TALK.scrolled, scrolled: true })));
-  TH.board('assistant', 'as-chat-asks', page('Chat: asks which room; only the home and the app', 'R-7.3, R-22.3, R-23.1', chat({ talk: TALK.asks, scrolled: true })));
+  TH.board('assistant', 'as-chat-scrolled', page('Chat: the end of a long conversation', 'R-12.1, R-12.7, R-27.1, R-28.2', chat({ talk: TALK.scrolled, scrolled: true, under: true })));
+  TH.board('assistant', 'as-chat-asks', page('Chat: asks which room; only the home and the app', 'R-7.3, R-22.3, R-23.1', chat({ talk: TALK.asks, scrolled: true, under: true })));
   TH.board('assistant', 'as-chat-confirm', page('Chat: waits for OK', 'R-11.1 to R-11.4, R-11.7, R-11.8', chat({ talk: TALK.confirm })));
   TH.board('assistant', 'as-chat-confirmed', page('Chat: OK not given, OK given', 'R-11.5, R-11.6, R-12.4, R-12.6', chat({ talk: TALK.confirmed })));
   TH.board('assistant', 'as-chat-recording', page('Chat: recording', 'R-8.1, R-9.1', chat({ talk: TALK.recorded, bar: 'recording' })));
@@ -561,7 +567,7 @@
   TH.board('assistant', 'as-chat-failed', page('Chat: a command failed', 'R-14.3', chat({ talk: TALK.failed })));
   TH.board('assistant', 'as-chat-off', page('Chat: the assistant is off', 'R-3.1, R-16.1, R-16.2', stop(COPY.offTitle, COPY.offBody)));
   TH.board('assistant', 'as-chat-noprovider', page('Chat: no provider set up', 'R-17.2', stop(COPY.setupTitle, COPY.setupBody)));
-  TH.board('assistant', 'as-chat-content-tablet', wide('Chat, tablet', 'R-1, R-12.1, R-29', chat({ talk: TALK.content, tablet: true })));
+  TH.board('assistant', 'as-chat-content-tablet', wide('Chat, tablet', 'R-1, R-12.1, R-29', chat({ talk: TALK.tablet, tablet: true })));
 
   /* ---- Boards: the microphone button over the house ------------------------------------------------ */
   const house = (title, covers, time, render, size) => ({ title: title, covers: covers, size: size || TH.SIZE.phone, bg: 'canvas', house: time, render: render });

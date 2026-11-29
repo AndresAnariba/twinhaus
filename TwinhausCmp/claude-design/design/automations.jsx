@@ -2,7 +2,7 @@
  * twinhaus feature boards: automations. Section "automations", prefix au.
  * Spec: 15-automations-spec.md. Brief: automations-brief.md.
  * Uses the shared components of window.TH: Page, Row, SectionTitle, Reason, Note, Field, Button, IconButton,
- * Switch, Segmented, LightDot, StateBlock, Dialog. The cleaning schedule is the page the vacuum section
+ * Switch, Segmented, LightDot, StateBlock, Dialog, TimePicker, DatePicker. The cleaning schedule is the page the vacuum section
  * draws (vc-schedule-*); it is not drawn again here.
  * Local compositions (spec section 9): Chart, Change, Lines, Days (the vacuum's day tiles), Figure, Foot,
  * HeatForm, Form, List.
@@ -26,12 +26,14 @@
  *   au-details-content    the radiators of a heating schedule: shared, moved, not linked (R-4.1, R-6.2, R-6.3, R-6.7, R-20.1)
  *   au-holiday-off        Holiday: no return date yet (R-7.1, R-7.2)
  *   au-holiday-set        a return date and a temperature: it can be switched on (R-7.2, R-7.4)
+ *   au-holiday-date       "Back on" opens the shared DatePicker: today ringed, a day after it picked (R-7.2, R-7.3)
  *   au-holiday-early      a date that is not after today (R-7.3)
  *   au-holiday-on         the pause runs: until when, and the way to end it now (R-8.2, R-8.3, R-8.5)
  *   au-presence-off       presence simulation: rooms, an end, "Start" (R-9.1, R-9.4, R-9.5)
  *   au-presence-running   it runs: "Stop" (R-9.2, R-9.3, R-9.9)
  *   au-light-blank        a new lighting schedule: nothing picked (R-2.2, R-10)
  *   au-light-content      a lighting schedule: rooms, on, off, days (R-10.1 to R-10.4, R-13.1)
+ *   au-light-time         "Switch on" opens the shared TimePicker (R-10.2)
  *   au-light-changed      it was changed in Home Assistant: publish the app's version again (R-18.1, R-18.3)
  *   au-light-failed       publishing failed (R-14.1 to R-14.3)
  *   au-timer-content      a timer: devices and minutes (R-11.1, R-11.2, R-11.3)
@@ -47,7 +49,7 @@
  */
 (function () {
   const v = TH.v;
-  const { Text, Button, IconButton, Switch, Segmented, LightDot, Row, SectionTitle, Reason, StateBlock, Dialog, Note, Field, Page } = TH;
+  const { Text, Button, IconButton, Switch, Segmented, LightDot, Row, SectionTitle, Reason, StateBlock, Dialog, Note, Field, Page, TimePicker, DatePicker } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home, all invented) ---------------- */
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -503,7 +505,7 @@
   const heat = (state, extra) => () => (
     <Page title={HEAT[state].title} banner={HEAT[state].offline ? 'offline' : null} trailing={HEAT[state].remove ? remove : null} {...extra}><HeatForm state={state} /></Page>
   );
-  const form = (state) => () => <Page title={FORM[state].title} trailing={FORM[state].remove ? remove : null}><Form state={state} /></Page>;
+  const form = (state, extra) => () => <Page title={FORM[state].title} trailing={FORM[state].remove ? remove : null} {...extra}><Form state={state} /></Page>;
   const rows = (title, items) => () => <Page title={title}>{items}</Page>;
 
   TH.board('automations', 'au-list-content', page('Automations', 'R-1.1, R-1.3, R-17, R-18.1, R-18.2', list('content')));
@@ -528,12 +530,19 @@
 
   TH.board('automations', 'au-holiday-off', page('Holiday: no return date yet', 'R-7.1, R-7.2', form('holiday-off')));
   TH.board('automations', 'au-holiday-set', page('Holiday: date and temperature set', 'R-7.2, R-7.4', form('holiday-set')));
+  /* The month of the sample return date; today is 29 Nov (holiday-early), so December can all be picked. */
+  TH.board('automations', 'au-holiday-date', page('Holiday: picking the return date', 'R-7.2, R-7.3', form('holiday-set', {
+    over: <DatePicker title="Back on" month="December 2026" first={1} days={31} picked={6} />
+  })));
   TH.board('automations', 'au-holiday-early', page('Holiday: a date that is not after today', 'R-7.3', form('holiday-early')));
   TH.board('automations', 'au-holiday-on', page('Holiday: the pause runs', 'R-8.2, R-8.3, R-8.5', form('holiday-on')));
   TH.board('automations', 'au-presence-off', page('Presence simulation', 'R-9.1, R-9.4, R-9.5', form('presence-off')));
   TH.board('automations', 'au-presence-running', page('Presence simulation: running', 'R-9.2, R-9.3, R-9.9', form('presence-running')));
   TH.board('automations', 'au-light-blank', page('New lighting schedule', 'R-2.2, R-10', form('light-blank')));
   TH.board('automations', 'au-light-content', page('Lighting schedule', 'R-10.1, R-10.2, R-10.3, R-10.4, R-13.1', form('light-content')));
+  TH.board('automations', 'au-light-time', page('Lighting schedule: picking the time', 'R-10.2', form('light-content', {
+    over: <TimePicker title="Switch on" hour={17} minute={30} />
+  })));
   TH.board('automations', 'au-light-changed', page('Lighting schedule: changed in Home Assistant', 'R-18.1, R-18.3', form('light-changed')));
   TH.board('automations', 'au-light-failed', page('Lighting schedule: couldn\'t be saved', 'R-14.1, R-14.2, R-14.3', form('light-failed')));
   TH.board('automations', 'au-timer-content', page('New timer', 'R-11.1, R-11.2, R-11.3', form('timer-content')));

@@ -49,8 +49,9 @@
   ];
   const LAMP = { name: 'Floor lamp', room: 'Bedroom', color: '#FFD9A8', level: 0.6, levelText: '60%' };
   /* The camera of the device board: a stand-in for the viewer's device camera, on the bedroom's floor lamp,
-     the lamp that is lit in the night render. Low enough that the upper edge of the render lies above the screen. */
-  const VIEW = { device: { x: 0.43, y: 0.42, zoom: 2.6 } };
+     the lamp that is lit in the night render. Low enough that the model's back wall runs under the status bar,
+     so the twilight's veil (canvas-veil of the mixed ground) stands over the model there (spec 4.4). */
+  const VIEW = { device: { x: 0.43, y: 0.47, zoom: 2.6 } };
   /* A corner of the render where only its ground is: magnified, it is the ground of a twilight still. */
   const GROUND = { x: 0.05, y: 0.05, zoom: 40 };
   /* How much of the ground's colour stands behind the status bar of a zoomed model: the share canvas-veil uses. */

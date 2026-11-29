@@ -158,7 +158,7 @@
   const COPY = {
     staleRoom: 'Last known states', unplaced: 'Not in the model yet',
     emptyTitle: 'No devices in this room yet', emptyBody: 'Link a device to this room and it shows up here', emptyAction: 'Devices and model',
-    pick: 'Pick rooms', pickHelp: 'Tap the rooms the robot should clean', clean: 'Clean rooms', cancel: 'Cancel',
+    pick: 'Pick rooms', pickHelp: 'Tap the rooms the robot should clean', clean: 'Clean rooms', done: 'Done',
     failed: 'Couldn\'t switch on Floor lamp'
   };
 
@@ -216,7 +216,7 @@
   }
 
   /* ---- "Pick rooms" -------------------------------------------------------------------------------- */
-  /* The mode is on. picked: keys of PLAN. "Clean n rooms" starts the cleaning, "Cancel" leaves the mode
+  /* The mode is on. picked: keys of PLAN. "Clean n rooms" starts the cleaning, "Done" leaves the mode
      without it. Under the buttons every room as a choice row: the sure way to pick, and the one a screen
      reader has. On the phone sheet at rest the list runs to the edge like any list. */
   function PickPanel({ picked, rest }) {
@@ -230,7 +230,7 @@
           <div style={{ flex: 1 }}>
             <Button full state={names.length ? 'default' : 'disabled'}>{names.length ? 'Clean ' + names.length + ' rooms' : COPY.clean}</Button>
           </div>
-          <Button kind="secondary">{COPY.cancel}</Button>
+          <Button kind="secondary">{COPY.done}</Button>
         </div>
         {keys.map((key, i) => (
           <Row key={key} title={PLAN[key].name} trailing={picked.indexOf(key) < 0 ? 'choice' : 'check'} divider={Boolean(rest) || i < keys.length - 1} />

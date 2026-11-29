@@ -15,6 +15,8 @@ design review and the owner. 2026-11-29, owner change: the user's words back in 
 at the right (section 2). 2026-11-29, owner change: the date in the middle, the time under
 every message (section 2). 2026-11-29, decided by the orchestrator (owner delegated): over
 the house the user's words stand in the chat's bubble too (section 6, `as-mic-saying` new).
+2026-11-30 (orchestrator): the date as OQ-24 accepted it ("Today", "Yesterday", then written
+out); the conversation starts under the whole AppBar; the compact AppBar's hairline (section 1).
 
 Sections: 1 Chat, 2 A conversation, 3 The bar, 4 Asking first, 5 The waiting state, 6 Live
 mode over the house, 7 Interactions, 8 Motion, 9 Local compositions and gaps, 10 Decisions and
@@ -29,7 +31,11 @@ at night.
 `Page` "Chat" with no action in the AppBar: there is one conversation (R-27), no list and no
 "New conversation". The conversation stands at the foot of the page's column, `space-6` above
 the bar (section 3), and grows upwards, as a conversation does; a longer one runs under the
-compact AppBar (`as-chat-scrolled`). The bar stands at the foot, above the navigation bar.
+compact AppBar (`as-chat-scrolled`), which then stands on a `hairline` (`border`, the screen's
+width) so the words do not slide into the name. The conversation never stands in the space of
+the large name: it starts under the whole AppBar, with `space-4` more at its top, so a date at
+the top stands `space-8` under the name, as a date stands under the day before (2026-11-30).
+The bar stands at the foot, above the navigation bar.
 
 | Board | State | Scenario |
 |---|---|---|
@@ -37,10 +43,10 @@ compact AppBar (`as-chat-scrolled`). The bar stands at the foot, above the navig
 | `as-chat-typing` | text in the field (focus), "Send" in place of the two voice buttons, the page on the keyboard under the compact AppBar | R-1.1, R-8.2 |
 | `as-chat-waiting` | the message with its time, then the waiting state where the answer will stand (section 5) | R-1.1, R-30.1 |
 | `as-chat-content` | the one conversation: the date, two exchanges, each message with its time; a plain command is answered by its card only, a scene by a sentence that adds what the card does not | R-1.2, R-2.1, R-2.3, R-12.1, R-22.1, R-22.4, R-27, R-28.1, R-28.2, R-29.1, R-29.2, R-29.4, R-30.2 |
-| `as-chat-days` | two days: a date above the first message of each, times in 12-hour format; an automation from the evening before | R-2.2, R-28.1 to R-28.3, R-29.3 |
+| `as-chat-days` | two days before today: "Wednesday, 25 November" above an automation made that evening, "Yesterday" above a command; times in 12-hour format | R-2.2, R-28.1 to R-28.3, R-29.3 |
 | `as-chat-undone` | the first action undone: its row in `text-secondary`, "Undone, the 3 lamps are on again", no button; the later ones keep "Undo" | R-12.2, R-12.3, R-12.5, R-12.7 |
-| `as-chat-scrolled` | the end of a long conversation, no date in sight; one answer with two actions, each with its own "Undo" | R-12.1, R-12.7, R-27.1, R-28.2 |
-| `as-chat-asks` | "Which room or zone is it for?"; and "I can only help with the home and the app."; longer than the page, so it runs under the compact AppBar | R-7.3, R-22.3, R-23.1 |
+| `as-chat-scrolled` | the end of a long conversation, no date in sight, under the compact AppBar on its hairline; one answer with two actions, each with its own "Undo" | R-12.1, R-12.7, R-27.1, R-28.2 |
+| `as-chat-asks` | "Which room or zone is it for?"; and "I can only help with the home and the app."; longer than the page, so it runs under the compact AppBar on its hairline | R-7.3, R-22.3, R-23.1 |
 | `as-chat-confirm`, `as-chat-confirmed` | section 4 | R-11, R-12.4, R-12.6 |
 | `as-chat-recording` | the bar while recording | R-8.1, R-9.1 |
 | `as-chat-recorded` | the transcript as the user's words with the `mic` icon before the time under the bubble, a written answer | R-9.1 to R-9.3 |
@@ -53,7 +59,7 @@ compact AppBar (`as-chat-scrolled`). The bar stands at the foot, above the navig
 | `as-chat-failed` | the card alone, its row led by `alert` in `danger`: "Couldn't turn on Desk lamp", no "Undo", no sentence that repeats it | R-14.3 |
 | `as-chat-off` | `StateBlock` "The assistant is off", "While it is off, nothing is sent to a provider.", button "Assistant settings"; no bar | R-3.1, R-16.1, R-16.2 |
 | `as-chat-noprovider` | `StateBlock` "Set up a provider in Settings" with the reason and the same button | R-17.2 |
-| `as-chat-content-tablet` | the conversation in the column of `content-max`, the bar under it as wide as the column | R-1, R-12.1, R-29 |
+| `as-chat-content-tablet` | the conversation in the column of `content-max`, the bar under it as wide as the column; "Today" `space-8` or more under the name (the scene answered by its card alone, so the day fits under the name) | R-1, R-12.1, R-29 |
 
 ## 2 A conversation (`Talk`)
 
@@ -79,7 +85,7 @@ so nothing moves when the answer comes (section 5). Under the answer it would on
 the side already says.
 
 - The date (`Day`), above the first message of each day (R-28): the date in `caption`
-  `text-secondary` in the middle of the column ("Friday 27 November"), a `hairline` on each
+  `text-secondary` in the middle of the column ("Today"), a `hairline` on each
   side from the block edge (`space-4`) to `space-3` before the words. Never above a later
   message of the same day.
 - The user's words (`Said`): a bubble at the right, on the block edge (`space-4`), as wide as
@@ -355,8 +361,9 @@ Shared changes still asked for (not made in this pass):
    the field.
 6. The live card names what the assistant looks at when live mode starts, so R-7 can be
    seen.
-7. The date is written out ("Friday 27 November"), never "Today": the spec asks for the date.
-   The year is added when it is not the current year.
+7. The date follows OQ-24 (accepted 2026-11-29): "Today", "Yesterday", otherwise the weekday and
+   the date written out, "Wednesday, 25 November"; the year is added when it is not the current
+   year. Replaces the earlier "never Today" (2026-11-30).
 8. Spec gap: what the microphone button does while a zone is open in the home panel (the
    zone as the place looked at would fit R-22). Not drawn.
 9. Spec gap: undoing an action whose device is unreachable or while not connected. Not

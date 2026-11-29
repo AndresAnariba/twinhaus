@@ -14,11 +14,10 @@ The design of the app as text: tokens, shared components and one board per scree
 |---|---|
 | `design/tokens.css` | every colour, size, font and duration (theme light and dark, house day and night) |
 | `design/th-core.js`, `design/light.js` | board registry and gallery; the tones of a lamp's light (plain JS, no boards) |
-| `design/icons.jsx`, `design/shared-ui.jsx`, `design/shared-house.jsx` | shared components on `window.TH`; used, never copied |
+| `design/icons.jsx`, `design/shared-ui.jsx`, `design/shared-house.jsx`, `design/shared-pickers.jsx` | shared components on `window.TH`; used, never copied |
 | `design/index.html` | the gallery: one section per topic, sticky light/dark, phone/tablet, zoom and jump links; script order is load-bearing |
 | `design/NN-<feature>-spec.md`, `design/<feature>-brief.md` | visual spec and product decisions per feature |
-| `preview/shot.py`, `preview/check.py`, `preview/fetch_vendor.py`, `preview/requirements.txt` | render tool, folder check, download of Babel |
-| `preview/out/` | renders and `vendor/` with the downloaded Babel, git-ignored |
+| `preview/shot.py`, `preview/check.py`, `preview/fetch_vendor.py`, `preview/requirements.txt` | render tool, folder check, download of Babel; renders and the downloaded Babel go to the git-ignored `preview/out/` |
 | `vendor/` | React 18.3.1, ReactDOM 18.3.1, Jost 5.3.0 (Fontsource build), with licences; the licence of Babel standalone 7.29.16 |
 ## Gallery sections
 | Section | Prefix | Board file | Spec | Brief | Requirement ids |
@@ -58,6 +57,7 @@ The house on a board is the committed render of the invented example home (`/doc
 1. `design/<feature>.jsx` with a head that lists its boards and requirement ids, sample data in constants at the top, `TH.board('<section>', '<id>', {...})` per screen and state.
 2. `design/NN-<feature>-spec.md` and `design/<feature>-brief.md`. One script line in `design/index.html` after the existing features, one row in the table above, one changelog line below. Run `check.py`.
 ## Changelog
+- 2026-11-30 shared, vacuum, automations, assistant: `TimePicker`, `DatePicker` in a sheet (new `shared-pickers.jsx`, board `cp-pickers-states`), used on `vc-schedule-time`, `au-light-time`, `au-holiday-date`; assistant dates "Today", "Yesterday", then written out (OQ-24), the chat under the whole AppBar, the compact AppBar's hairline on `-scrolled`, `-asks` (`design/00-foundation-spec.md`, 8 "Pickers"; `design/16-assistant-spec.md`, 1)
 - 2026-11-30 shared, layouts, device-control, daylight: variants chosen (orchestrator, owner delegated): `ly-home-mixed-night-a` (panels follow the theme), `dc-room-colour-night-b` (a lit head has its lights in the top zone only, the words on the card; `PanelHead band` and `dc-room-colour-night` gone), `dy-home-turn-a`, `dy-home-turned-night-a`; the other variants deleted, ids kept; no `Stepper` (`design/00-foundation-spec.md`, 11.5, 11.6, 11.12)
 - 2026-11-29 assistant: over the house the user's words in the chat's bubble, on their own above the card (outline with `surface` while said, filled once said), new board `as-mic-saying`, 38 boards (orchestrator, owner delegated) (`design/16-assistant-spec.md`, 6); before it, the date in the middle, every time under its message, the bubble's small corner at the bottom right (owner) (`design/16-assistant-spec.md`, 2)
 - 2026-11-29 gallery: a new page (`design/index.html`): one numbered section per topic, a sticky bar with light/dark, phone/tablet and zoom for every board, jump links; `?board=<ref>` shows one board for `shot.py`

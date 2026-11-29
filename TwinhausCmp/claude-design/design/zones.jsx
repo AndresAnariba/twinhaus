@@ -26,8 +26,8 @@
  *   zn-edit-content-night      edit a created zone: its name and rooms, the same flow (R-11.1, R-11.2)
  *   zn-pick-picked-tablet      tablet: the form and the rooms beside the house (R-2, R-3, R-8)
  *   zn-zone-rest               a zone: its rooms marked in the house, its scenes to apply (R-7.1, R-12.3)
- *   zn-zone-rest-night         the same at night, one scene applied (R-7.1, R-12.3)
- *   zn-zone-pulled-night       pulled up: scenes, then the devices of its rooms by room (R-7.1, R-12.1, R-12.2)
+ *   zn-zone-rest-night         the same at night, one scene applied: the head in the light of its lamps (R-7.1, R-12.3)
+ *   zn-zone-pulled-night       pulled up: scenes, then the devices of its rooms by room, lamps as tiles (R-7.1, R-12.1, R-12.2)
  *   zn-zone-end-night          scrolled to the end: the last devices, "Edit zone", "Delete zone" (R-6.1, R-11, R-12.1)
  *   zn-zone-noscenes           a zone without scenes of its own (R-7.2)
  *   zn-zone-whole              "Whole home": every room (R-5.1, R-5.2)
@@ -66,26 +66,29 @@
   };
 
   const OFF = { summary: 'Off', dot: { off: true }, control: 'switch-off' };
-  const on = (summary, color) => ({ summary: summary, dot: { color: color }, control: 'switch-on' });
+  /* A lamp that is on. level: the short summary of its tile (as in rooms.jsx). color: its colour, or its white. */
+  const on = (level, color) => ({ summary: 'On, ' + level, level: level, dot: { color: color }, control: 'switch-on' });
   const PLAYING = 'Paper Lanterns, The Low Tide';   /* what the two speakers of the living room play: title, artist */
-  /* The devices of every room in the shape of the shared DeviceList, as Menu > Rooms lists them. A device that
-     is not in the model yet stands with its room like the others (spec 3). */
+  /* The devices of every room in the shape of the shared DeviceList, as Menu > Rooms lists them: lamps as tiles
+     (lamps="tiles"), the other devices as rows. A device that is not in the model yet stands with its room like
+     the others (spec 3). These are the evening's states: by day the zone's lamps are off (as in house-view), and
+     no device shows on a day board. */
   const DEVICES = {
     bathroom: [],
     bedroom: [
-      { kind: 'lamp', name: 'Bedside lamp', ...on('On, 30%, warm white', LIGHT.warm) },
+      { kind: 'lamp', name: 'Bedside lamp', ...on('30%', LIGHT.warm) },
       { kind: 'radiator', name: 'Window radiator', summary: 'Idle, now 18.5°', dot: { off: true }, target: '18.0°' },
       { kind: 'speaker', name: 'Bedroom speaker', summary: 'Paused, 15%', dot: { off: true }, control: 'play' }
     ],
     hall: [
-      { kind: 'lamp', name: 'Ceiling light', ...on('On, 50%, neutral white', LIGHT.neutral) },
+      { kind: 'lamp', name: 'Ceiling light', ...on('50%', LIGHT.neutral) },
       { kind: 'vacuum', name: 'Robot vacuum', summary: 'Cleaning, 62% battery', dot: { tone: 'clean' } },
       { kind: 'lamp', name: 'Coat rack light', ...OFF }
     ],
     living: [
-      { kind: 'lamp', name: 'Floor lamp', ...on('On, 60%, warm white', LIGHT.warm) },
-      { kind: 'lamp', name: 'Dining pendant', ...on('On, 80%, neutral white', LIGHT.neutral) },
-      { kind: 'lamp', name: 'Kitchen spots', ...on('On, 70%', LIGHT.neutral) },
+      { kind: 'lamp', name: 'Floor lamp', ...on('60%', LIGHT.warm) },
+      { kind: 'lamp', name: 'Dining pendant', ...on('80%', LIGHT.neutral) },
+      { kind: 'lamp', name: 'Kitchen spots', ...on('70%', LIGHT.neutral) },
       { kind: 'lamp', name: 'Uplight', summary: 'Unreachable', dot: { off: true }, control: 'switch-off', blocked: true },
       { kind: 'radiator', name: 'Radiator', summary: 'Heating, now 19.5°', dot: { tone: 'heat' }, target: '21.0°' },
       { kind: 'speaker', name: 'Soundbar', summary: 'Playing, 30%, with Kitchen speaker', detail: PLAYING, dot: { tone: 'sound' }, control: 'pause' },
@@ -123,12 +126,12 @@
   };
   /* Menu > Zones: "Whole home", then the created zones in the order they were made. */
   const LISTS = { content: ['whole', 'living', 'quiet'], only: ['whole'], long: ['whole', 'long', 'quiet'] };
-  /* How many device rows the pulled-up sheet and the tablet's panel hold before the list goes on under the edge,
+  /* How many devices (lamp tiles and rows) the pulled-up sheet holds before the list goes on under the edge,
      how many the tablet's panel holds (the last one runs under the panel's edge), and the device the stills of
-     the end of a zone start at ("Kitchen spots" and "Uplight" of the living room). */
-  const SHOWN = 5;
-  const SHOWN_TABLET = 6;
-  const END = { living: 5, whole: 9 };
+     the end of a zone start at ("Kitchen spots" and "Uplight" of the living room: one line of tiles). */
+  const SHOWN = 7;
+  const SHOWN_TABLET = 9;
+  const END = { living: 5, whole: 8 };
 
   /* One entry per state of creating or editing a zone. picked: the rooms in the order tapped. name: what is in
      the field. field: the Field state. button: the state of "Save zone". error, note: what stands in the message
@@ -201,6 +204,12 @@
     }));
     return edges;
   }
+
+  /* The lights of the zone's lamps that are on, for its tinted head (PanelHead light) and the sheet's top zone:
+     at night only, and none while not connected (as lightsOf in rooms.jsx and device-control.jsx). */
+  const lightsOf = (rooms, time, stale) => (stale || time !== 'night' ? [] : rooms.reduce((all, key) => all.concat(DEVICES[key]), [])
+    .filter((device) => device.control === 'switch-on' && device.dot.color && !device.blocked)
+    .map((device) => device.dot.color));
 
   /* ---- Local compositions ---------------------------------------------------------------------- */
   /* Which rooms a zone is: the plan as the model shows it, the zone's rooms in ink, as one shape. */
@@ -299,15 +308,17 @@
   /* ---- A zone: the panel over the house ------------------------------------------------------------- */
   /* The zone's own scenes as tiles, a tap applies one; then "Add scene". rest: the phone sheet at rest holds
      the first line of the grid only. active: the scene applied last. */
-  function Scenes({ zone, active, stale, rest }) {
+  /* limited: not an administrator. Scenes are applied, never added or changed (scenes R-33.2): "Add scene" and
+     "Edit" are disabled; the reason stands where scenes are listed (sc-list-limited). */
+  function Scenes({ zone, active, stale, rest, limited }) {
     const tiles = zone.scenes.map((scene) => (
       <SceneTile key={scene.name} name={scene.name} lights={scene.lights} state={stale ? 'disabled' : scene.name === active ? 'active' : 'default'} />
-    )).concat(<ActionTile key="add" icon="plus" label={COPY.add} />);
+    )).concat(<ActionTile key="add" icon="plus" label={COPY.add} state={limited ? 'disabled' : 'default'} />);
     return (
       <div>
         <div style={{ display: 'flex', alignItems: 'flex-end', paddingRight: v('space-2') }}>
           <div style={{ flex: 1 }}><SectionTitle>{COPY.scenes}</SectionTitle></div>
-          {zone.scenes.length ? <Button kind="quiet" size="control-sm">{COPY.edit}</Button> : null}
+          {zone.scenes.length ? <Button kind="quiet" size="control-sm" state={limited ? 'disabled' : 'default'}>{COPY.edit}</Button> : null}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), alignItems: 'center', padding: gutter }}>
           {rest ? tiles.slice(0, 2) : tiles}
@@ -353,7 +364,7 @@
         <div style={{ opacity: 0 }}>
           <Scenes zone={zone} />
           {sections(zone.rooms, SHOWN).map((section) => (
-            <div key={section.key}><SectionTitle>{section.name}</SectionTitle><DeviceList devices={section.devices} more={section.more} /></div>
+            <div key={section.key}><SectionTitle>{section.name}</SectionTitle><DeviceList devices={section.devices} more={section.more} lamps="tiles" /></div>
           ))}
         </div>
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>{children}</div>
@@ -368,15 +379,16 @@
     const devices = (count, skip) => sections(zone.rooms, count, skip).map((section) => (
       <div key={section.key}>
         {section.name ? <SectionTitle>{section.name}</SectionTitle> : null}
-        <DeviceList devices={section.devices} stale={stale} more={section.more} />
+        <DeviceList devices={section.devices} stale={stale} more={section.more} lamps="tiles" />
       </div>
     ));
     const upper = (
       <div>
-        <Scenes zone={zone} active={time === 'night' ? zone.active : null} stale={stale} rest={part === 'rest'} />
+        <Scenes zone={zone} active={time === 'night' ? zone.active : null} stale={stale} rest={part === 'rest'} limited={state === 'limited'} />
         {part === 'rest' ? null : devices(part === 'all' ? SHOWN_TABLET : SHOWN)}
       </div>
-    );    const manage = zone.builtIn ? null : (
+    );
+    const manage = zone.builtIn ? null : (
       <div style={{ marginTop: v('space-6') }}>
         {why ? <Reason title={COPY.manage} body={why} /> : (
           <div>
@@ -388,7 +400,7 @@
     );
     return (
       <div>
-        <PanelHead title={zone.name} summary={stale ? COPY.stale : zone.builtIn ? COPY.everyRoom : names(zone.rooms)} />
+        <PanelHead title={zone.name} summary={stale ? COPY.stale : zone.builtIn ? COPY.everyRoom : names(zone.rooms)} light={lightsOf(zone.rooms, time, stale)} />
         {part === 'end' ? <Pulled><div style={{ paddingBottom: v('space-2') }}>{devices(undefined, END[id])}{manage}</div></Pulled> : part === 'pulled' ? <Pulled>{upper}</Pulled> : upper}
       </div>
     );
@@ -478,6 +490,7 @@
     return (
       <HouseScreen
         time={time} left="back" stale={stale} peek={!e.part} banner={stale ? 'offline' : null} mic={stale ? 'disabled' : 'idle'}
+        light={lightsOf(ZONES[id].rooms, time, stale)}
         marks={(box) => <Marked box={box} rooms={ZONES[id].rooms} stale={stale} />}
         notice={e.notice ? <Snackbar text={e.notice} over="canvas" /> : null} over={e.over}
       >
@@ -500,7 +513,7 @@
     part: 'end', over: ask(<Dialog title={COPY.deleteTitle} body={COPY.deleteBody} confirm={COPY.deleteZone} danger />)
   })));
   TH.board('zones', 'zn-zone-pulled-night-tablet', tablet('A zone, tablet', 'R-7.1, R-12', 'night', () => (
-    <HouseScreen tablet time="night" left="back" marks={(box) => <Marked box={box} rooms={ZONES.living.rooms} />}>
+    <HouseScreen tablet time="night" left="back" light={lightsOf(ZONES.living.rooms, 'night')} marks={(box) => <Marked box={box} rooms={ZONES.living.rooms} />}>
       <ZonePanel id="living" part="all" />
     </HouseScreen>
   )));

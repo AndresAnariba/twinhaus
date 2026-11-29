@@ -257,5 +257,6 @@ opacity of the night render in `Twilight` (the share of section 2).
 | 2 the worst moment not drawn | new still `dy-home-turned-night-a`: the night ink just after the turn, 59% night, 4.1 |
 | 3 contrast at the turn | drawn as a pair: `dy-home-turn` is now `dy-home-turn-a`; variant b was drawn and deleted after the choice of 2026-11-30 (10.2) |
 | 4 the lamp of the device board | `VIEW.device` stands on the bedroom's floor lamp, the one lit in the night render; `LAMP` is in the bedroom |
+| review round 2, open 1: no veil on `dy-device-dusk-night` | `VIEW.device` moved down the render (y 0.42 to 0.47, 2026-11-30): the model's back wall now runs under the status bar, so the twilight's veil shows over it. The veil was drawn before, but only over the ground of its own colour |
 | 5 the mic is the switch | said in those words in section 7 and 10.3; the two stills exist side by side |
 | 6 9:30 on every still | said in section 2; a clock for the shared frame asked for in section 8 |

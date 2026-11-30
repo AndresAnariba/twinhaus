@@ -12,7 +12,7 @@ sources:
   - resource: https://developers.home-assistant.io/docs/api/rest
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T20:00:00Z'
+  at: '2026-11-30T13:00:00Z'
 ---
 
 # App design (draft)
@@ -225,6 +225,9 @@ Nothing in the brief is impossible. These parts come with a limit or need a deci
 - **Blinds and covers** that move in the model.
 - **Clean one room:** tap a room and send the robot there, when the vacuum integration
   supports rooms.
+- **The robot's live map in the model:** where the robot is now, the floor it has already
+  cleaned, and its no-go and no-mop zones. Asked by the owner for a later version:
+  [robot vacuum live map](/concepts/robot-live-map.md).
 - **"What is on" at a glance:** a filter that dims everything except running devices.
 - **Timers:** "off in 30 minutes" for a lamp, a speaker or a radiator boost.
 - **Away mode:** one switch for lights off, heating down and presence simulation on.

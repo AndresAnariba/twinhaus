@@ -6,9 +6,10 @@ tags: [xiaomi, dreame, vacuum, device, floor-plan]
 status: stable
 sources:
   - resource: /sources/planning-brief.md
+  - resource: https://dv.tasshack.com/guide/more/supported-devices
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-27T17:00:00Z'
+  at: '2026-11-30T13:00:00Z'
 ---
 
 # Xiaomi Robot Vacuum X10
@@ -32,6 +33,10 @@ Which one is used is still open and will be decided after testing.
 
 - A `vacuum` entity: state (cleaning, docked, returning, error), battery level, start, pause,
   return to dock. Room cleaning and map entities depend on the integration.
+- The Dreame Vacuum documentation lists this robot as "Mi robot Vacuum X10"
+  (`dreame.vacuum.r2209`), a Mijia device. Its live map (position, path, zones) is available
+  only with the cloud connection. What a live map could do in the 3D house, for a later
+  version: [robot vacuum live map](/concepts/robot-live-map.md).
 
 ## In twinhaus
 

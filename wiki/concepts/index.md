@@ -9,6 +9,7 @@
 * [App design (draft)](/concepts/app-design.md) - What the twinhaus app should contain and how its screens fit together, from the owner's design brief of 2026-11-28, with a check of each feature against Home Assistant.
 * [Linking Home Assistant devices to the 3D model (proposal)](/concepts/device-linking.md) - Proposal for how the app matches Home Assistant entities and areas to the devices and rooms of the 3D model during setup, and what happens when devices are added later.
 * [Assistant: chat and voice (proposal)](/concepts/assistant.md) - Proposal for the app's assistant, a chat with voice input that can do everything the app can do, built on Firebase AI Logic, with what was checked and what it means for privacy.
+* [Robot vacuum live map in the 3D house (idea)](/concepts/robot-live-map.md) - Idea for a later version - the robot vacuum's live position, the floor it has already cleaned, and its no-go and no-mop zones shown in the 3D house, with what Home Assistant and the Dreame Vacuum integration can give and what it would take.
 * [Roadmap (draft)](/concepts/roadmap.md) - What comes next for twinhaus and in which order, as discussed with the owner on 2026-11-28, including the plan to design the app in the wiki first.
 
 # Renderer

@@ -51,6 +51,7 @@ Two things to settle early, because the specification depends on them:
 | 6 | Specification and design of the app | this page, above |
 | 7 | Orchestrators for the agents | [Agent orchestration](/concepts/agent-orchestration.md) |
 | 8 | Viewer 1.7: what the app needs from the 3D view (device close-up, room marks, markers, faded model, reduced motion, errors), written by the app side on 2026-11-30 as acceptance criteria | `3d-house-renderer/preview/viewer/ACCEPTANCE.md` |
+| 9 | Later version: the robot vacuum's live position, cleaned floor and no-go and no-mop zones in the 3D house. Needs Home Assistant with the Dreame Vacuum integration first (step 2) | [Robot vacuum live map](/concepts/robot-live-map.md) |
 
 Steps 2 and 5 do not depend on each other and can run side by side. Step 2 comes before 3
 and 4. Step 6 can start as soon as the open questions are answered.

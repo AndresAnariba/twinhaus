@@ -12,6 +12,7 @@ Run in `3d-house-renderer/`. Usually executed by the `viewer-builder` agent.
 - Viewer source: `preview/viewer/src/` (`main.js`, `camera.js`, `devices.js`, `bridge.js`),
   `preview/viewer/index.html`.
 - The contract: `preview/viewer/BRIDGE.md` and `spec/manifest.schema.json`.
+- What the app needs, as acceptance criteria: `preview/viewer/ACCEPTANCE.md`.
 - Built artifacts to display: `artifacts/` (real house) or the test house from
   `python tools/smoke_test.py`.
 
@@ -49,4 +50,5 @@ and open `http://127.0.0.1:8000/viewer/index.html?demo=1&rotate=1`.
 ## Done criteria
 - The smoke test passes and the screenshot run reports no console errors.
 - The behaviour matches the vision; `BRIDGE.md` matches the code.
+- Work on an item of `ACCEPTANCE.md` meets its criteria, and its boxes are ticked there.
 - No animation runs forever while nothing is active (`whenIdle()` resolves).

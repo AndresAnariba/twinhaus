@@ -8,7 +8,7 @@ sources:
   - resource: /decisions/0004-3d-pipeline.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T18:27:00Z'
+  at: '2026-11-30T12:00:00Z'
 ---
 
 # Renderer architecture
@@ -17,7 +17,9 @@ The implementation of the [3D pipeline decision](/decisions/0004-3d-pipeline.md)
 the renderer foundation phase. Authoritative details live next to the code:
 `3d-house-renderer/spec/README.md` (schemas, coordinates, node names) and
 `3d-house-renderer/preview/viewer/BRIDGE.md` (bridge API). Quality is judged against the
-[vision checklist](/concepts/vision-checklist.md).
+[vision checklist](/concepts/vision-checklist.md). What the app needs from the viewer next
+(bridge 1.7: device close-up, room marks, markers, errors and more) is written as acceptance
+criteria in `3d-house-renderer/preview/viewer/ACCEPTANCE.md`.
 
 ## Steps
 

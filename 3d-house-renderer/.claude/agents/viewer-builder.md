@@ -14,6 +14,8 @@ Read first: `3d-house-renderer/CLAUDE.md`, `wiki/concepts/product-vision.md` (se
 "Navigation and screens", "Interface" and the owner's additions),
 `wiki/concepts/vision-checklist.md`, `preview/viewer/BRIDGE.md`,
 `3d-house-renderer/spec/manifest.schema.json`, `wiki/concepts/renderer-architecture.md`.
+For work the app asked for: `preview/viewer/ACCEPTANCE.md` (the app's needs as acceptance
+criteria; read the items you work on and its "How an item is accepted").
 
 ## The spec you implement (from the vision)
 - **Home view:** all rooms, fixed orthographic camera, azimuth 45, elevation about 35. Device
@@ -51,6 +53,8 @@ Read first: `3d-house-renderer/CLAUDE.md`, `wiki/concepts/product-vision.md` (se
 ## Done criteria
 - `python tools/smoke_test.py` passes; screenshots show the change.
 - `BRIDGE.md` matches the code.
+- For an item of `ACCEPTANCE.md`: every criterion holds, its named check exists in `tools/`
+  and passes, and its boxes are ticked in the same change.
 - No console errors in the screenshot run.
 - Performance-relevant changes are noted for testing on a real phone; contract changes are
   filed with `wiki-ingest`.

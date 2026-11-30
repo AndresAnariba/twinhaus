@@ -104,6 +104,8 @@ recognizable. No decoration.
 isometric home view, room view with fading walls, lamps that light up in the chosen color and
 cast shadows, calm animations for playing speakers, heating radiators and the cleaning robot, taps reported to
 the host. Its API for the app is documented in [preview/viewer/BRIDGE.md](preview/viewer/BRIDGE.md).
+What the app still needs from it, written as acceptance criteria for the next versions, is in
+[preview/viewer/ACCEPTANCE.md](preview/viewer/ACCEPTANCE.md).
 
 To try it by hand after a smoke test or a real build, serve the artifacts folder and open the
 demo mode:

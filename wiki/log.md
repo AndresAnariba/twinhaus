@@ -125,3 +125,6 @@ Append with `python tools/wiki_log.py`. Show recent entries with `python tools/w
 
 ## [2026-11-29] decision | App design: owner review update
 - Hourly forecast moved from the home bottom sheet to a tap on the weather text; assistant keeps one conversation with day dates, message times and a house-outline waiting mark; lamp colours made rich (OKLCH tones, soft blends, radial scene swatches). Designer and design reviewer ran on Opus while the design model's weekly limit was used up.
+
+## [2026-11-30] ingest | Viewer acceptance criteria: what the app needs (bridge 1.7)
+- The app's handover to the renderer filed as 3d-house-renderer/preview/viewer/ACCEPTANCE.md: 24 capabilities with status, confirmations A to H, requests 3.1 to 3.11 with checkable criteria and named checks, the first-version limits and load string, version 1.7, and renderer-side additions (accept on the owner's phone, which house build ships, context loss that does not come back). Linked from concepts/renderer-architecture.md and roadmap step 8; the viewer-builder agent and build-viewer skill check against it

@@ -6,7 +6,8 @@ The shared rules in the root `CLAUDE.md` apply here, above all **Rule 1 (privacy
 **North star:** `../wiki/concepts/product-vision.md`. Check every design, modelling and QA
 decision against it; the checkable form is `../wiki/concepts/vision-checklist.md`.
 How this folder works inside: `../wiki/concepts/renderer-architecture.md`, `spec/README.md`,
-`preview/viewer/BRIDGE.md`.
+`preview/viewer/BRIDGE.md`. What the app needs from the viewer, and how each item is accepted:
+`preview/viewer/ACCEPTANCE.md`.
 
 ## Pipeline
 

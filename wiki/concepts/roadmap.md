@@ -8,7 +8,7 @@ sources:
   - resource: /sources/app-design-brief.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T14:04:00Z'
+  at: '2026-11-30T12:00:00Z'
 ---
 
 # Roadmap (draft)
@@ -50,6 +50,7 @@ Two things to settle early, because the specification depends on them:
 | 5 | Sun, weather and grass in the viewer, first with manual controls. Built 2026-11-28, but it does not run on the owner's phone; moved to a second version | [Day and night](/concepts/day-night-lighting.md), [open investigation](/guides/viewer-crash-on-powervr-phone.md) |
 | 6 | Specification and design of the app | this page, above |
 | 7 | Orchestrators for the agents | [Agent orchestration](/concepts/agent-orchestration.md) |
+| 8 | Viewer 1.7: what the app needs from the 3D view (device close-up, room marks, markers, faded model, reduced motion, errors), written by the app side on 2026-11-30 as acceptance criteria | `3d-house-renderer/preview/viewer/ACCEPTANCE.md` |
 
 Steps 2 and 5 do not depend on each other and can run side by side. Step 2 comes before 3
 and 4. Step 6 can start as soon as the open questions are answered.

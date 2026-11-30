@@ -170,7 +170,7 @@ the design system. Where they live is decided by the architect (OQ-1).
 | RadiatorPanel, SpeakerPanel, VacuumPanel | dc | one feature each today; shared by the design files only |
 | SceneTile | hv rm sc zn | |
 | Place | hv wt | a room or zone in the home panel |
-| Now, NowHead | Now: dy hv wt; NowHead: hv qa wt | the weather now |
+| Now | Now: dy hv ly qa wt | the weather now on the ground top left, phone and tablet |
 
 ## Notes
 - **Font:** Jost 5.3.0 (SIL OFL 1.1, `claude-design/vendor/LICENSE-jost-5.3.0.txt`), weights

@@ -25,7 +25,7 @@ gestures on it, and what is shown while the house loads or when it can't be show
 - The menu is reachable at every level (R-13).
 - Spec update 2026-11-29: at home level the panel also shows the zones the user made (never
   "Whole home") and lists every room; zones first in the order they were made, then the
-  rooms A to Z (R-15, R-16, R-20). On a phone the home panel is the bottom sheet (R-11.4).
+  rooms A to Z (R-15, R-16, R-20; the order turned round 2026-11-30, below). On a phone the home panel is the bottom sheet (R-11.4).
 - A tap on a room in the panel opens it like a tap in the model; a tap on a zone opens the
   zone in the panel (its scenes, the devices of its rooms), its rooms are set apart in the
   model, the camera stays; back or a tap on the ground returns (R-17, R-18).
@@ -33,6 +33,11 @@ gestures on it, and what is shown while the house loads or when it can't be show
   switch for all its lamps; no icon and no brightness bar in the first version (R-19).
 - Spec update 2026-11-29: the home bottom sheet keeps the rooms and zones and has no weather
   page (R-11.5); a tap on the weather text on the home view opens the next 24 hours (R-21).
+- Spec update 2026-11-30 (owner): rooms first, the zones at the bottom of the panel (R-20).
+  The weather text stands top left over the house on a tablet too, never in the control
+  panel (R-11.6, R-21.3); it shows only while the whole house is shown, hidden with a room,
+  a device or a zone open (R-21.4 to R-21.7); a tap shows the next 24 hours in the control
+  panel (R-21.1).
 
 ## Design decisions added here
 
@@ -46,8 +51,7 @@ gestures on it, and what is shown while the house loads or when it can't be show
 - The owner likes how a lamp app shows rooms, lamps and scenes in their colours. The idea is
   taken, not the look: a place lies on the light of its lamps as flat bands, one per
   different light, with one ink on it; nothing is blended and nothing glows.
-- The weather text says it opens with one quiet chevron after its words, as a row does; on a
-  tablet it stands at the end of the home panel's head.
+- The weather text says it opens with one quiet chevron after its words, as a row does.
 - Zones are small tiles in two columns, rooms a list of wide tiles with their switch; the
   phone's sheet at rest stays as it was and shows them when pulled up.
 

@@ -8,22 +8,25 @@ Units: 1 board px = 1 dp, type sizes in sp; `board-status` (32) and `board-nav` 
 uses the system insets. Inventory: `_inventory.md` does not exist (`scripts/ds-inventory.sh`: "design system
 directory not found: core/designsystem/src/commonMain"), so no token or `App*` composable has a code name yet;
 every name below is the one in `_system_Approved.md`. All 21 boards rendered (scale 1) and looked at: light
-theme over the day house, dark theme over the night house.
+theme over the day house, dark theme over the night house. Reopened 2026-11-30 (house-view and weather spec update,
+owner: house-view R-11.6, R-20, R-21.3): `qa-home-rest-tablet` and `qa-home-switched-night-tablet` redrawn as
+`hv-home-rest-tablet` (weather on the ground top left, rooms then zones in the panel), rendered and looked at; no id changed.
 
 ## Mapping summary
 - Reused components (base, `_system_Approved.md`): ActionTile (states default, pressed, switched, disabled;
-  `active` is not used by this feature), PanelHead, IconButton (`close`, kind `fill`), SectionTitle, Row (trailing
-  chevron, divider), Snackbar (`over="canvas"`), Banner (`offline`), HouseScreen (StatusBar, TopControls), Sheet,
+  `active` is not used by this feature), PanelHead, IconButton (`close`, kind `fill`), SectionTitle, Snackbar (`over="canvas"`), Banner (`offline`), HouseScreen (StatusBar, TopControls), Sheet,
   SidePanel, Mic (`disabled` when not connected), Text, Icon (`lamp`, `radiator`, `speaker`, `vacuum`, `undo`).
 - Reused components (shared domain, outside `core:designsystem`, placed by the architect, system OQ-1):
-  DeviceList (with DeviceRow; `more` hairline), NowHead (tablet panel head).
+  DeviceList (with DeviceRow; `more` hairline), Place (rooms with Switch, zones with chevron, tablet home panel),
+  Now (the weather on the ground of the tablet). `NowHead` is no longer used (removed from the shared file).
 - New components (feature-local, `feature:quick-actions`):
   - Actions: the grid of ActionTiles for one scope (house or room): 2 columns `minmax(0, 1fr)`, gap `space-2`,
     side padding `space-6`; fixed order lights, radiators, speakers, robot vacuum; a kind without devices in
     scope has no tile, the others move up, an odd last tile keeps its column (R-18). Input: scope, the kinds
     present, the radiator wording (off, lowest, mixed), the switched kinds, connected or not.
   - HomePanel and RoomPanel are house-view's (`house-view_Approved.md`) and device-control's room panel; these
-    boards fill their action slot with Actions. The rooms list and device rows on these boards are sample content.
+    boards fill their action slot with Actions. The rooms and zones and the device rows on these boards are sample
+    content.
 - Changes to a base component (planned in phase 3, not drawn in the shared file yet, spec 8):
   - ActionTile label up to two lines, balanced (the board passes a wrapping node; the shared tile sets `nowrap`).
     Needed for "All radiators to lowest" and "Turn radiators down" on a phone, and for large system fonts.
@@ -34,7 +37,7 @@ theme over the day house, dark theme over the night house.
   `sheet-peek`; `shadow-2`; `opacity-stale` (model only); motion `ease`, `dur-press`, `dur-state`, `dur-panel`.
 - Raw values kept literal (spec 9): sample lights `#FFD9A8`, `#FFF4E8`, `#FF9A6B` (device data, fixtures).
   Not design values: `VIEW` (stand-ins for the viewer's room cameras).
-- Fixtures: `WORDS`, `ICON`, `COPY`, `HOME`, `WEATHER`, `ROOM_LIST`, `ROOMS` at the top of the board file are the
+- Fixtures: `WORDS`, `ICON`, `COPY`, `HOME`, `WEATHER`, `ROOM_LIST`, `ZONES`, `ROOMS` at the top of the board file are the
   values for `QuickActionsFixtures` (night: Living room 4 lights, Bedroom 1, Hall 1, house 6; speakers 2 + 1).
 
 ## Screens
@@ -46,7 +49,7 @@ Spec: R-1, R-3.1, R-8, R-9, R-12.1, R-13.2, R-14.1, R-15.1, R-18, R-19.1, R-21.2
 Size: phone 412x915, tablet 1280x800 dp, render scale 2
 Layout (the actions block inside house-view's HomePanel; the 3D view is a slot, architecture section 14):
 - PanelHead: headline "Home", caption line in `text-secondary` = the state of the house ("6 lights on, heating
-  off, speakers paused"); tablet: trailing NowHead (weather icon, headline figure, caption line, chevron).
+  off, speakers paused"); no trailing, no weather in the panel (house-view R-11.6).
 - Actions (scope house) under the head: 4 tiles in 2 rows; three when the home has no robot vacuum (`-mixed-night`).
 - ActionTile: height `size-tile` 56, `radius-sm`, padding 0 `space-3`, gap `space-2`, Icon `size-icon-sm` of the
   device kind, words `label`. Default `fill`/`text`; pressed `fill-pressed`; switched `fill-pressed` + inset
@@ -55,7 +58,10 @@ Layout (the actions block inside house-view's HomePanel; the 3D view is a slot, 
   (none), "Turn radiators down" (mixed); "Pause speakers"; "Robot to dock". Long radiator words: two balanced lines
   inside 56 (`-lowest`, `-mixed-night`).
 - Phone: Sheet at rest (`sheet-peek` 264) holds exactly head + 2 tile rows (74 + 120 = 194); nothing else (OQ-14).
-- Tablet: SidePanel (`panel-width` 400); after the actions SectionTitle "Rooms" and house-view's room Rows.
+- Tablet: SidePanel (`panel-width` 400); after the actions house-view's entries (R-20): SectionTitle "Rooms", Place
+  tiles A to Z stacked, gap `space-2`, Switch trailing (`over="light"` when lit); then at the bottom SectionTitle
+  "Zones", Place tiles in 2 columns (chevron); `space-4` under the last. Entries keep their light while an action acts.
+- Tablet: Now on the ground at left `space-6`, `space-4` under the menu button's row (house-view R-21.3).
 States:
 - loading: none of its own; the panel shows from the first frame (house-view loading).
 - empty: a kind with no device in the home has no tile (R-18); no devices at all: no tiles.
@@ -110,7 +116,8 @@ home level; reduced motion: cross-fades only.
 Pixel where the 3D view can be masked (the screenshot renders the slot empty on `canvas`). Masks at scale 2:
 status [0,0,W,64], phone navigation handle [0,1782,824,1830]. Home phone: the house image box y 215-524 dp
 [0,430,824,1048], as `house-view.visual.json`; the failed snackbar (y about 580-628) stays outside it. Home tablet:
-the model area x 0-848, y 98-712 dp [0,196,1696,1424]. Room phone at rest: the model fills the window, so
+the model area x 0-848, y 98-712 dp less the weather's corner x 0-240, y 98-168 dp (no house pixel there; stays
+checked), as `house-view.visual.json`: [480,196,1696,336] and [0,336,1696,1424]. Room phone at rest: the model fills the window, so
 everything above the sheet including its rounded corners, y 0-679 dp [0,0,824,1358] (sheet top 651 + `radius-lg`);
 the menu button and Mic go with it (checked on house-view). Room tablet: everything outside the SidePanel (top
 40, left 864, right 1264, bottom 784 dp); the four panel corners and shadow over the model stay in, under 0.1%.
@@ -122,7 +129,7 @@ snackbar over the model).
 | home-rest, home-switched, home-lowest | quick-actions/qa-home-* | light | content, switched | pixel | status, model, nav |
 | home-rest-night, -switched-night, -all-night, -mixed-night | quick-actions/qa-home-* | dark | content, switched | pixel | status, model, nav |
 | home-failed-night, home-offline-night | quick-actions/qa-home-* | dark | error | pixel | status, model, nav |
-| home-rest-tablet / home-switched-night-tablet | quick-actions/qa-home-* | light / dark | content | pixel | status, model |
+| home-rest-tablet / home-switched-night-tablet | quick-actions/qa-home-* | light / dark | content | pixel | status, model (2 rects, weather left open) |
 | room-rest, room-switched, room-lowest | quick-actions/qa-room-* | light | content | pixel | above sheet, nav |
 | room-rest-night, room-hall-night, room-offline-night | quick-actions/qa-room-* | dark | content, error | pixel | above sheet, nav |
 | room-pulled-night, room-failed-night | quick-actions/qa-room-* | dark | content, error | look | - |

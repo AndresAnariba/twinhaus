@@ -9,7 +9,9 @@ names tokens and components by their design names. `_inventory.md` does not exis
 (`scripts/ds-inventory.sh`: "design system directory not found"): every base component is "new".
 Rendered and looked at (scale 1, `claude-design/preview/out/wt-map/`): all 25 boards (day and
 column boards light, night boards dark), plus `wt-hours-content` and `wt-conditions-set` dark,
-and `wt-home-content` light at scale 2.
+and `wt-home-content` light at scale 2. Reopened 2026-11-30 (owner: the tablet's weather on the ground top
+left as on a phone, hidden with a room, device or zone open, rooms before zones; spec R-1.5 to R-1.7,
+R-19.2, house-view R-11.6, R-20, R-21): the tablet boards rendered again and looked at; no id changed.
 
 ## Mapping summary
 - Reused base components (`_system_Approved.md`, status new): Text, Icon (with the 14 condition
@@ -17,16 +19,17 @@ and `wt-home-content` light at scale 2.
   Sheet (`peek=false`, `handle=false`), SidePanel (no `fit`), PanelHead, HouseScreen (StatusBar,
   TopControls, CanvasText), Banner (`offline`, over canvas), Mic (`idle`, `disabled`), Switch (via Place).
 - Reused shared domain components (outside `core:designsystem`, location: architect, system OQ-1):
-  `Now` (ground), `NowHead` (panel head), `Place` (home panel zones and rooms, house-view's).
+  `Now` (ground, phone and tablet), `Place` (home panel rooms and zones, house-view's). `NowHead` was
+  removed from the shared file (2026-11-30, no user left).
 - New components (local to the feature):
-  - NowPlaceholder: the weather before the first values, on the ground and in the panel head (R-15).
+  - NowPlaceholder: the weather before the first values, on the ground (R-15).
   - Hours: the next 24 hours table, 4 columns, "Tomorrow" at midnight (forecast sheet and panel).
   - HoursPlaceholder: 24 rows of bars in the table's columns and pitch (forecast loading).
   - ForecastSheet: the opened next 24 hours; a modal Sheet on a phone, a full-height SidePanel on a
     tablet; head + Hours | HoursPlaceholder | "Hourly forecast not available".
   - Not components of this feature: `Forecast` (board wrapper: SectionTitle + Hours, used only by the
     column boards `wt-hours-*`) and `HomePanel` (house-view's home panel as sample content; weather
-    adds only `NowHead` as the PanelHead `trailing`).
+    adds nothing to it).
 - Missing tokens: none. Lengths are tokens or sums of tokens (listed per screen).
 - Raw values kept literal: `#FFD9A8`, `#FFF4E8`, `#FF9A6B` (sample lamp lights of house-view, device
   data, spec section 10); the real minus sign `−` in sample temperatures (data); condition words and
@@ -37,7 +40,7 @@ and `wt-home-content` light at scale 2.
 
 ### Home level, the weather now (phone)
 Boards: weather/wt-home-content (light, day), -content-night (dark, night), -imperial, -loading,
--empty, -offline-night (dark)   Spec: R-1.1, R-1.2, R-3.1, R-4.1, R-5, R-6.1, R-6.2, R-7.1, R-10.1, R-11.1, R-13, R-14, R-15.1, R-16, R-19.1
+-empty, -offline-night (dark)   Spec: R-1.1, R-1.2, R-3.1, R-4.1, R-6.1, R-6.2, R-7.1, R-10.1, R-11.1, R-13, R-14, R-15.1, R-16, R-19.1
 Size: 412x915 dp, render scale 2
 Layout (the house screen of house-view; weather supplies HouseScreen `onCanvas`):
 - Box at left `space-6`, top `board-status`+`space-2`+`size-control`+`space-4` (104; in the app: the
@@ -59,32 +62,31 @@ States:
 Interactions:
 - tap Now (block `size-row` high, words + chevron wide) -> WeatherTapped -> forecast opens (R-19.1)
 - tap on placeholder or "No weather..." -> a tap on the ground, nothing opens (OQ-14)
-- opening a room or device -> weather leaves with the camera move (R-16.1, R-16.2)
+- opening a room or device -> weather leaves with the camera move (R-1.5, R-1.6, R-16.1, R-16.2); opening a
+  zone (camera stays) -> weather leaves too (R-1.7, house-view `hv-zone-*`); back at the whole house -> it returns
 Motion: pressed: block scales to `press-scale` in `dur-press`, no fill. New value: no animation.
 Placeholder -> values, values -> greyed, leaving/returning: cross-fade `dur-state`, `ease`. Placeholder
 does not pulse. Reduced motion: the same cross-fades.
 
 ### Home level, the weather now (tablet, width 840 and more)
 Boards: weather/wt-home-content-tablet (light), -content-night-tablet (dark), -loading-tablet,
--empty-tablet, -offline-night-tablet (dark)   Spec: R-5.1, R-1.1, R-1.2, R-10.1, R-11.1, R-13.1, R-15.1, R-19.1
+-empty-tablet, -offline-night-tablet (dark)   Spec: R-1.1, R-1.2, R-1.5 to R-1.7, R-5, R-10.1, R-11.1, R-13.1,
+R-15.1, R-19.1; house-view R-11.6, R-21.3
 Size: 1280x800 dp, render scale 2
 Layout:
-- SidePanel (house-view's home panel, pixel for pixel `hv-home-rest-tablet`)
-  - PanelHead "Home", summary; `trailing` = NowHead: Column (end-aligned) [Row (gap `space-2`): Icon
-    condition `size-icon` + temperature `type-headline` `text`; line "Rainy, wind 14 km/h" `type-caption`
-    `text-secondary`, top `space-1`, no wrap]; `space-2`; Icon `chevron` `size-icon-sm` `text-tertiary`
-  - ActionTile grid, "Zones" Place grid, "Rooms" Place list (house-view's)
-- Nothing of the weather on the ground (R-5.1)
-States:
-- loading: NowPlaceholder head: a `type-headline` line kept empty, then a `type-caption` line 96 wide
-  with a bar 96x`space-2` `fill` `radius-xs`, end-aligned; content does not move (render: actions at
-  the same y as content); no chevron
-- empty: no trailing; summary gets a second line "No weather in Home Assistant" (`type-caption`,
-  `text-secondary`)
-- not connected: NowHead `stale` (figure `text-secondary`, icon `opacity-disabled`, chevron stays),
-  summary "Last known states", tiles and switches disabled, Banner offline on the ground
+- Now on the ground exactly as on the phone (same box: left `space-6`, top 104; not connected 152), in
+  the model's area left of the panel, clear of the house at the default framing (house-view R-21.3)
+- SidePanel (house-view's home panel, pixel for pixel `hv-home-rest-tablet`): PanelHead "Home", summary,
+  no trailing (no weather in the panel, house-view R-11.6); ActionTile grid, "Rooms" Place list, then
+  "Zones" Place grid at the bottom (house-view R-20)
+States (all as on the phone, on the ground):
+- loading: NowPlaceholder (bars `on-canvas-fill`), no chevron
+- empty: "No weather in Home Assistant" `type-caption` `on-canvas-secondary`, no chevron
+- not connected: Now `stale` under the Banner `offline` line; summary "Last known states", tiles and
+  switches disabled, mic disabled
 Interactions:
-- tap NowHead -> WeatherTapped -> forecast panel opens (R-19.1); placeholder/empty: nothing (OQ-14)
+- tap Now -> WeatherTapped -> the next 24 hours open in the control panel (R-19.1, R-19.2);
+  placeholder/empty: nothing (OQ-14); room, device or zone open -> weather hidden (R-1.5 to R-1.7)
 Motion: as on the phone.
 
 ### Next 24 hours (phone)
@@ -117,10 +119,11 @@ motion: cross-fade `dur-state`.
 
 ### Next 24 hours (tablet)
 Boards: weather/wt-forecast-content-tablet (light), -content-night-tablet (dark), -loading-tablet,
--nohourly-tablet, -offline-night-tablet (dark)   Spec: R-5.1, R-19.1, R-1.3, R-8.1, R-8.2, R-11.1, R-12, R-15.1
+-nohourly-tablet, -offline-night-tablet (dark)   Spec: R-19.1, R-19.2, R-1.3, R-8.1, R-8.2, R-11.1, R-12, R-15.1
 Size: 1280x800 dp, render scale 2
 Layout:
-- Scrim over the model and the home panel; ForecastSheet `tablet` = SidePanel without `fit` (top
+- In the control panel (R-19.2): Scrim over the model, the weather on the ground and the home panel;
+  ForecastSheet `tablet` = SidePanel without `fit` (top
   status inset + `space-2`, right and bottom `space-4`, width `panel-width`, `radius-lg`, `shadow-2`,
   hairline border, top padding `space-6`) in the home panel's place, full height in every state
   - the same head and Hours as the phone; the panel's lower edge cuts the list
@@ -143,6 +146,10 @@ Layout:
 Interactions: none.
 
 ## Notes for the plan
+- Settled 2026-11-30: R-5 now says the tablet's weather sits top left over the house, as on a phone,
+  never in the panel (R-5.1); it agrees with house-view R-11.6 and the tablet boards follow it.
+  `ly-home-*-tablet` and `qa-home-*-tablet` were redrawn the same way; `NowHead` was removed from
+  `shared-house.jsx`.
 - Open (design spec 11.7, spec gap, non-blocking): a weather entity that reports `unavailable`.
   Proposal of the design: like "not connected" with last known values, like "no weather" without.
 - Not drawn (design spec 11.8): no wind speed, `m/s`, the pressed block, 12-hour/°F on a tablet,

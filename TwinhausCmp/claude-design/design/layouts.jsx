@@ -9,7 +9,7 @@
  * Boards (all cover: shared)
  *   ly-home-rest           house, floating buttons, text on the ground (the weather now, Now), sheet at rest, mic
  *   ly-home-rest-night     the same over the night house
- *   ly-home-rest-tablet          the panel beside the model, the weather in its head (NowHead), nothing on the ground
+ *   ly-home-rest-tablet          the panel beside the model (rooms, then zones), the weather on the ground top left as on a phone (Now)
  *   ly-home-rest-night-tablet    the same over the night house
  *   ly-home-mixed-night-a   light theme at night: the card follows the theme (chosen 2026-11-30, spec 11.6)
  *   ly-menu-open           the menu: the whole screen on a phone
@@ -21,7 +21,7 @@
   const v = TH.v;
   const {
     StatusBar, NavHandle, House, TopControls, Sheet, SidePanel, PanelHead, Mic, AppBar, Menu,
-    IconButton, ActionTile, Row, SectionTitle, Banner, Now, NowHead
+    IconButton, ActionTile, Row, SectionTitle, Banner, Now, Place
   } = TH;
 
   /* ---- Sample data (fixtures use the same values) ---------------------------------------- */
@@ -37,11 +37,19 @@
     { icon: 'speaker', label: 'Pause speakers' },
     { icon: 'vacuum', label: 'Vacuum to dock' }
   ];
+  /* Sample lamp light (device data), raw: 00-foundation-spec.md, section 10. */
+  const LIGHT = { warm: '#FFD9A8', neutral: '#FFF4E8', amber: '#FF9A6B' };
+  /* The entries of the tablet's home panel: the rooms A to Z, then the zones at the bottom (house-view R-20). lights:
+     the light of the lamps that are on (5, as HOME.summary says). */
   const ROOMS = [
-    { name: 'Living room', summary: '3 lights on, 21.5°, speaker playing' },
-    { name: 'Bedroom', summary: '1 light on, 18.0°' },
-    { name: 'Office', summary: 'Lights off, 20.0°' },
-    { name: 'Bathroom', summary: '1 light on, 22.0°' }
+    { name: 'Bathroom', lights: [LIGHT.neutral] },
+    { name: 'Bedroom', lights: [LIGHT.amber] },
+    { name: 'Living room', lights: [LIGHT.warm, LIGHT.neutral, LIGHT.neutral] },
+    { name: 'Office', lights: [] }
+  ];
+  const ZONES = [
+    { name: 'Day rooms', lights: [LIGHT.warm, LIGHT.neutral, LIGHT.neutral] },   /* Living room, Office */
+    { name: 'Night rooms', lights: [LIGHT.amber, LIGHT.neutral] }               /* Bedroom, Bathroom */
   ];
   const MENU = ['Home', 'Rooms', 'Zones', 'Heating', 'Speakers', 'Vacuum', 'Automations', 'Chat'];
   const MENU_FOOTER = ['Settings'];
@@ -61,8 +69,8 @@
   const PHONE_BOX = { top: underControls, left: 0, right: 0, bottom: v('sheet-peek') };
   const TABLET_BOX = { top: v('board-status'), left: 0, right: besidePanel, bottom: 0 };
 
-  /* The weather now on the ground of a phone (Now). lower: a banner stands on the line above, so the text starts
-     under it; stale: the last known values. On a tablet it stands in the panel's head (NowHead), not on the ground. */
+  /* The weather now on the ground top left (Now), on a phone and on a tablet alike, never in the panel. lower: a
+     banner stands on the line above, so the text starts under it; stale: the last known values. */
   function Weather({ time, lower, stale }) {
     const top = lower
       ? 'calc(' + underControls + ' + ' + v('space-2') + ' + ' + v('size-touch') + ' + ' + v('space-2') + ')'
@@ -70,9 +78,10 @@
     return <div style={{ position: 'absolute', left: v('space-6'), top: top }}><Now now={WEATHER[time]} stale={stale} /></div>;
   }
 
+  const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') };
   function Actions({ state }) {
     return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
+      <div style={grid}>
         {ACTIONS.map((action) => <ActionTile key={action.label} icon={action.icon} label={action.label} state={state} />)}
       </div>
     );
@@ -113,13 +122,18 @@
         <div style={{ position: 'absolute', right: 'calc(' + besidePanel + ' + ' + v('space-2') + ')', bottom: v('space-6') }}>
           <Mic />
         </div>
+        <Weather time={time} />
         <SidePanel>
-          <PanelHead title={HOME.title} summary={HOME.summary} trailing={<NowHead now={WEATHER[time]} />} />
-          <Actions />
-          <SectionTitle>Rooms</SectionTitle>
-          {ROOMS.map((room, i) => (
-            <Row key={room.name} title={room.name} subtitle={room.summary} trailing="chevron" divider={i < ROOMS.length - 1} />
-          ))}
+          <div style={{ paddingBottom: v('space-4') }}>
+            <PanelHead title={HOME.title} summary={HOME.summary} />
+            <Actions />
+            <SectionTitle>Rooms</SectionTitle>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
+              {ROOMS.map((room) => <Place key={room.name} name={room.name} lights={room.lights} lamps />)}
+            </div>
+            <SectionTitle>Zones</SectionTitle>
+            <div style={grid}>{ZONES.map((zone) => <Place key={zone.name} name={zone.name} lights={zone.lights} />)}</div>
+          </div>
         </SidePanel>
       </div>
     );

@@ -28,16 +28,19 @@ text beside the model, and the next 24 hours when the user taps it.
 - Accepted with the update: back or a tap outside closes them (OQ-12); the tablet's panel
   has no hours either (OQ-13); nothing opens from the placeholder or "No weather in Home
   Assistant" (OQ-14); not connected, the last known hours open, greyed (OQ-15).
+- Spec update 2026-11-30 (owner): on a tablet the weather text stands top left over the house
+  as on a phone, not in the control panel; it shows only while the whole house is shown
+  (hidden with a room, a device or a zone open, R-1.5 to R-1.7); a tap shows the next 24
+  hours in the control panel (R-19.2).
 
 ## Design decisions added here
 
 - Phone: the weather now stands on the ground above the model; a tap opens the hours in a
   sheet of their own on a scrim, just under the weather, like "All speakers".
-- Tablet: the weather now stands in the head of the panel, at the end of the line of
-  "Home" and smaller than it; a tap opens the hours in a panel in the same place, always at
-  the home panel's full height, so it covers the home panel whole (also when there are no
-  hours to show).
-- Around the weather the home panel is house-view's (its summary, actions, zones and rooms),
+- Tablet: the weather now stands on the ground as on a phone; a tap opens the hours in the
+  control panel, a panel in the home panel's place, always at its full height, so it covers
+  the home panel whole (also when there are no hours to show).
+- Around the weather the home panel is house-view's (its summary, actions, rooms and zones),
   so the weather boards show the same screen.
 - The one sign that the weather opens is a quiet chevron after its words, as on a row.
 - The sheet's edge cuts the list; the 24 rows scroll inside it.

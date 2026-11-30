@@ -3,8 +3,9 @@
  * Spec: 10-quick-actions-spec.md. Brief: quick-actions-brief.md.
  * Uses the shared components of window.TH: the frame of a house screen (HouseScreen), the head of a
  * panel (PanelHead), the one-tap tile (ActionTile), the devices (DeviceList, lamps as tiles as in the room panel of
- * dc-room-* and hv-room-*), Row, SectionTitle,
- * Snackbar, the weather now in the tablet panel's head (NowHead). Local compositions (spec section 8): Actions, HomePanel, RoomPanel.
+ * dc-room-* and hv-room-*), SectionTitle,
+ * Snackbar, the entries of the home panel on a tablet (Place), the weather now on the ground of a tablet (Now).
+ * Local compositions (spec section 8): Actions, HomePanel, RoomPanel.
  * These boards replace the sample actions on hv-home-* and add the actions to the room panel of dc-room-*.
  *
  * Boards (requirement ids)
@@ -17,7 +18,7 @@
  *   qa-home-mixed-night           some radiators have an off mode; a home without a robot vacuum (R-18, R-23.3)
  *   qa-home-failed-night          some commands failed: still switched, one message with the count (R-13.2, R-24.1, R-24.2)
  *   qa-home-offline-night         not connected: the actions are disabled (R-14.1)
- *   qa-home-rest-tablet           the panel beside the model, the weather in its head (R-15.1)
+ *   qa-home-rest-tablet           the panel beside the model: actions, rooms, zones; the weather on the ground top left (R-15.1)
  *   qa-home-switched-night-tablet the same with two actions switched (R-15.1, R-9.1)
  *   qa-room-rest                  room panel at rest: the first row of actions (R-2.1, R-17.3, R-23.4)
  *   qa-room-rest-night            the same over the night house: the head in the light of the lamps that are on
@@ -32,7 +33,7 @@
  */
 (function () {
   const v = TH.v;
-  const { IconButton, Row, SectionTitle, ActionTile, Snackbar, PanelHead, HouseScreen, DeviceList, NowHead } = TH;
+  const { IconButton, SectionTitle, ActionTile, Snackbar, PanelHead, HouseScreen, DeviceList, Place, Now } = TH;
 
   /* ---- The words (R-8, R-23). scope: house | room. A room action drops "All". ------------------ */
   const WORDS = {
@@ -48,7 +49,7 @@
   /* The icon is the device; off, lowest and mixed are the three wordings of the radiators action. */
   const ICON = { lights: 'lamp', off: 'radiator', lowest: 'radiator', mixed: 'radiator', speakers: 'speaker', vacuum: 'vacuum' };
   const COPY = {
-    stale: 'Last known states', rooms: 'Rooms',
+    stale: 'Last known states', rooms: 'Rooms', zones: 'Zones',
     failedRadiators: 'Couldn\'t switch off 2 radiators', failedSpeaker: 'Couldn\'t pause 1 speaker'
   };
 
@@ -67,19 +68,23 @@
     quiet: '6 lights on, heating off, speakers paused', partly: '6 lights on, heating in 2 rooms, 3 speakers playing',
     gone: 'Lights off, heating off, speakers paused'
   };
-  /* The weather now in the head of the tablet's panel: the words and values of weather.jsx (11-weather-spec.md,
-     section 3), the same as house-view and layouts. On a phone it stands on the ground (not on these boards). */
+  /* The weather now on the ground of the tablet, top left over the house as on a phone (house-view R-21.3), never in
+     the panel (R-11.6): the words and values of weather.jsx (11-weather-spec.md, section 3), the same as house-view
+     and layouts. The phone boards here leave it out (the sheet's content is what they show). */
   const WEATHER = {
     day: { temperature: '7°', condition: 'rainy', word: 'Rainy', detail: 'Wind 14 km/h', line: 'Rainy, wind 14 km/h' },
     night: { temperature: '4°', condition: 'clear-night', word: 'Clear', detail: 'Wind 9 km/h', line: 'Clear, wind 9 km/h' }
   };
-  /* The rooms under the actions on a tablet (the list is house-view's; the lines follow the actions). */
+  /* The entries under the actions on a tablet (house-view's home panel, R-20): the rooms A to Z, then the zones at the
+     bottom in the order they were made. key: a room of ROOMS below whose lamps give the entry its light at night;
+     Bathroom and Office have no lamp on. The actions leave the lamps alone, so every state has the same lights. */
   const ROOM_LIST = [
-    { name: 'Living room', day: 'Lights off, 21.0°', night: '4 lights on, 19.5°, 2 speakers playing', quiet: '4 lights on, 19.5°' },
-    { name: 'Bedroom', day: 'Lights off, 19.0°', night: '1 light on, 18.0°', quiet: '1 light on, 18.0°' },
-    { name: 'Bathroom', day: 'Lights off, 22.0°', night: 'Lights off, 21.0°', quiet: 'Lights off, 21.0°' },
-    { name: 'Office', day: 'Lights off, 20.0°', night: 'Lights off, 19.0°, speaker playing', quiet: 'Lights off, 19.0°' },
-    { name: 'Hall', day: 'Lights off', night: '1 light on, robot cleaning', quiet: '1 light on, robot cleaning' }
+    { name: 'Bathroom' }, { name: 'Bedroom', key: 'bedroom' }, { name: 'Hall', key: 'hall' },
+    { name: 'Living room', key: 'living' }, { name: 'Office' }
+  ];
+  const ZONES = [
+    { name: 'Day rooms', keys: ['living'] },          /* Living room, Office */
+    { name: 'Night rooms', keys: ['bedroom'] }        /* Bedroom, Bathroom */
   ];
   /* A room: actions (only the kinds it has devices for, R-18; the vacuum only where it is placed or cleaning,
      R-17), its line and its devices per state. paused: at night after "Pause speakers"; partly: one speaker
@@ -141,9 +146,10 @@
   /* kinds: keys of WORDS[scope], in the fixed order lights, radiators, speakers, vacuum. switched: the kinds
      that have acted. stale: not connected. A label that is wider than its tile takes a second line, and the
      two lines are balanced where the words allow it. */
+  const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') };
   function Actions({ scope, kinds, switched = [], stale }) {
     return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
+      <div style={grid}>
         {kinds.map((kind) => (
           <ActionTile
             key={kind} icon={ICON[kind]} label={<span style={{ whiteSpace: 'normal', textWrap: 'balance' }}>{WORDS[scope][kind]}</span>}
@@ -154,17 +160,25 @@
     );
   }
 
-  /* Home level. state: which line and which room lines of the sample data. rooms: the list under the
-     actions (tablet; house-view's content). now: the weather in the head (tablet). */
-  function HomePanel({ state, actions = HOME.actions, switched, stale, rooms, now }) {
+  /* Home level. state: which line of the sample data. time: day | night, the lights of the entries. places: the
+     rooms, then the zones under the actions (tablet; house-view's content, R-20). No weather in the panel. */
+  function HomePanel({ state, time, actions = HOME.actions, switched, stale, places }) {
+    const lit = (keys) => (time === 'night' ? keys.reduce((all, key) => all.concat(lightsOf(ROOMS[key].devices.map((device) => device.night), stale)), []) : []);
+    const look = stale ? 'stale' : 'default';
     return (
-      <div>
-        <PanelHead title={HOME.title} summary={stale ? COPY.stale : HOME[state]} trailing={now ? <NowHead now={now} stale={stale} /> : null} />
+      <div style={{ paddingBottom: places ? v('space-4') : 0 }}>
+        <PanelHead title={HOME.title} summary={stale ? COPY.stale : HOME[state]} />
         <Actions scope="house" kinds={actions} switched={switched} stale={stale} />
-        {rooms ? <SectionTitle>{COPY.rooms}</SectionTitle> : null}
-        {rooms ? ROOM_LIST.map((room, i) => (
-          <Row key={room.name} title={room.name} subtitle={room[state] || room.night} trailing="chevron" divider={i < ROOM_LIST.length - 1} />
-        )) : null}
+        {places ? <SectionTitle>{COPY.rooms}</SectionTitle> : null}
+        {places ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
+            {ROOM_LIST.map((room) => <Place key={room.name} name={room.name} lights={lit(room.key ? [room.key] : [])} lamps state={look} />)}
+          </div>
+        ) : null}
+        {places ? <SectionTitle>{COPY.zones}</SectionTitle> : null}
+        {places ? (
+          <div style={grid}>{ZONES.map((zone) => <Place key={zone.name} name={zone.name} lights={lit(zone.keys)} state={look} />)}</div>
+        ) : null}
       </div>
     );
   }
@@ -208,7 +222,12 @@
 
   /* Home level */
   const homePhone = (time, panel, frame) => () => <HouseScreen time={time} {...frame}><HomePanel state={time} {...panel} /></HouseScreen>;
-  const homeTablet = (time, panel) => () => <HouseScreen tablet time={time}><HomePanel state={time} rooms now={WEATHER[time]} {...panel} /></HouseScreen>;
+  /* The weather on the ground top left, left space-6, space-4 under the menu button's row (house-view, section 2b). */
+  const underControls = 'calc(' + v('board-status') + ' + ' + v('space-2') + ' + ' + v('size-control') + ')';
+  const weather = (time) => <div style={{ position: 'absolute', left: v('space-6'), top: 'calc(' + underControls + ' + ' + v('space-4') + ')' }}><Now now={WEATHER[time]} /></div>;
+  const homeTablet = (time, panel) => () => (
+    <HouseScreen tablet time={time} onCanvas={weather(time)}><HomePanel state={time} time={time} places {...panel} /></HouseScreen>
+  );
   TH.board('quick-actions', 'qa-home-rest', phone('Home level: whole-house actions', 'R-1.1, R-3.1, R-8.1, R-23.1', 'day', homePhone('day')));
   TH.board('quick-actions', 'qa-home-rest-night', phone('Home level, night', 'R-1.1, R-8.1, R-23.1', 'night', homePhone('night')));
   TH.board('quick-actions', 'qa-home-switched', phone('Home level: "All lights off" switched, nothing was on', 'R-19.1', 'day', homePhone('day', { switched: ['lights'] })));

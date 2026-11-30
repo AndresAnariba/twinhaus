@@ -16,7 +16,7 @@ Pinned (Maven Central and Google Maven, checked 2026-11-30): Koin 4.2.2, Ktor 3.
   3.6.0, Turbine 1.2.1, Robolectric 4.18.1, Roborazzi 1.79.0, Kover 0.9.11. Edge to edge: `MainActivity` calls `enableEdgeToEdge()` before `setContent`; `AppHouseScreen` and `AppPage` apply the insets (ADR-1).
 
 ## Decisions handed over by phase 2
-- OQ-1 (shared domain components): DeviceList, DeviceRow, LampTile, LampPanel, SceneTile, Place, Now, NowHead go to `core:ui` (section 03 "shared UI models") as stateless composables over `core:ui` UI models (`XUi`) with callbacks. `core:ui` cannot see `core:domain`, so each feature maps to them in
+- OQ-1 (shared domain components): DeviceList, DeviceRow, LampTile, LampPanel, SceneTile, Place, Now go to `core:ui` (section 03 "shared UI models") as stateless composables over `core:ui` UI models (`XUi`) with callbacks. `core:ui` cannot see `core:domain`, so each feature maps to them in
   its own `presentation/model/*UiMapper.kt` (section 05). Each is planned with its UI model by the first plan that needs it ("Changes outside the feature module"). RadiatorPanel, SpeakerPanel, VacuumPanel and DeviceControl have one user each and stay in that feature. No new module.
 - OQ-5 (menu and navigation): a menu button, no rail or bar (foundation spec 11.1). `AppMenu` is a generic base component (ADR-1). The menu is a `dialog<MenuRoute>` destination of `shared`; every graph whose screen shows the menu button takes `onOpenMenu: () -> Unit`; `shared` builds the entries
   (`MenuEntry`), navigates to each feature's start route (`launchSingleTop`, `popUpTo` the home route) and marks the current one (`hasRoute`).

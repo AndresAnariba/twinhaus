@@ -2,24 +2,24 @@
  * twinhaus feature boards: house-view. Section "house-view", prefix hv.
  * Spec: 02-house-view-spec.md. Brief: house-view-brief.md.
  * Uses the shared components of window.TH: the frame is HouseScreen, the device rows and the
- * lamp's panel are DeviceList and LampPanel, the weather now is Now (ground) and NowHead (panel head).
+ * lamp's panel are DeviceList and LampPanel, the weather now is Now (on the ground, phone and tablet alike).
  * The entries of the home panel are the shared Place (a room or a zone on its light).
  * Local compositions (spec section 9): Plan (the loading drawing), HomePanel, ZonePanel,
  * Highlight, RoomPanel. The actions, the devices and a zone's content are sample content:
  * device-control, quick-actions, weather, scenes and zones draw their own boards.
  *
  * Boards (requirement ids)
- *   hv-home-rest               home level, default view; the weather text opens the next 24 hours (R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1, R-21.1)
+ *   hv-home-rest               home level, default view; the weather text top left opens the next 24 hours (R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1, R-21.1, R-21.2)
  *   hv-home-rest-night         the same over the night house
- *   hv-home-pulled             the home panel pulled up: zones, then rooms A to Z, no lamp on, no weather page (R-11.4, R-11.5, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20)
+ *   hv-home-pulled             the home panel pulled up: rooms A to Z, then the zones at the bottom, no lamp on, no weather page (R-11.4, R-11.5, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20)
  *   hv-home-pulled-night       the same with lamps on: entries on their light, a switch per room (R-15.1, R-15.2, R-16.1, R-19.2, R-19.3, R-20)
  *   hv-home-nozones-night      no zone made: the rooms only (R-15.3, R-16.1, R-20.3)
  *   hv-home-offline-night      the home panel while not connected: grey entries, switches disabled (R-15.1, R-16.1, ha-connection R-11)
- *   hv-home-rest-tablet        the panel beside the model, the weather in its head, the zones and the rooms (R-21.1, R-11.3, R-15.1, R-16.1, R-19.1, R-19.4, R-20)
+ *   hv-home-rest-tablet        the panel beside the model: rooms, then zones; the weather text top left over the house, not in the panel (R-21.1, R-21.3, R-11.3, R-11.6, R-15.1, R-16.1, R-19.1, R-19.4, R-20)
  *   hv-home-rest-night-tablet  the same over the night house, lamps on (R-11.3, R-19.2, R-19.3)
  *   hv-home-zoomed             zoomed in at home level: the reset-camera button appears (R-6.1, R-6.4, R-7.1, R-7.2, R-7.3)
  *   hv-home-micoff             the assistant is off: no microphone button (R-12.4)
- *   hv-zone-rest               a zone open in the home panel: its scenes, its rooms set apart in the model (R-18.1, R-18.3 to R-18.6)
+ *   hv-zone-rest               a zone open in the home panel: its scenes, its rooms set apart in the model, no weather text (R-18.1, R-18.3 to R-18.6, R-21.6)
  *   hv-zone-rest-night         the same over the night house, the head tinted (R-18.1, R-18.3, R-18.4)
  *   hv-zone-pulled-night       the devices of the zone's rooms (R-18.1, R-18.2)
  *   hv-zone-rest-night-tablet  a zone open on a tablet (R-18.1 to R-18.4, R-11.3)
@@ -47,12 +47,12 @@
   const v = TH.v;
   const {
     Icon, Text, IconButton, Switch, LightBands, SectionTitle, ActionTile, SceneTile, Place, Snackbar, StatusBar, House, CanvasText, PanelHead, Scrim, Menu,
-    HouseScreen, DeviceList, LampPanel, Now, NowHead
+    HouseScreen, DeviceList, LampPanel, Now
   } = TH;
 
   /* ---- Sample data (fixtures use the same values; the example home, all invented) ---------- */
   const LIGHT = { warm: '#FFD9A8', neutral: '#FFF4E8', amber: '#FF9A6B' };
-  /* The words and values of weather.jsx (11-weather-spec.md, section 3), for the shared Now and NowHead. */
+  /* The words and values of weather.jsx (11-weather-spec.md, section 3), for the shared Now. */
   const WEATHER = {
     day: { temperature: '7°', condition: 'rainy', word: 'Rainy', detail: 'Wind 14 km/h', line: 'Rainy, wind 14 km/h' },
     night: { temperature: '4°', condition: 'clear-night', word: 'Clear', detail: 'Wind 9 km/h', line: 'Clear, wind 9 km/h' }
@@ -229,7 +229,8 @@
   }
 
   /* ---- What stands on the ground and in the panels (sample content) --------------------------- */
-  /* The weather text opens the next 24 hours (R-21). Phone: on the ground under the menu button (Now). */
+  /* The weather text opens the next 24 hours (R-21). On the ground under the menu button (Now), on a phone and on
+     a tablet alike (R-21.2, R-21.3); only while the whole house is shown (R-21.4 to R-21.6). */
   const Weather = ({ time }) => (
     <div style={{ position: 'absolute', left: v('space-6'), top: 'calc(' + underControls + ' + ' + v('space-4') + ')' }}><Now now={WEATHER[time]} /></div>
   );
@@ -238,26 +239,26 @@
   const lightsOf = (keys, time) => (time === 'night' ? ROOMS.filter((room) => keys.indexOf(room.key) >= 0).reduce((all, room) => all.concat(room.lights), []) : []);
   const close = () => <IconButton icon="close" kind="fill" />;
 
-  /* places: the zones and the rooms under the actions (the sheet pulled up, the tablet's panel).
-     zones: the zones the user made; none: the rooms only (R-15.3). */
-  /* tablet: the weather stands at the end of the head (R-21). */
-  function HomePanel({ time, places, zones = ZONES, stale, tablet }) {
+  /* places: under the actions (the sheet pulled up, the tablet's panel) the rooms A to Z first, then the zones at
+     the bottom in the order they were made (R-20). zones: the zones the user made; none: the rooms only (R-15.3).
+     The weather is never in this panel (R-11.5, R-11.6): it stands on the ground. */
+  function HomePanel({ time, places, zones = ZONES, stale }) {
     const look = stale ? 'stale' : 'default';
     return (
       <div style={{ paddingBottom: places ? v('space-4') : 0 }}>
-        <PanelHead title={HOME.title} summary={stale ? HOME.stale : HOME[time]} trailing={tablet ? <NowHead now={WEATHER[time]} /> : null} />
+        <PanelHead title={HOME.title} summary={stale ? HOME.stale : HOME[time]} />
         <div style={grid}>
           {ACTIONS.map((action) => <ActionTile key={action.label} icon={action.icon} label={action.label} state={stale ? 'disabled' : 'default'} />)}
         </div>
-        {places && zones.length ? <SectionTitle>{COPY_HOME.zones}</SectionTitle> : null}
-        {places && zones.length ? (
-          <div style={grid}>{zones.map((zone) => <Place key={zone.name} name={zone.name} lights={lightsOf(zone.rooms, time)} state={look} />)}</div>
-        ) : null}
         {places ? <SectionTitle>{COPY_HOME.rooms}</SectionTitle> : null}
         {places ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
             {ROOMS.map((room) => <Place key={room.key} name={room.name} lights={lightsOf([room.key], time)} lamps state={look} />)}
           </div>
+        ) : null}
+        {places && zones.length ? <SectionTitle>{COPY_HOME.zones}</SectionTitle> : null}
+        {places && zones.length ? (
+          <div style={grid}>{zones.map((zone) => <Place key={zone.name} name={zone.name} lights={lightsOf(zone.rooms, time)} state={look} />)}</div>
         ) : null}
       </div>
     );
@@ -318,9 +319,9 @@
   }
 
   /* ---- Boards ------------------------------------------------------------------------------------ */
-  /* The frame is the shared HouseScreen: the weather stands on the ground of a phone at home level only (in the
-     tablet's panel head); the plan
-     stands in the model's place while loading and when the 3D house can't be shown. */
+  /* The frame is the shared HouseScreen: the weather stands on the ground top left, phone and tablet, while the
+     whole house is shown (home level, loading, the 3D error); the plan stands in the model's place while loading
+     and when the 3D house can't be shown. */
   const weather = (time) => <Weather time={time} />;
   const error = <Snackbar text={COPY.error} action={COPY.retry} over="canvas" />;
   const plan = (frame) => (box) => <Plan box={box} frame={frame} />;
@@ -338,8 +339,8 @@
       <HomePanel time={time} places={Boolean(extra && extra.pulled)} zones={extra && extra.zones} />
     </HouseScreen>
   );
-  const homeTablet = (extra, time = 'day') => () => <HouseScreen tablet time={time} {...extra}><HomePanel time={time} places tablet /></HouseScreen>;
-  TH.board('house-view', 'hv-home-rest', phone('Home level', 'R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1, R-21.1', 'day', homePhone('day')));
+  const homeTablet = (extra, time = 'day') => () => <HouseScreen tablet time={time} onCanvas={weather(time)} {...extra}><HomePanel time={time} places /></HouseScreen>;
+  TH.board('house-view', 'hv-home-rest', phone('Home level', 'R-1.1, R-1.2, R-5.3, R-11.4, R-12.1, R-13.1, R-21.1, R-21.2', 'day', homePhone('day')));
   TH.board('house-view', 'hv-home-rest-night', phone('Home level, night', 'R-1.1, R-1.2, R-12.1, R-13.1', 'night', homePhone('night')));
   TH.board('house-view', 'hv-home-pulled', phone('Home panel pulled up: zones and rooms', 'R-11.4, R-11.5, R-15.1, R-16.1, R-17.1, R-19.1, R-19.4, R-20', 'day', homePhone('day', { pulled: true })));
   TH.board('house-view', 'hv-home-pulled-night', phone('Home panel pulled up, lamps on', 'R-15.1, R-15.2, R-16.1, R-19.2, R-19.3, R-20', 'night', homePhone('night', { pulled: true })));
@@ -347,19 +348,20 @@
   TH.board('house-view', 'hv-home-offline-night', phone('Home panel, not connected', 'R-15.1, R-16.1, ha-connection R-11', 'night', () => (
     <HouseScreen time="night" stale banner="offline" mic="disabled" peek={false}><HomePanel time="night" places stale /></HouseScreen>
   )));
-  TH.board('house-view', 'hv-home-rest-tablet', tablet('Home level, tablet', 'R-1.1, R-21.1, R-11.3, R-15.1, R-16.1, R-19.1, R-19.4, R-20', 'day', homeTablet()));
+  TH.board('house-view', 'hv-home-rest-tablet', tablet('Home level, tablet', 'R-1.1, R-21.1, R-21.3, R-11.3, R-11.6, R-15.1, R-16.1, R-19.1, R-19.4, R-20', 'day', homeTablet()));
   TH.board('house-view', 'hv-home-rest-night-tablet', tablet('Home level, tablet, night', 'R-11.3, R-15.1, R-16.1, R-19.2, R-19.3, R-20', 'night', homeTablet(null, 'night')));
   TH.board('house-view', 'hv-home-zoomed', phone('Home level, zoomed in: reset camera', 'R-6.1, R-6.4, R-7.1, R-7.2, R-7.3', 'day', homePhone('day', { view: VIEW.zoomed, reset: true })));
   TH.board('house-view', 'hv-home-micoff', phone('Home level, assistant off', 'R-12.4', 'night', homePhone('night', { micOff: true })));
 
   /* ---- Boards: a zone open in the home panel ----------------------------------------------------- */
-  /* The camera stays at home level; the zone's rooms are set apart in the model (a stand-in for the viewer). */
+  /* The camera stays at home level; the zone's rooms are set apart in the model (a stand-in for the viewer).
+     The weather text is hidden while a zone is open (R-21.6). */
   const zoneMarks = (box) => <Highlight box={box} rooms={ZONES[0].rooms} />;
   const zoneLights = (time) => lightsOf(ZONES[0].rooms, time);
   const zonePhone = (time, pulled) => () => (
-    <HouseScreen time={time} marks={zoneMarks} onCanvas={pulled ? null : weather(time)} peek={!pulled} light={zoneLights(time)}><ZonePanel time={time} rest={!pulled} /></HouseScreen>
+    <HouseScreen time={time} marks={zoneMarks} peek={!pulled} light={zoneLights(time)}><ZonePanel time={time} rest={!pulled} /></HouseScreen>
   );
-  TH.board('house-view', 'hv-zone-rest', phone('A zone open in the home panel', 'R-18.1, R-18.3, R-18.4, R-18.5, R-18.6', 'day', zonePhone('day')));
+  TH.board('house-view', 'hv-zone-rest', phone('A zone open in the home panel', 'R-18.1, R-18.3, R-18.4, R-18.5, R-18.6, R-21.6', 'day', zonePhone('day')));
   TH.board('house-view', 'hv-zone-rest-night', phone('A zone open, night', 'R-18.1, R-18.3, R-18.4', 'night', zonePhone('night')));
   TH.board('house-view', 'hv-zone-pulled-night', phone('A zone open, the devices of its rooms', 'R-18.1, R-18.2', 'night', zonePhone('night', true)));
   TH.board('house-view', 'hv-zone-rest-night-tablet', tablet('A zone open, tablet', 'R-18.1 to R-18.4, R-11.3', 'night', () => (

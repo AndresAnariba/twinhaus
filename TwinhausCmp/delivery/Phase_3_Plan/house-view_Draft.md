@@ -40,7 +40,7 @@ Use cases: `ObserveHomeOverviewUseCase(observeHome: ObserveHomeUseCase, observeD
   `observeZones` and the zones without "Whole home", in creation order); `ObserveHouseOutlineUseCase(observeHome: ObserveHomeUseCase) { operator fun invoke(): Flow<HouseOutline?> }` (outer = outline of the union of
   the room polygons, innerWalls = edges two rooms share, door gaps left as the polygons leave them; null when no room has a polygon or `view` is missing)
 Consumed from owner plans (provisional names; the owner's Contracts section wins, AQ-7; not part of this contract and not drawn): device-control: room/device content per AQ-1; quick-actions: `ObserveHomeQuickActionsUseCase(): Flow<List<QuickAction>>`,
-  `RunQuickActionUseCase(actionId: String): AppResult<Unit>`, `SwitchRoomLightsUseCase(roomId: String, on: Boolean): AppResult<Unit>`; weather: `ObserveCurrentWeatherUseCase(): Flow<CurrentWeather?>` and core:ui `NowUi`, `Now`, `NowHead`;
+  `RunQuickActionUseCase(actionId: String): AppResult<Unit>`, `SwitchRoomLightsUseCase(roomId: String, on: Boolean): AppResult<Unit>`; weather: `ObserveCurrentWeatherUseCase(): Flow<CurrentWeather?>` and core:ui `NowUi`, `Now` (`NowHead` left the design 2026-11-30);
   daylight: `ObserveDaylightUseCase(): Flow<Float>`; zones: `Zone`, `ObserveZonesUseCase(): Flow<List<Zone>>`; scenes: `ObserveScenesUseCase(ownerId: String)`, `ApplySceneUseCase(sceneId: String): AppResult<Unit>`, core:ui `SceneTileUi`, `SceneTile`;
   assistant: the voice route. ha-connection (`ha-connection_Draft.md`, used as written): `ConnectionStatus.CERTIFICATE_CHANGED`, `ConnectionBanner(banner, onRetry, onLogIn, over)`, the `onLogInAgain` lambda of every graph with the banner, `SetupRoute(SetupMode.LOG_IN_AGAIN)`; the certificate dialog is routed by `shared` from `AppUiState.certificateChanged`, not by this graph.
 core:ui (added): `PlaceUi(id: String, name: String, lights: List<Color>, switchOn: Boolean?, opens: Boolean, isStale: Boolean)` (`switchOn` null = no switch; `opens` = chevron, a zone); `@Composable fun Place(place: PlaceUi, onClick: () -> Unit,
@@ -60,6 +60,8 @@ Level rules (HouseViewModel, the spec's tap rules): Home: room or device tap in 
   Device(d, r): other device of r -> Device (R-14.1); other room -> Room (R-14.2); open room -> Home (R-14.3); ground, close, back -> Room(r) (R-5.1, R-4.1). Zone(z) (T11): room tap -> Room; ground, close, back -> Home (R-18.5, R-18.6).
   Reset at any level -> Home + `ResetCamera` (R-7). `focusedRoomId` = the level's room, null at Home and Zone (R-18.4). Viewer `Error` before `Ready` -> FAILED (R-9.1); after `Ready` it is ignored (the bridge restores the picture itself).
   `showReset` = last CameraChanged `isDefault` is false (design decision 11.5); the camera is never restored at start (R-1.2). `showMic` = AppSettings.assistantEnabled (R-12).
+  `weatherVisible` (T9) = level is Home: false at Zone, Room and Device, true again back at Home (R-21.4 to R-21.7); Now sits top left over the house on phone and tablet, never in the panel (R-11.6, R-21.2, R-21.3).
+  HomePanel order (R-20): rooms A to Z first, then the zones at the bottom in creation order (T11).
 Action: `sealed interface HouseAction { OnHouseRoomTap(roomId: String, wasFocused: Boolean); OnHouseDeviceTap(deviceId: String, roomId: String?); data object OnHouseBackgroundTap; OnCameraMoved(isDefault: Boolean, view: ViewerView);
   data object OnHouseReady; data object OnHouseFailed; OnRoomPlaceClick(roomId: String); OnPanelDeviceClick(deviceId: String) /* T7 */; data object OnPanelCloseClick; data object OnBack; data object OnResetClick;
   data object OnRetryHouseClick; data object OnBannerRetryClick; data object OnBannerLogInClick; OnSheetExpandedChange(expanded: Boolean); OnFreeAreaChange(padding: ViewerPadding); data object OnMenuClick; data object OnMicClick;
@@ -157,10 +159,12 @@ T5 Screen   depends: T4   Files: HouseScreen.kt   Covers: R-2.2, R-4.3, R-6.1..R
 T6 Integration   depends: T5   Files: shared/.../AppNavHost.kt, KoinInit.kt, androidApp/src/main/AndroidManifest.xml   Tests (tier 7): HouseViewNavigationTest (HouseRoute is HOME's destination, onOpenMenu opens MenuRoute, onLogInAgain reaches SetupRoute(LOG_IN_AGAIN))
 T7 Room and device content   depends: device-control core tasks, AQ-1   Files: HomePanel/LevelPanelHead callers in HouseContent.kt, HouseViewModel.kt, HouseUiState.kt, HouseAction.kt (OnPanelDeviceClick)   Covers: R-3.2   Tests (tier 4, 5): per new Action; screenshots room-*, device-*
 T8 Quick actions   depends: quick-actions core tasks, AQ-6   Files: QuickActionTileUi.kt, QuickActionTileUiMapper.kt, HomePanel.kt, HouseViewModel.kt, HouseAction.kt   Covers: R-19.3   Tests (tier 4): OnRoomSwitchToggle, OnQuickActionClick, failure -> ShowMessage; (tier 5)
-T9 Weather   depends: weather core tasks   Files: HouseContent.kt, HouseViewModel.kt, HouseEvent.kt, AppNavHost.kt (onOpenForecast)   Covers: R-21.1   Tests (tier 4, 5, 7): OnWeatherClick -> OpenForecast -> forecast route; hidden while zoomed
+T9 Weather   depends: weather core tasks   Files: HouseContent.kt, HouseViewModel.kt, HouseEvent.kt, AppNavHost.kt (onOpenForecast)   Design: Home level (Now on the ground top left, phone and tablet; no NowHead)
+   Covers: R-11.6, R-21.1, R-21.2, R-21.3, R-21.4, R-21.5, R-21.7   Tests (tier 4): OnWeatherClick -> OpenForecast; `weatherVisible` false at Room and Device, true again at Home; (tier 5): Now top left on phone and tablet, no weather inside the panel;
+   (tier 6): `home-rest*-tablet` entries; (tier 7): onOpenForecast reaches the forecast route
 T10 Daylight   depends: daylight core tasks   Files: HouseViewModel.kt, HouseScreen.kt (`setDaylight`), HouseContent.kt (`AppGround(night)`)   Covers: daylight's own ids (its plan)   Tests (tier 4): daylight and night follow the use case
-T11 Zones   depends: zones core tasks, T7   Files: domain (ZoneOverview, observeZones), ZonePanel.kt, HomePanel.kt, HouseViewModel.kt, HouseUiState.kt   Covers: R-15.1..R-15.3, R-18.2, R-18.4..R-18.6, R-20.1, R-20.2
-   Tests (tier 1): order and Whole home left out; (tier 4): OnZonePlaceClick, back and ground from Zone; (tier 5, 6): zone-* and home-nozones-night
+T11 Zones   depends: zones core tasks, T7   Files: domain (ZoneOverview, observeZones), ZonePanel.kt, HomePanel.kt, HouseViewModel.kt, HouseUiState.kt   Covers: R-15.1..R-15.3, R-18.2, R-18.4..R-18.6, R-20.1, R-20.2, R-21.6
+   Tests (tier 1): zone order and Whole home left out; (tier 4): OnZonePlaceClick, back and ground from Zone, `weatherVisible` false at Zone and true again at Home (R-21.6); (tier 5): HomePanel lists the rooms, then the zones at the bottom (R-20.1); (tier 6): zone-*, home-pulled* and home-nozones-night
 T12 Zone scenes   depends: scenes core tasks, T11   Files: ZonePanel.kt, HouseViewModel.kt   Covers: R-18.1   Tests (tier 4): OnSceneClick applies, failure -> ShowMessage; (tier 5)
 T13 Viewer bridge additions   depends: AQ-2 (renderer), foundation F6 extended by one controller function per new bridge call   Files: HouseViewModel.kt, HouseScreen.kt   Covers: R-3.3, R-3.4, R-18.3   Tests (tier 4); viewer checks in the renderer
 T14 Voice   depends: assistant plan   Files: shared/.../AppNavHost.kt (onOpenVoice)   Covers: R-12 (destination)   Tests (tier 7): onOpenVoice reaches the voice route with roomId and deviceId
@@ -179,7 +183,7 @@ No gap is worked around natively (for example drawing over `getScreenPosition`):
 |---|---|---|---|---|
 | E1 | R-1.1, R-11.4 | example home, fake HA connected | launch --wait=8000 | id=house_panel with text=Home; id=house_viewer; no id=house_loading |
 | E2 | R-8.1 | same | launch; capture at once | id=house_loading or id=house_plan shown |
-| E3 | R-11.2, R-16.1, R-20.3 | same | scroll id=house_sheet up --wait=1000 | text=Bathroom, Bedroom, Hall, Living room + kitchen, Office, in this order |
+| E3 | R-11.2, R-16.1, R-20.3 (R-20.1 once T11 is built) | same | scroll id=house_sheet up --wait=1000 | text=Bathroom, Bedroom, Hall, Living room + kitchen, Office, in this order; after T11 any id=house_place_zone_* below Office |
 | E4 | R-17.1, R-4.2 | same | tap id=house_place_room_bedroom --wait=1500; then tap id=house_head_close --wait=1500 | id=house_head text=Bedroom; then text=Home in id=house_panel |
 | E5 | R-2.1 | same | tap id=house_viewer --wait=1500 (centre of the house) | id=house_head shows one room of the example home |
 | E6 | R-13.1, R-13.2 | same | tap id=house_menu; (again after E4's first step) | text=Settings (menu footer) both times |
@@ -203,7 +207,8 @@ No gap is worked around natively (for example drawing over `getScreenPosition`):
 | R-18.1 | T12 | 4, 5 | (T12) |
 | R-19.1, R-19.2, R-19.4 | T1b, T2, T3 | 1, 4, 6 | - |
 | R-19.3 | T8 | 4, 5 | (T8) |
-| R-21.1 | T9 | 4, 5, 7 | (T9) |
+| R-11.6, R-21.1, R-21.2, R-21.3, R-21.4, R-21.5, R-21.7 | T9 | 4, 5, 6, 7 | (T9; weather E5 for R-21.4, R-21.7) |
+| R-21.6 | T11 | 4 | (T11) |
 
 ## Architecture questions
 - AQ-1 [blocking] (T7, and R-18.2 of T11): the room and device levels show device-control's content (its R-1 to R-25) inside house-view's frame, and both designs name a local RoomPanel. Foundation OQ-1 keeps RadiatorPanel, SpeakerPanel, VacuumPanel and

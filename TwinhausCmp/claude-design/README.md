@@ -42,7 +42,7 @@ The design of the app as text: tokens, shared components and one board per scree
 | assistant | as | `design/assistant.jsx` | `design/16-assistant-spec.md` | `design/assistant-brief.md` | R-1 to R-30 of assistant |
 | scenes | sc | `design/scenes.jsx` | `design/14-scenes-spec.md` | `design/scenes-brief.md` | R-1 to R-37 of scenes |
 
-Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is `<section>/<board id>`. Approved ids are never renamed.
+Board id: `<prefix>-<screen>-<state>[-dark][-night][-tablet]` (`-a`, `-b` only while the owner chooses). A board ref is `<section>/<board id>`. Approved ids are never renamed. The house on a board is the committed render of the invented example home (`/docs/images/test-house-home.png`, `test-house-night.png`), by path. No image is stored here.
 ## Commands (from `TwinhausCmp/`)
 ```
 pip install -r claude-design/preview/requirements.txt && python -m playwright install chromium
@@ -52,11 +52,11 @@ python claude-design/preview/shot.py --board layouts/ly-home-rest-night --theme 
 python claude-design/preview/shot.py --serve      # then open http://127.0.0.1:8765/TwinhausCmp/claude-design/design/index.html
 python claude-design/preview/check.py             # before every report
 ```
-The house on a board is the committed render of the invented example home (`/docs/images/test-house-home.png`, `test-house-night.png`), by path. No image is stored here.
 ## Adding a feature
 1. `design/<feature>.jsx` with a head that lists its boards and requirement ids, sample data in constants at the top, `TH.board('<section>', '<id>', {...})` per screen and state.
 2. `design/NN-<feature>-spec.md` and `design/<feature>-brief.md`. One script line in `design/index.html` after the existing features, one row in the table above, one changelog line below. Run `check.py`.
 ## Changelog
+- 2026-11-30 house-view, weather, quick-actions, layouts, shared: spec update (owner): the home panel lists rooms, then zones at the bottom; on a tablet the weather text stands top left over the house as on a phone, out of the panel's head (`hv-home-*-tablet`, `wt-home-*-tablet`, then `qa-home-rest-tablet`, `qa-home-switched-night-tablet`, `ly-home-rest-tablet`, `-night-tablet` redrawn the same way, rooms as `Place`); `NowHead` removed from `shared-house.jsx` (no user left); hidden with a zone open (`hv-zone-*`); forecast boards unchanged, no id changed (`design/02-house-view-spec.md`, 16; `design/11-weather-spec.md`, 11.13; `design/10-quick-actions-spec.md`, 10.9; `design/00-foundation-spec.md`, 9)
 - 2026-11-30 shared, vacuum, automations, assistant: `TimePicker`, `DatePicker` in a sheet (new `shared-pickers.jsx`, board `cp-pickers-states`), used on `vc-schedule-time`, `au-light-time`, `au-holiday-date`; assistant dates "Today", "Yesterday", then written out (OQ-24), the chat under the whole AppBar, the compact AppBar's hairline on `-scrolled`, `-asks` (`design/00-foundation-spec.md`, 8 "Pickers"; `design/16-assistant-spec.md`, 1)
 - 2026-11-30 shared, layouts, device-control, daylight: variants chosen (orchestrator, owner delegated): `ly-home-mixed-night-a` (panels follow the theme), `dc-room-colour-night-b` (a lit head has its lights in the top zone only, the words on the card; `PanelHead band` and `dc-room-colour-night` gone), `dy-home-turn-a`, `dy-home-turned-night-a`; the other variants deleted, ids kept; no `Stepper` (`design/00-foundation-spec.md`, 11.5, 11.6, 11.12)
 - 2026-11-29 assistant: over the house the user's words in the chat's bubble, on their own above the card (outline with `surface` while said, filled once said), new board `as-mic-saying`, 38 boards (orchestrator, owner delegated) (`design/16-assistant-spec.md`, 6); before it, the date in the middle, every time under its message, the bubble's small corner at the bottom right (owner) (`design/16-assistant-spec.md`, 2)

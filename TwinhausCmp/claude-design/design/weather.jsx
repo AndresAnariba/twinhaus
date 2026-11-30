@@ -3,13 +3,15 @@
  * Spec: 11-weather-spec.md. Brief: weather-brief.md.
  * Uses the shared components of window.TH: the frame of a house screen (HouseScreen, with its Sheet
  * and SidePanel), Sheet, Scrim, PanelHead, IconButton, ActionTile, Place, SectionTitle, Text, CanvasText, Icon
- * (with the condition icons, TH.CONDITIONS), and the weather now: Now (ground) and NowHead (panel head).
+ * (with the condition icons, TH.CONDITIONS), and the weather now: Now, on the ground top left of a phone and of a
+ * tablet alike (house-view R-21.2, R-21.3); never in the control panel (house-view R-11.6).
  * Local compositions (spec section 9): NowPlaceholder, Hours, HoursPlaceholder, Forecast, ForecastSheet,
  * HomePanel. The head, the actions, the zones and the rooms of the panel are sample content of
  * house-view with its words; the zones and rooms are the shared Place tiles, as on hv-home-*.
  * These boards replace the sample weather on hv-home-*, hv-loading-*, hv-error-* and ly-home-*.
  * The next 24 hours are not in the home sheet (R-1.4, house-view hv-home-pulled): a tap on the weather
- * text opens them in a sheet of their own over the home view (R-19, house-view R-21).
+ * text opens them in the control panel: a sheet of their own over the home view on a phone, a panel in the home
+ * panel's place on a tablet (R-19, house-view R-21). The text shows only while the whole house is shown (R-1.5 to R-1.7).
  *
  * Boards (requirement ids)
  *   wt-home-content                  phone, home level: the weather now on the ground, it opens (R-1.1, R-1.2, R-3.1, R-4.1, R-6.2, R-7.1, R-13.1, R-14.1, R-14.2, R-19.1)
@@ -18,18 +20,18 @@
  *   wt-home-loading                  before the first values: a placeholder without text, nothing opens (R-15.1)
  *   wt-home-empty                    Home Assistant has no weather entity, nothing opens (R-10.1)
  *   wt-home-offline-night            not connected: the last known weather, greyed (R-11.1)
- *   wt-forecast-content              the weather text tapped: the next 24 hours in a sheet, 24-hour and °C (R-19.1, R-1.3, R-7.2, R-12.1, R-12.2, R-12.3, R-6.2, R-6.4)
+ *   wt-forecast-content              the weather text tapped: the next 24 hours in a sheet, 24-hour and °C (R-19.1, R-19.2, R-1.3, R-7.2, R-12.1, R-12.2, R-12.3, R-6.2, R-6.4)
  *   wt-forecast-content-night        the same at night, 12-hour (the clock says 9:30 PM); the list crosses midnight (R-19.1, R-1.3, R-12, R-6.3)
  *   wt-forecast-imperial             12-hour and °F (R-6.1, R-6.3)
  *   wt-forecast-loading              the hours have not arrived yet (R-15.1)
  *   wt-forecast-nohourly             the integration gives no hourly data (R-8.1, R-8.2)
  *   wt-forecast-offline-night        not connected: the last known hours, greyed (R-11.1)
- *   wt-home-content-tablet           tablet: the weather in the head of the panel beside the model, it opens (R-5.1, R-1.1, R-1.2, R-13.1, R-19.1)
+ *   wt-home-content-tablet           tablet: the weather now top left over the house as on a phone, not in the panel; it opens (R-1.1, R-1.2, R-13.1, R-19.1; house-view R-11.6, R-21.3)
  *   wt-home-content-night-tablet     the same over the night house
- *   wt-home-loading-tablet           the placeholder in the panel (R-15.1)
- *   wt-home-empty-tablet             no weather entity, in the panel (R-10.1)
- *   wt-home-offline-night-tablet     not connected, in the panel (R-11.1)
- *   wt-forecast-content-tablet       tablet: the next 24 hours in a panel in the home panel's place (R-5.1, R-19.1, R-1.3, R-12)
+ *   wt-home-loading-tablet           the placeholder on the ground (R-15.1)
+ *   wt-home-empty-tablet             no weather entity, the line on the ground (R-10.1)
+ *   wt-home-offline-night-tablet     not connected, on the ground under the banner (R-11.1)
+ *   wt-forecast-content-tablet       tablet: the next 24 hours in the control panel, in the home panel's place (R-19.1, R-19.2, R-1.3, R-12)
  *   wt-forecast-content-night-tablet the same at night, 12-hour
  *   wt-forecast-loading-tablet       tablet: the hours have not arrived yet (R-15.1)
  *   wt-forecast-nohourly-tablet      tablet: the integration gives no hourly data, the panel at full height (R-8.1, R-8.2)
@@ -40,7 +42,7 @@
  */
 (function () {
   const v = TH.v;
-  const { Icon, Text, IconButton, SectionTitle, ActionTile, Place, PanelHead, CanvasText, Sheet, SidePanel, Scrim, HouseScreen, Now, NowHead } = TH;
+  const { Icon, Text, IconButton, SectionTitle, ActionTile, Place, PanelHead, CanvasText, Sheet, SidePanel, Scrim, HouseScreen, Now } = TH;
 
   /* ---- The words ----------------------------------------------------------------------------------- */
   const COPY = {
@@ -117,30 +119,17 @@
      stale: a last known value. The words stay readable, the icon steps back (foundation, section 8). */
   const stepBack = (stale) => ({ display: 'flex', opacity: stale ? v('opacity-disabled') : 1 });
 
-  /* ---- The weather now: the shared Now (ground) and NowHead (panel head), with this sample's words -------- */
+  /* ---- The weather now: the shared Now on the ground, with this sample's words ----------------------------- */
   const nowOf = (time, units = METRIC) => {
     const now = NOW[time];
     const wind = now.wind[units.wind];
     return { temperature: now[units.temp], condition: now.condition, word: WORD[now.condition], detail: COPY.wind + ' ' + wind, line: WORD[now.condition] + COPY.windAfter + wind };
   };
-  const atEnd = { flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' };
 
   /* Before the first values (R-15): bars where the words will stand, no text; the figure's place stays empty. */
   const bar = (width, height, tone) => <div style={{ width: width, height: v(height), borderRadius: v('radius-xs'), background: v(tone) }} />;
   const twoWords = 'calc(2 * ' + v('space-12') + ')';
-  function NowPlaceholder({ head }) {
-    if (head) {
-      return (
-        <div style={atEnd}>
-          <Text role="headline">{'\u00A0'}</Text>
-          {/* The caption's line, so the placeholder is as tall as NowHead and the panel does not move. */}
-          <Text role="caption" style={{ marginTop: v('space-1'), position: 'relative', width: twoWords }}>
-            {' '}
-            <div style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)' }}>{bar(twoWords, 'space-2', 'fill')}</div>
-          </Text>
-        </div>
-      );
-    }
+  function NowPlaceholder() {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: v('space-4'), height: v('size-row') }}>
         <div style={{ width: v('size-row') }} />
@@ -215,9 +204,9 @@
   /* The sheet stands under the weather that opened it (spec section 5): its top edge space-4 under the
      weather's line, so the figure stays whole above it, on the scrim. On a phone what is left for the
      content is the window less that top, the sheet's handle zone and its lower padding. On a tablet the
-     weather stands in the panel's head, so the hours open in a panel in the panel's own place, over the
-     scrim, like the menu on the other side (house-view hv-menu-open-tablet); its edge cuts the list. The
-     panel has the home panel's full height in every state, so it covers the home panel whole. */
+     weather stands on the ground top left as on a phone, and the hours open in the control panel: a panel
+     in the home panel's own place, over the scrim (R-19.2); its edge cuts the list. The panel has the home
+     panel's full height in every state, so it covers the home panel whole. */
   const underControls = 'calc(' + v('board-status') + ' + ' + v('space-2') + ' + ' + v('size-control') + ')';
   const place = {
     rest: 'calc(' + underControls + ' + ' + v('space-4') + ')',
@@ -243,31 +232,27 @@
   }
 
   /* ---- The home panel ---------------------------------------------------------------------------- */
-  /* tablet: the weather now in the head, then the actions, the zones and the rooms (R-5; house-view R-15 to
-     R-20). The phone's sheet at rest has the head and the actions. The next 24 hours are in neither (R-1.4):
-     they open from the weather. The zones and rooms are house-view's entries, the shared Place tiles (a zone
-     opens, a room has the switch of its lamps), laid out as house-view lays them (spec section 6). */
-  function HomePanel({ time, weather = 'content', units, stale, tablet }) {
-    const state = stale ? COPY.stale : HOME[time];
-    const summary = tablet && weather === 'empty' ? <span>{state}<br />{COPY.none}</span> : state;
-    const now = !tablet || weather === 'empty' ? null
-      : weather === 'loading' ? <NowPlaceholder head /> : <NowHead now={nowOf(time, units)} stale={stale} />;
+  /* The panel of house-view, without the weather (R-1.4; house-view R-11.5, R-11.6): the head and the actions;
+     tablet: then the rooms A to Z and the zones at the bottom (house-view R-15 to R-20). The phone's sheet at
+     rest has the head and the actions. The zones and rooms are house-view's entries, the shared Place tiles (a
+     zone opens, a room has the switch of its lamps), laid out as house-view lays them (spec section 6). */
+  function HomePanel({ time, stale, tablet }) {
     const look = stale ? 'stale' : 'default';
     const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: v('space-2'), padding: '0 ' + v('space-6') };
     return (
       <div style={{ paddingBottom: tablet ? v('space-4') : 0 }}>
-        <PanelHead title={HOME.title} summary={summary} trailing={now} />
+        <PanelHead title={HOME.title} summary={stale ? COPY.stale : HOME[time]} />
         <div style={grid}>
           {ACTIONS.map((action) => <ActionTile key={action.label} icon={action.icon} label={action.label} state={stale ? 'disabled' : 'default'} />)}
         </div>
-        {tablet ? <SectionTitle>{COPY.zones}</SectionTitle> : null}
-        {tablet ? <div style={grid}>{ZONES.map((zone) => <Place key={zone.name} name={zone.name} lights={lightsOf(zone.rooms, time)} state={look} />)}</div> : null}
         {tablet ? <SectionTitle>{COPY.rooms}</SectionTitle> : null}
         {tablet ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: v('space-2'), padding: '0 ' + v('space-6') }}>
             {ROOMS.map((room) => <Place key={room.key} name={room.name} lights={lightsOf([room.key], time)} lamps state={look} />)}
           </div>
         ) : null}
+        {tablet ? <SectionTitle>{COPY.zones}</SectionTitle> : null}
+        {tablet ? <div style={grid}>{ZONES.map((zone) => <Place key={zone.name} name={zone.name} lights={lightsOf(zone.rooms, time)} state={look} />)}</div> : null}
       </div>
     );
   }
@@ -279,8 +264,8 @@
   const offline = { stale: true, banner: 'offline', mic: 'disabled' };
   const whole = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
 
-  /* Phone: the weather now stands on the ground, top left under the buttons; under the banner's line when
-     there is one. A tap on it opens the next 24 hours (R-19); on the placeholder and on "No weather in Home
+  /* Phone and tablet: the weather now stands on the ground, top left under the buttons; under the banner's line
+     when there is one. A tap on it opens the next 24 hours (R-19); on the placeholder and on "No weather in Home
      Assistant" a tap is a tap on the ground (OQ-14). */
   function onGround(time, weather, units, stale) {
     const what = weather === 'loading' ? <NowPlaceholder />
@@ -295,11 +280,13 @@
   );
   const homePhone = (time, state = {}, hours) => () => (
     <HouseScreen time={time} onCanvas={onGround(time, state.weather, state.units, state.stale)} over={hours ? opened(time, state, hours) : null} {...(state.stale ? offline : null)}>
-      <HomePanel time={time} {...state} />
+      <HomePanel time={time} stale={state.stale} />
     </HouseScreen>
   );
   const homeTablet = (time, state = {}, hours) => () => (
-    <HouseScreen tablet time={time} over={hours ? opened(time, state, hours, true) : null} {...(state.stale ? offline : null)}><HomePanel time={time} tablet {...state} /></HouseScreen>
+    <HouseScreen tablet time={time} onCanvas={onGround(time, state.weather, state.units, state.stale)} over={hours ? opened(time, state, hours, true) : null} {...(state.stale ? offline : null)}>
+      <HomePanel time={time} tablet stale={state.stale} />
+    </HouseScreen>
   );
 
   TH.board('weather', 'wt-home-content', phone('Home level: the weather now, it opens', 'R-1.1, R-1.2, R-3.1, R-4.1, R-6.2, R-7.1, R-13.1, R-14.1, R-14.2, R-19.1', 'day', homePhone('day')));
@@ -309,19 +296,19 @@
   TH.board('weather', 'wt-home-empty', phone('Home level: no weather in Home Assistant', 'R-10.1', 'day', homePhone('day', { weather: 'empty' })));
   TH.board('weather', 'wt-home-offline-night', phone('Home level, not connected', 'R-11.1', 'night', homePhone('night', { stale: true })));
 
-  TH.board('weather', 'wt-forecast-content', phone('Weather text tapped: the next 24 hours', 'R-19.1, R-1.3, R-7.2, R-12.1, R-12.2, R-12.3, R-6.2, R-6.4', 'day', homePhone('day', {}, 'content')));
+  TH.board('weather', 'wt-forecast-content', phone('Weather text tapped: the next 24 hours', 'R-19.1, R-19.2, R-1.3, R-7.2, R-12.1, R-12.2, R-12.3, R-6.2, R-6.4', 'day', homePhone('day', {}, 'content')));
   TH.board('weather', 'wt-forecast-content-night', phone('The next 24 hours, night: 12-hour, °C', 'R-19.1, R-1.3, R-12.1, R-12.2, R-12.3, R-6.3', 'night', homePhone('night', { units: NIGHT }, 'content')));
   TH.board('weather', 'wt-forecast-imperial', phone('The next 24 hours: 12-hour, °F', 'R-6.1, R-6.3', 'day', homePhone('day', { units: IMPERIAL }, 'content')));
   TH.board('weather', 'wt-forecast-loading', phone('The next 24 hours: before they arrive', 'R-15.1', 'day', homePhone('day', {}, 'loading')));
   TH.board('weather', 'wt-forecast-nohourly', phone('The next 24 hours: no hourly data', 'R-8.1, R-8.2', 'day', homePhone('day', {}, 'nohourly')));
   TH.board('weather', 'wt-forecast-offline-night', phone('The next 24 hours, not connected', 'R-11.1', 'night', homePhone('night', { units: NIGHT, stale: true }, 'content')));
 
-  TH.board('weather', 'wt-home-content-tablet', tablet('Home level, tablet: the weather in the panel, it opens', 'R-5.1, R-1.1, R-1.2, R-13.1, R-19.1', 'day', homeTablet('day')));
-  TH.board('weather', 'wt-home-content-night-tablet', tablet('Home level, tablet, night', 'R-5.1, R-1.1, R-1.2', 'night', homeTablet('night')));
+  TH.board('weather', 'wt-home-content-tablet', tablet('Home level, tablet: the weather top left, it opens', 'R-1.1, R-1.2, R-13.1, R-19.1, house-view R-11.6, R-21.3', 'day', homeTablet('day')));
+  TH.board('weather', 'wt-home-content-night-tablet', tablet('Home level, tablet, night', 'R-1.1, R-1.2, house-view R-21.3', 'night', homeTablet('night')));
   TH.board('weather', 'wt-home-loading-tablet', tablet('Home level, tablet: before the first values', 'R-15.1', 'day', homeTablet('day', { weather: 'loading' })));
   TH.board('weather', 'wt-home-empty-tablet', tablet('Home level, tablet: no weather in Home Assistant', 'R-10.1', 'day', homeTablet('day', { weather: 'empty' })));
   TH.board('weather', 'wt-home-offline-night-tablet', tablet('Home level, tablet, not connected', 'R-11.1', 'night', homeTablet('night', { stale: true })));
-  TH.board('weather', 'wt-forecast-content-tablet', tablet('Tablet: the next 24 hours', 'R-5.1, R-19.1, R-1.3, R-12', 'day', homeTablet('day', {}, 'content')));
+  TH.board('weather', 'wt-forecast-content-tablet', tablet('Tablet: the next 24 hours in the control panel', 'R-19.1, R-19.2, R-1.3, R-12', 'day', homeTablet('day', {}, 'content')));
   TH.board('weather', 'wt-forecast-content-night-tablet', tablet('Tablet: the next 24 hours, night', 'R-19.1, R-1.3, R-12', 'night', homeTablet('night', { units: NIGHT }, 'content')));
   TH.board('weather', 'wt-forecast-loading-tablet', tablet('Tablet: the next 24 hours before they arrive', 'R-15.1', 'day', homeTablet('day', {}, 'loading')));
   TH.board('weather', 'wt-forecast-nohourly-tablet', tablet('Tablet: no hourly data', 'R-8.1, R-8.2', 'day', homeTablet('day', {}, 'nohourly')));

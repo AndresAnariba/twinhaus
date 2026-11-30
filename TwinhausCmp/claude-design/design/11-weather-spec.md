@@ -8,7 +8,7 @@ R-1.4 is drawn by `hv-home-pulled`, the home sheet without the hours. R-3 and R-
 leaving things out). R-17 was removed by the spec update of 2026-11-29.
 New tokens: none.
 New components: moved to the shared files 2026-11-29 (section 9): the 14 condition icons in
-`icons.jsx` (`Icon name=<condition>`, `TH.CONDITIONS`), `Now` and `NowHead` in
+`icons.jsx` (`Icon name=<condition>`, `TH.CONDITIONS`), `Now` in
 `shared-house.jsx`. Local: `NowPlaceholder`, `Hours`, `HoursPlaceholder`, `Forecast`,
 `ForecastSheet`, `HomePanel`; the home panel's entries are the shared `Place` (house-view's tile,
 moved 2026-11-29).
@@ -16,7 +16,10 @@ Status: drawn 2026-11-29; design review round 1 worked in (section 11.9). Spec u
 2026-11-29 (R-1.4, R-19): the hours left the home sheet and open from the weather text
 (sections 5, 6, 8; 11.10); boards `wt-pulled-*`, `wt-home-nohourly-tablet` and
 `wt-hours-content-tablet` removed, `wt-forecast-*` added; owner-update review round 1 worked
-in (11.12); waits for the owner.
+in (11.12). Spec update 2026-11-30 (R-1.5 to R-1.7, R-19.2; house-view R-11.6, R-20, R-21):
+on a tablet the weather now stands on the ground top left as on a phone, out of the panel's
+head; it is hidden while a room, a device or a zone is open; the panel lists rooms, then zones
+(sections 1, 3, 6, 7; 11.13); no id changed; waits for the owner.
 
 Sections: 1 Where the weather stands, 2 Conditions, 3 The weather now, 4 The next 24 hours,
 5 Phone, 6 Tablet, 7 Loading, missing and not connected, 8 Interactions and motion,
@@ -30,10 +33,11 @@ R-15 to R-20; section 6 here).
 
 | Part | Phone | Tablet (width 840 and more) |
 |---|---|---|
-| the weather now | on the ground, top left under the menu button (foundation 11.2; app OQ-14) | in the head of the panel, at the end of the line of "Home" (R-5) |
-| the next 24 hours | a sheet of their own over the home view, opened by a tap on the weather now (R-19); never in the home sheet (R-1.4) | a panel in the place of the home panel, over the scrim, opened by a tap on the weather in its head |
+| the weather now | on the ground, top left under the menu button (foundation 11.2; app OQ-14; house-view R-21.2) | the same: on the ground, top left under the menu button, never in the control panel (house-view R-11.6, R-21.3) |
+| the next 24 hours | a sheet of their own over the home view, opened by a tap on the weather now (R-19); never in the home sheet (R-1.4) | in the control panel: a panel in the place of the home panel, over the scrim, opened by a tap on the weather now (R-19.2) |
 
-Home level only (R-16). There is nothing of the weather in the model: no rain, snow, clouds
+Only while the whole house is shown (R-1, R-16): hidden when a room, a device or a zone is
+open (R-1.5 to R-1.7), back when the whole house is. There is nothing of the weather in the model: no rain, snow, clouds
 or wind (R-3), and no control that sets weather or sun (R-4). The weather has no colour: the
 only colour on a screen stays the state of the home.
 
@@ -54,8 +58,8 @@ Home Assistant's condition:
 | `snowy-rainy` | Sleet | | |
 
 The icons are drawn like the shared set (foundation, section 6): 24 grid, line only,
-`icon-stroke`, round caps, the ink of the word beside them; `size-icon-sm` everywhere, and
-`size-icon` beside the figure in the tablet's head. `sunny` is the shared `sun`.
+`icon-stroke`, round caps, the ink of the word beside them; `size-icon-sm` everywhere.
+`sunny` is the shared `sun`.
 
 - Eight of them are one small cloud in the upper two thirds of the grid; what falls has the
   lower third and tells them apart at 20 dp: `rainy` two strokes, `pouring` three longer
@@ -67,30 +71,25 @@ The icons are drawn like the shared set (foundation, section 6): 24 grid, line o
 - `exceptional` is weather out of the ordinary, not a failure: the full cloud with the mark
   inside it. The ring or the triangle with a mark stay the app's own signs for an error.
 
-## 3 The weather now (`Now`, `NowHead`)
+## 3 The weather now (`Now`)
 
-On the ground of a phone (`Now`): one line of three parts, centred on each other: the
+On the ground of a phone and of a tablet (`Now`): one line of three parts, centred on each other: the
 temperature in `display`; `space-4` beside it the condition (icon, `space-2`, the word in
 `body`) and under it, `space-1`, the wind in `caption`: "Wind 14 km/h". The whole is
 `size-row` high. Ink `on-canvas`, the wind `on-canvas-secondary`: it follows the house.
 `space-2` after the words, centred on them, the `chevron` that says it opens (section 5).
 
-In the head of the tablet's panel (`NowHead`, the `trailing` of `PanelHead`): right-aligned,
-the icon (`size-icon`) and `space-2` beside it the temperature in `headline` on the line of
-"Home"; under it, `space-1`, one line in `caption`, `text-secondary`, on the summary's
-line: "Rainy, wind 14 km/h". `display` stays the ground's: in the panel the home is the
-largest thing. A long summary wraps beside it (not drawn: house-view's summaries fit on one
-line beside it, `wt-home-content-night-tablet`). `space-2`
-after the block, centred on it, the `chevron` in `text-tertiary` (section 6).
+Until 2026-11-30 the tablet drew the weather in the head of its panel (`NowHead`); the owner
+moved it to the ground as on a phone (11.13). The shared `NowHead` is no longer used here.
 
-- The condition's word has the type of running text everywhere (`body`, or `caption` in
-  the head), never `label`: the weather opens something, but it is not a button; its sign
+- The condition's word has the type of running text everywhere (`body`),
+  never `label`: the weather opens something, but it is not a button; its sign
   is the chevron (R-19).
 - Temperature without decimals and without a unit letter (foundation, section 4): `7°`,
   `45°`. Below zero with a real minus sign. The unit is the one of Settings > Units (R-6).
 - Wind in the unit of Settings: `km/h`, `m/s` or `mph`, a whole number (R-13).
 - Home Assistant gives no wind speed: the wind is left out; on the ground the condition
-  stands centred beside the figure, in the head the line is the word alone (R-13.1 asks for
+  stands centred beside the figure (R-13.1 asks for
   the wind only when there is one). Not drawn.
 
 ## 4 The next 24 hours (`Hours`, `wt-hours-content`, `wt-hours-imperial`)
@@ -135,8 +134,8 @@ Under the caption "Next 24 hours" (`SectionTitle`): a table without rules, one r
   the weather moves under it (`wt-home-offline-night`).
 - When the model is zoomed by hand it runs under that place and the weather leaves
   (`hv-home-zoomed`, `02-house-view-spec.md`); it is back with the default framing.
-- The home sheet has no weather: at rest the head and the actions, pulled up the zones and
-  the rooms (`hv-home-pulled`, R-1.4, house-view R-11.5).
+- The home sheet has no weather: at rest the head and the actions, pulled up the rooms and
+  the zones at the bottom (`hv-home-pulled`, R-1.4, house-view R-11.5).
 - The sign that the weather opens: the shared `chevron` at `size-icon-sm`, `space-2` after
   the words (condition and wind), centred on them, in `on-canvas-secondary`. It is the same
   sign a row that opens carries; no pill, no underline, no button. The whole block is the
@@ -158,30 +157,31 @@ close button (`IconButton close`, `fill`), then the table of section 4 without i
 
 ## 6 Tablet (`wt-home-*-tablet`, `wt-forecast-*-tablet`)
 
-The panel beside the model, from the top: `PanelHead` "Home" with the weather now at its
-end (section 3) and the chevron after it (`text-tertiary`, as on a zone's tile), the
-actions, "Zones", "Rooms". The panel has no hours (OQ-13). Nothing of the weather stands on the
-ground on a tablet (R-5.1).
+The weather now stands on the ground, top left under the menu button, as on a phone (section 3;
+house-view R-21.3): left `space-6`, `space-4` under the row of the menu button, under the
+banner's line when not connected. It stands in the model's area, clear of the house at the
+default framing. The panel beside the model has no weather (house-view R-11.6): `PanelHead`
+"Home" with its summary, the actions, "Rooms", "Zones". The panel has no hours (OQ-13).
 
 Around the weather the panel is house-view's (`hv-home-rest-tablet`): the summary "Lights off,
 heating off" by day and "3 lights on, heating in 4 rooms" at night, the actions "All lights
 off", "Radiators to low", "Pause speakers", "Vacuum to dock", the zones in the order they were
-made (each opens), the rooms A to Z (each with the switch of its lamps; at night Bedroom and
-Living room on). The entries are the shared `Place` tiles, laid out as on `hv-home-rest-tablet`
-(zones in two columns, rooms one under the other, gap `space-2`, `space-4` under the last; on
+made (each opens) at the bottom, under the rooms A to Z (each with the switch of its lamps; at
+night Bedroom and Living room on). The entries are the shared `Place` tiles, laid out as on
+`hv-home-rest-tablet` (rooms one under the other, zones in two columns, gap `space-2`, `space-4` under the last; on
 their light at night, grey and with the switches disabled when not connected): the panel is
 house-view's, pixel for pixel.
 
 | Board | What is shown | Scenario |
 |---|---|---|
-| `wt-home-content-tablet`, `-night-tablet` | the panel at its start | R-5.1, R-1.1, R-1.2, R-13.1, R-19.1 |
-| `wt-forecast-content-tablet`, `-night-tablet` | the weather tapped: "Next 24 hours" as a panel in the home panel's place, over the scrim, its lower edge cutting the list | R-5.1, R-19.1, R-1.3, R-12 |
+| `wt-home-content-tablet`, `-night-tablet` | the weather now on the ground top left, the panel at its start without weather | R-1.1, R-1.2, R-13.1, R-19.1; house-view R-11.6, R-21.3 |
+| `wt-forecast-content-tablet`, `-night-tablet` | the weather tapped: "Next 24 hours" in the control panel, a panel in the home panel's place, over the scrim, its lower edge cutting the list | R-19.1, R-19.2, R-1.3, R-12 |
 | `wt-forecast-loading-tablet`, `-nohourly-tablet`, `-offline-night-tablet` | the phone's states of section 7 in the panel: the rows to come cut by its edge; "Hourly forecast not available" under the head (`body`, `text-secondary`, `space-6` gutter) in the full-height panel; the last known hours under "Last known states" | R-15.1, R-8.1, R-8.2, R-11.1 |
 | `wt-home-loading-tablet`, `-empty-tablet`, `-offline-night-tablet` | section 7 | R-10, R-11, R-15 |
 
 The opened hours are a `SidePanel` with the same head and table as the phone's sheet. It
-lies where the home panel is, because that is where the tap was, and the scrim covers the
-model and the home panel beside it, like the menu on the other side (`hv-menu-open-tablet`).
+lies where the home panel is, because the owner wants the hours in the control panel
+(R-19.2), and the scrim covers the model, the weather on the ground and the home panel beside it, like the menu on the other side (`hv-menu-open-tablet`).
 It is a `SidePanel` without `fit` in every state, the home panel's full height, so it covers
 the home panel whole; with no hourly data the rest of it stays empty under its line. A short
 panel would leave the lower part of the home panel showing under it on the scrim: two panels
@@ -193,10 +193,10 @@ Between 600 and 839 wide the phone layout is used (foundation, section 9).
 
 | State | The weather now | The next 24 hours | Scenario |
 |---|---|---|---|
-| before the first values | no block and no text, and no chevron: nothing opens (OQ-14). Ground: two bars in the place of the condition and the wind (`space-3` and `space-2` high, `on-canvas-fill`), the figure's place left empty, `size-row` wide. Head of the panel: one bar on the summary's line (`space-2` high, `fill`), the figure's line empty | the weather now is there, the hours are not yet (`wt-forecast-loading`): under the sheet's head the rows that will come, three bars a row (hour, word, temperature) in the table's columns and pitch, one fill (`fill`); 24 rows, cut by the edge like the list | R-15.1 |
-| no weather entity | "No weather in Home Assistant", `caption`, secondary ink, no chevron: nothing opens (OQ-14). Ground: in the place of the figure (`on-canvas-secondary`). Panel: a second line of the head's summary (`text-secondary`), so it belongs to the head | nothing opens | R-10.1 |
+| before the first values | no block and no text, and no chevron: nothing opens (OQ-14). Ground: two bars in the place of the condition and the wind (`space-3` and `space-2` high, `on-canvas-fill`), the figure's place left empty, `size-row` wide; the same on a tablet | the weather now is there, the hours are not yet (`wt-forecast-loading`): under the sheet's head the rows that will come, three bars a row (hour, word, temperature) in the table's columns and pitch, one fill (`fill`); 24 rows, cut by the edge like the list | R-15.1 |
+| no weather entity | "No weather in Home Assistant", `caption`, secondary ink, no chevron: nothing opens (OQ-14). On the ground, phone and tablet: in the place of the figure (`on-canvas-secondary`) | nothing opens | R-10.1 |
 | no hourly data | as always, with the chevron | the sheet opens with "Hourly forecast not available", `body`, `text-secondary`, in the place of the table (`wt-forecast-nohourly`) | R-8.1, R-8.2 |
-| not connected | the last known values: figure and word in the secondary ink, the icon at `opacity-disabled`, the chevron stays. On a phone it moves under the banner's line | the last known hours open (OQ-15): every word and temperature `text-secondary`, the icons at `opacity-disabled`, the head's summary "Last known states" (`wt-forecast-offline-night`) | R-11.1 |
+| not connected | the last known values: figure and word in the secondary ink, the icon at `opacity-disabled`, the chevron stays. It moves under the banner's line | the last known hours open (OQ-15): every word and temperature `text-secondary`, the icons at `opacity-disabled`, the head's summary "Last known states" (`wt-forecast-offline-night`) | R-11.1 |
 
 The figure's width is not known before its value, so the bars on the ground stand where
 the words of a one-digit temperature will; with two digits they move by one digit's width.
@@ -214,7 +214,7 @@ below its contrast, icons step back, the panel says "Last known states", the mod
 
 - A tap on the weather now opens the next 24 hours (R-19.1, house-view R-21.1): on a phone
   the sheet, on a tablet the panel. On the placeholder and on "No weather in Home
-  Assistant" a tap does nothing (OQ-14); on a phone it is a tap on the ground.
+  Assistant" a tap does nothing (OQ-14); it is a tap on the ground.
 - Pressed: the weather block scales to `press-scale` in `dur-press`; no fill appears behind it.
 - Close: the close button, back, or a tap on the scrim; the home view is as it was (OQ-12).
   The sheet has no handle and cannot be dragged, as "All speakers".
@@ -223,7 +223,9 @@ below its contrast, icons step back, the panel says "Last known states", the mod
 - The hours are fetched again when the app comes to the foreground and once an hour while it
   is open (R-18); an open list is replaced in place, without a spinner.
 - Opening a room or a device: the weather leaves the ground with the camera move and is not
-  in the room's or the device's panel (R-16.1, R-16.2).
+  in the room's or the device's panel (R-1.5, R-1.6, R-16.1, R-16.2). Opening a zone (the
+  camera stays): the weather leaves the ground too (R-1.7; `hv-zone-*`). It is back when the
+  whole house is shown again.
 - Motion: a new value replaces the old one without animation. Placeholder to values, values
   to greyed, and the weather leaving or returning on the ground: a cross-fade in `dur-state`.
   The placeholder does not pulse. The sheet rises from the bottom and the scrim fades in, in
@@ -233,16 +235,14 @@ below its contrast, icons step back, the panel says "Last known states", the mod
 ## 9 Local compositions and shared changes
 
 Shared since 2026-11-29: the condition icons (`icons.jsx`, `Icon name=<condition>`; `sunny`
-is `sun`), `Now` and `NowHead` (`shared-house.jsx`; `now` = `{ temperature, condition, word,
+is `sun`), `Now` (`shared-house.jsx`; `now` = `{ temperature, condition, word,
 detail, line }`, `stale`, and `plain` for daylight's twilight, where the second line takes the
 first ink). `weather.jsx` builds `now` from its sample data and the units (`nowOf`).
 
-Local in `weather.jsx`: `NowPlaceholder` (in the panel head as tall as `NowHead`: a `headline`
-line, `space-1`, then a `caption` line with the bar centred in it, so the panel's content does
-not move when the values arrive), `Hours`,
+Local in `weather.jsx`: `NowPlaceholder` (on the ground, section 7), `Hours`,
 `HoursPlaceholder`, `Forecast` (the list under its caption, for the column boards),
 `ForecastSheet` (the shared `Sheet` or `SidePanel` with `PanelHead` and the table),
-`HomePanel` (head, actions, zones and rooms are sample content of house-view, section 6).
+`HomePanel` (head, actions, rooms and zones are sample content of house-view, section 6).
 
 House-view's `Place` (a room or a zone on its light) has two users now that these boards draw the
 home panel's entries; by the rule of two it moved to `shared-ui.jsx` (2026-11-29), and
@@ -260,7 +260,7 @@ Shared changes asked for:
 | `icons.jsx`: the 14 condition icons of `weather.jsx` (`GLYPH`), and `fd-icons-set` | the foundation keeps every icon in the one set; `ConditionIcon` then becomes `Icon` | made 2026-11-29; `fd-icons-set` shows them as a second group |
 | `shared-house.jsx`: `Now` and `NowHead` with their chevron | house-view draws the weather text and its chevron on every home board (R-21). Rule of two | made 2026-11-29; house-view now shows the condition icon. `NowPlaceholder` stays local (one user) |
 | `layouts.jsx` (`ly-home-*`), `daylight.jsx`: the local `Weather` | it stacked figure, word and a detail; the real one is section 3, with the chevron | made 2026-11-29: both use `Now`; daylight's twilight passes `plain` |
-| `ly-home-rest-tablet`, `-night-tablet`, `qa-home-*-tablet` | on a tablet the weather is in the head of the panel (`NowHead`), not on the ground (R-5) | made 2026-11-29 (`ly-*`, then `qa-home-*-tablet`) |
+| `ly-home-rest-tablet`, `-night-tablet`, `qa-home-*-tablet` | on a tablet the weather is in the head of the panel (`NowHead`), not on the ground (R-5) | made 2026-11-29 (`ly-*`, then `qa-home-*-tablet`); undone 2026-11-30 (house-view R-11.6, R-21.3): the weather on the ground (`Now`); `NowHead` had no user left and was removed from `shared-house.jsx` |
 | `02-house-view-spec.md`, section 9, and `00-foundation-spec.md`, section 9 | "text on the ground" is the phone's; say so | foundation made 2026-11-29; house-view section 9 updated |
 | `shared-ui.jsx`: house-view's `Place` | the home panel's zones and rooms on `wt-home-*-tablet` are house-view's tiles, not `Row`s. Rule of two | made 2026-11-29; `HomePanel` uses it, `Row` and `Switch` left this file |
 
@@ -281,8 +281,9 @@ weather.
    (11.10). The home sheet at rest stays the four actions.
 2. The weather now is one line, not the stack of the first sample: it is `size-row` high
    instead of 110, so it clears the model also under the connection banner.
-3. Tablet: now stands in the head of the panel; the hours open from it in a panel in the
-   home panel's place (OQ-13: the panel itself has no hours since 2026-11-29).
+3. Tablet: now stands on the ground top left, as on a phone (since 2026-11-30, 11.13); the
+   hours open from it in the control panel, in the home panel's place (OQ-13: the panel
+   itself has no hours since 2026-11-29).
 4. Every hour repeats its word ("Clear" six times in a row at night). R-14 asks for icon and
    word wherever a condition is shown, so the boards follow it. Quieter would be the word
    only where the condition changes; that needs a change of R-14. For the owner.
@@ -324,3 +325,13 @@ weather.
     list follows the clock: 12-hour from 10 PM under "9:30" (section 4), since the frame's
     time is shared and fixed; (open note) with house-view's night summary the head no longer
     wraps on `wt-home-content-night-tablet`, so actions and rooms stand as by day.
+13. Spec update 2026-11-30 (owner: "in tablet, the weather should also look like in phone. So
+    at the top left of the screen, not inside the control panel"; house-view R-11.6, R-20,
+    R-21; weather R-1.5 to R-1.7, R-19.2): `wt-home-*-tablet` show the weather on the ground
+    top left, `Now` and `NowPlaceholder` as on a phone, "No weather in Home Assistant" on the
+    ground; the panel's head is plain and lists rooms, then zones. The forecast boards did
+    not change (the hours already open in the control panel). Open: weather R-5 ("the panel
+    beside the model ... SHALL show the weather") still stands and contradicts house-view
+    R-11.6; the boards follow the owner's words and R-11.6. `ly-home-*-tablet` and
+    `qa-home-*-tablet` were redrawn the same day; `NowHead` had no user left and was removed
+    from `shared-house.jsx`.

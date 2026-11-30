@@ -211,7 +211,7 @@ files built locally (rule of two). Every part has a specimen on the `cp-*` board
 | `SkeletonRows icon={false}` | `cp-placeholder-states` | rows that will have no leading icon |
 | `Dialog cancel={null}`, `loading` | `cp-feedback-kinds` | a notice with one button; a confirm that waits: spinner in the button, the way out disabled |
 | icons `previous`, `next` | `fd-icons-set` | a bar and a triangle, line only |
-| icons of the weather conditions, `Now`, `NowHead` (2026-11-29) | `fd-icons-set`, `wt-home-*`, `ly-home-*` | moved from weather (`11-weather-spec.md`, sections 2, 3, 9): the weather now on the ground of a phone and in the head of the tablet's panel, with its chevron; `stale`, `plain` |
+| icons of the weather conditions, `Now` (2026-11-29) | `fd-icons-set`, `wt-home-*`, `ly-home-*` | moved from weather (`11-weather-spec.md`, sections 2, 3, 9): the weather now on the ground top left, phone and tablet, with its chevron; `stale`, `plain`. `NowHead` (the weather in the tablet panel's head) removed 2026-11-30: since house-view R-11.6 the weather is never in the panel |
 | `StatusBar veil`, token `canvas-veil` | `cp-frame-zoomed`, `-night-tablet` | section 9 |
 | `House view opacity` | `cp-frame-zoomed` | `view` = `{ x, y, zoom }`: a stand-in for the viewer's room and device cameras on the example home's render; not a design value |
 | `Sheet mic notice narrow` | `cp-frame-zoomed`, `hv-room-portrait-tablet` | the mic and a snackbar ride on the sheet's edge, `space-4` above it, the notice centred on the mic; `narrow`: `content-max` plus two gutters, centred |
@@ -273,7 +273,9 @@ House screens (`ly-home-rest`, `-night`, `-tablet`, `-night-tablet`, `ly-home-of
   banner has 328 and still fits on one line; in a longer language it wraps inside its line and
   never meets the buttons.
 - Text on the ground (the weather at home level, `Now`) stands top left under the buttons, never
-  on the model. Phone only: on a tablet the weather is in the head of the panel (`NowHead`).
+  on the model, on a phone and on a tablet alike; never in the panel (house-view R-11.6, R-21.3;
+  2026-11-30). On the tablet's home panel the entries follow house-view: actions, rooms, then
+  the zones at the bottom (`ly-home-rest-tablet`, sample content).
 - Phone: the panel is a `Sheet`, at rest `sheet-peek` high; pulled up it covers the model.
   The mic floats above it, right. Tablet (width 840 and more): the panel is a `SidePanel`
   of `panel-width`, a card with `space-4` around it; the mic stands at the bottom right of
@@ -315,6 +317,9 @@ The content inside the panel and the page on the `ly-*` boards is sample content
 | `#FFD9A8` | `components.jsx` | sample lamp light (device data), warm white |
 | `#FFF4E8` | `components.jsx` | sample lamp light, neutral white |
 | `#FF9A6B` | `components.jsx` | sample lamp light, amber |
+| `#FFD9A8` | `layouts.jsx` | sample lamp light, warm white: lit entries of `ly-home-*-tablet` (2026-11-30) |
+| `#FFF4E8` | `layouts.jsx` | sample lamp light, neutral white (`ly-home-*-tablet`) |
+| `#FF9A6B` | `layouts.jsx` | sample lamp light, amber (`ly-home-*-tablet`) |
 | `#8FC8FF` | `components.jsx` | sample lamp light, sky |
 | `#B79CFF` | `components.jsx` | sample lamp light, violet |
 | `#9BE0B0` | `components.jsx` | sample lamp light, leaf |

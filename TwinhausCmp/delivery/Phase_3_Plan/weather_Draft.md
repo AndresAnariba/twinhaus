@@ -1,5 +1,5 @@
 # Plan: weather
-Spec: delivery/Phase_1_Spec/openspec/specs/weather/spec.md (R-1 to R-19, 37 scenarios)   Design: delivery/Phase_2_Design/weather_Approved.md
+Spec: delivery/Phase_1_Spec/openspec/specs/weather/spec.md (R-1 to R-19, 41 scenarios; updated 2026-11-30: R-1.5..R-1.7, R-5.1, R-19.2)   Design: delivery/Phase_2_Design/weather_Approved.md
 Depends on: _foundation (Contracts of `_foundation_Draft.md`, ADR-1), ha-connection (`ConnectionStatus.CERTIFICATE_CHANGED`). Built 11th. Foundation AQ-1 (decided 2026-11-30): weather owns its shared types in core;
   house-view shows the weather now in its late task T9 (house-view plan), dispatched in this unit after T1 to T5 and T11.
 Module: `feature/weather/` = `:feature:weather` (`kmp.feature`), package `com.twinhaus.feature.weather`   Screens: 1 (`ForecastScreen`, the next 24 hours, a `dialog` destination over the home view)
@@ -24,10 +24,10 @@ Core modules (only what this feature adds; rule of two: house-view shows the wea
 - core:data `weather/WeatherStateDto.kt`, `WeatherRemoteDataSource.kt`, `WeatherMapper.kt`, `WeatherRepositoryImpl.kt` + `WeatherRepositoryImplTest`; edits `LocalDataRepositoryImpl.kt` (+ test), the Koin `dataModule`
 - core:database `WeatherEntity.kt`, `WeatherDao.kt`, `ForecastHourEntity.kt`, `ForecastHourDao.kt`, `WeatherMigration.kt`; edits `AppDatabase.kt`, `databasePlatformModule`; `WeatherDaoTest`, `ForecastHourDaoTest`
 - core:network `fake/FakeHomeAssistantSocket.kt` (invented weather) + `FakeWeatherTest`; core:houseviewer `HouseViewerControllerTest` gains R_3_* cases (no weather in the 3D view)
-- core:ui `weather/NowUi.kt`, `weather/Now.kt`, `weather/NowHead.kt` (foundation OQ-1: Now and NowHead in core:ui; the placeholder is a state of both) + `NowTest`, `NowScreenshotTest`
+- core:ui `weather/NowUi.kt`, `weather/Now.kt` (foundation OQ-1: Now in core:ui; the placeholder is a state of it; `NowHead` left the design 2026-11-30: the tablet shows Now top left as the phone, R-5) + `NowTest`, `NowScreenshotTest`
 Changes outside the feature module: settings.gradle.kts (include ":feature:weather"), shared/build.gradle.kts, gradle/libs.versions.toml (`kotlinx-datetime` 0.8.0, this feature only),
   shared/.../navigation/AppNavHost.kt (weatherGraph call), shared/.../di/KoinInit.kt (weatherModule). Navigation test: shared/src/androidHostTest/kotlin/com/twinhaus/app/navigation/WeatherNavigationTest.kt
-For house-view T9 (its plan owns those files; AQ-1): `ObserveCurrentWeatherUseCase`, `WeatherReport`, `NowUi`, `Now`, `NowHead`, `ForecastRoute` as below; it maps `WeatherReport` to `NowUi` in its own mapper.
+For house-view T9 (its plan owns those files; AQ-1): `ObserveCurrentWeatherUseCase`, `WeatherReport`, `NowUi`, `Now`, `ForecastRoute` as below; it maps `WeatherReport` to `NowUi` in its own mapper.
 
 ## Contracts (signatures only; this section is the source of truth)
 core:domain: `enum class WeatherCondition(val key: String) { SUNNY("sunny"), CLEAR_NIGHT("clear-night"), PARTLY_CLOUDY("partlycloudy"), CLOUDY("cloudy"), FOG("fog"), RAINY("rainy"), POURING("pouring"),
@@ -52,10 +52,9 @@ core:data (internal): `@Serializable WeatherStateDto(entity_id: String, state: S
   Koin `dataModule`: `singleOf(::WeatherRemoteDataSource)`, `singleOf(::WeatherRepositoryImpl) { bind<WeatherRepository>() }`, `factoryOf(::ObserveCurrentWeatherUseCase)` (where the foundation binds core use cases).
 core:network fake: `FakeHomeAssistantSocket` lists `weather.example_home` (invented: rainy, 7 °C, wind 14 km/h, `supported_features` 3) and answers `weather.get_forecasts` hourly with 24 hours from the next full
   hour, in the sample order of the design's `DAY` (R-7.1, R-7.2). core:houseviewer: unchanged (no `setWeather`, `surroundings=none`, no `weather` or `wind` parameter in the URL; R-3).
-core:ui: `sealed interface NowUi { data object Waiting; data class Missing(val text: UiText); data class Shown(val temperature: String, val icon: AppIcons, val word: UiText, val wind: UiText?, val line: UiText, val isStale:
-  Boolean) }` (`line`: "Rainy, wind 14 km/h" of the head); `@Composable fun Now(now: NowUi, onClick: () -> Unit, modifier: Modifier = Modifier, plain: Boolean = false)` (ground, `on-canvas` inks; Waiting: the bars,
-  Missing: the caption, both without chevron and without click (OQ-14); Shown: one clickable block with chevron, stale inks); `@Composable fun NowHead(now: NowUi, onClick: () -> Unit, modifier: Modifier = Modifier)`
-  (PanelHead `trailing`: Waiting the head placeholder, Missing nothing (the consumer adds the summary line), Shown icon + figure, line, chevron).
+core:ui: `sealed interface NowUi { data object Waiting; data class Missing(val text: UiText); data class Shown(val temperature: String, val icon: AppIcons, val word: UiText, val wind: UiText?, val isStale:
+  Boolean) }`; `@Composable fun Now(now: NowUi, onClick: () -> Unit, modifier: Modifier = Modifier, plain: Boolean = false)` (ground, `on-canvas` inks; Waiting: the bars,
+  Missing: the caption, both without chevron and without click (OQ-14); Shown: one clickable block with chevron, stale inks); the same composable top left over the house on phone and tablet (house-view R-21.2, R-21.3).
 Domain (feature): `data class ForecastHour(val startsAt: Instant, val condition: WeatherCondition, val temperatureCelsius: Double)`; `enum class ForecastFetch { FETCHED, NOT_OFFERED }`;
   `sealed interface HourlyForecast { data object Waiting; data object NotAvailable; data class Known(val hours: List<ForecastHour>, val isStale: Boolean) }`   Errors: none of its own (ha-connection AQ-2)
 Repository: `interface ForecastRepository { fun observeHourly(entityId: String): Flow<List<ForecastHour>>; suspend fun refreshHourly(weather: CurrentWeather): AppResult<ForecastFetch> }`
@@ -81,7 +80,7 @@ Screen: `@Composable fun ForecastScreen(onClose: () -> Unit)`; Content: `@Compos
 Routes: `@Serializable data object ForecastRoute`
 Graph: `fun NavGraphBuilder.weatherGraph(onClose: () -> Unit)` registers `dialog<ForecastRoute>(dialogProperties = DialogProperties(usePlatformDefaultWidth = false))` (like foundation's MenuRoute; back dismisses
   the dialog, AQ-6). shared: onClose -> `navController.popBackStack<ForecastRoute>(inclusive = true)`; house-view's onOpenForecast -> `navController.navigate(ForecastRoute) { launchSingleTop = true }` (house-view T9).
-Test tags: `forecast_sheet`, `forecast_scrim`, `forecast_close`, `forecast_hours`, `forecast_hour_<index>` (0 to 23), `forecast_placeholder`, `forecast_not_available`; house-view's `house_weather` (on Now and NowHead).
+Test tags: `forecast_sheet`, `forecast_scrim`, `forecast_close`, `forecast_hours`, `forecast_hour_<index>` (0 to 23), `forecast_placeholder`, `forecast_not_available`; house-view's `house_weather` (on Now).
 Koin: `val weatherModule = module { singleOf(::ForecastRemoteDataSource); singleOf(::ForecastLocalDataSource); singleOf(::ForecastRepositoryImpl) { bind<ForecastRepository>() }; factoryOf(::ObserveHourlyForecastUseCase);
   viewModelOf(::ForecastViewModel) }`
 
@@ -119,7 +118,7 @@ classDiagram
   WeatherEntity : <<core:database>> +entityId, condition, temperatureCelsius, windSpeedKmh, supportsHourly, reportedUnit, updatedAt
   ForecastHourDao : <<core:database>> +observe(entityId), upsertAll(hours), deleteOutside(entityId, keepFrom), deleteAll()
   ForecastHourEntity : <<core:database>> +entityId, startsAt, condition, temperatureCelsius
-  NowUi : <<core:ui sealed>> Waiting, Missing(text), Shown(temperature, icon, word, wind, line, isStale)
+  NowUi : <<core:ui sealed>> Waiting, Missing(text), Shown(temperature, icon, word, wind, isStale)
   ForecastRoute ..> ForecastScreen : weatherGraph
   ForecastScreen --> ForecastViewModel : onAction
   ForecastViewModel --> ForecastUiState
@@ -161,18 +160,18 @@ T3 core:data weather   depends: T1, T2   Files: the core:data list above   Cover
    socket, DAO, ConnectionRepository): first of two entities, none -> NoWeather, Waiting before the first list, a state_changed with a new temperature and a new condition, stale by status, unavailable with and without a row, °F and mph converted, Beaufort -> no wind, supported_features 1 vs 3; LocalDataRepositoryImplTest (weather tables cleared)
 T4 core checks: fake and viewer   depends: T0   Files: core:network fake/FakeHomeAssistantSocket.kt, FakeWeatherTest; core:houseviewer HouseViewerControllerTest   Covers: R-7.1, R-7.2, R-3.1..R-3.4 Tests (tier 2): FakeWeatherTest (get_states lists weather.example_home; get_forecasts gives 24 hours from the next full hour); R_3_1..R_3_4 (the config URL sets `surroundings=none` and no `weather` or `wind`;
    no controller call produces `setWeather` or `setSurroundings`)
-T5 core:ui Now   depends: T0   Files: core/ui/.../weather/NowUi.kt, Now.kt, NowHead.kt, NowTest, NowScreenshotTest   Covers: R-1.1, R-1.2, R-4.1, R-9.2, R-10.1, R-11.1, R-13.1, R-14.1, R-14.2, R-15.1, R-19.1
-   Design: "Home level, the weather now" phone and tablet (Now, NowHead, NowPlaceholder)   Tests (tier 5): NowTest (Shown click calls onClick; Waiting and Missing take no click; one click target, no other control); (tier 6): NowScreenshotTest (each state, ground light and dark, head, no wind, stale, font scale 1.5)
+T5 core:ui Now   depends: T0   Files: core/ui/.../weather/NowUi.kt, Now.kt, NowTest, NowScreenshotTest   Covers: R-1.1, R-1.2, R-4.1, R-9.2, R-10.1, R-11.1, R-13.1, R-14.1, R-14.2, R-15.1, R-19.1
+   Design: "Home level, the weather now" phone and tablet (Now, NowPlaceholder; no NowHead)   Tests (tier 5): NowTest (Shown click calls onClick; Waiting and Missing take no click; one click target, no other control); (tier 6): NowScreenshotTest (each state, ground light and dark, no wind, stale, font scale 1.5)
 T6 Domain   depends: T1   Files: domain/**   Covers: R-1.3, R-8.1, R-8.2, R-11.1, R-18.1, R-18.2   Tests (tier 1): ObserveHourlyForecastUseCaseTest (virtual time: refresh at start, again after 60 min, not before;
    a new collection refreshes; NotAvailable without supportsHourly and after NOT_OFFERED; the next 24 from the full hour; failed refresh keeps the hours; stale passes through; Waiting and NoWeather -> Waiting)
 T7 Data   depends: T2, T6   Files: data/**   Covers: R-1.3, R-6.1 (°F response), R-8.2, R-12.1..R-12.3 (fields)   Tests (tier 2): ForecastRepositoryImplTest (the exact call_service payload; response parsing; °F to Celsius; no entity key or empty list -> NOT_OFFERED; Failure passes through; replace keeps the old rows until the new ones are in)
 T8 ViewModel   depends: T6   Files: presentation/forecast/ForecastViewModel.kt, ForecastUiState.kt, ForecastAction.kt, ForecastEvent.kt, presentation/model/**   Covers: R-6.1..R-6.4, R-8.2, R-11.1, R-12.1..R-12.3,
    R-18.1   Tests (tier 4): ForecastViewModelTest (each HourlyForecast state; OnCloseClick and OnScrimClick send Close; °C/°F and 12/24-hour follow a settings change in place; resubscribe after 5 s refetches); ForecastRowUiMapperTest (Tomorrow before 00:00, "12 AM", "−1°", 15 words and icons)
-T9 Content   depends: T8   Files: ForecastContent.kt, components/*, strings.xml, WeatherFixtures, ConditionsSpecimen.kt   Design: "Next 24 hours" phone and tablet, "The hours table and the conditions" Covers: R-1.3, R-4.1, R-8.2, R-9.2, R-11.1, R-12.1..R-12.3, R-14.1, R-14.2, R-15.1 (forecast placeholder)   Tests (tier 5): ForecastContentTest (each state shows its elements; 24 rows with hour, word,
+T9 Content   depends: T8   Files: ForecastContent.kt, components/*, strings.xml, WeatherFixtures, ConditionsSpecimen.kt   Design: "Next 24 hours" phone and tablet, "The hours table and the conditions" Covers: R-1.3, R-4.1, R-8.2, R-9.2, R-11.1, R-12.1..R-12.3, R-14.1, R-14.2, R-15.1 (forecast placeholder), R-19.2 (the hours in the control panel: phone AppSheet, tablet AppSidePanel)   Tests (tier 5): ForecastContentTest (each state shows its elements; 24 rows with hour, word,
    temperature; close and scrim send their Actions; no other control); (tier 6): ForecastScreenshotTest per `forecast-*`, `hours-*`, `conditions-set*` entry of weather.visual.json (home view under the scrim is a placeholder slot), plus font scale 1.5 for forecast-content and forecast-content-tablet. The `home-*` entries are house screens: house-view T9's HouseScreenshotTest.
 T10 Screen   depends: T9   Files: ForecastScreen.kt (koinViewModel, collectAsStateWithLifecycle, ObserveAsEvents: Close -> onClose)   Covers: R-18.1 (collection stops in the background)   Tests: E2E E2, E3
-T11 Integration   depends: T3, T7, T10   Files: shared/.../AppNavHost.kt (onClose), KoinInit.kt (weatherModule)   Covers: R-19.1 (destination)   Tests (tier 7): WeatherNavigationTest (ForecastRoute opens as a dialog over HouseRoute; onClose pops it and HouseRoute is current; back closes it)
-then house-view T9 (house-view's plan): Now on the ground, NowHead in the tablet head, `house_weather`, OnWeatherClick -> onOpenForecast, hidden away from home level; Covers here: R-1.1, R-1.2, R-1.4, R-5.1, R-6.1, R-6.2, R-10.1, R-11.1, R-13.2, R-16.1, R-16.2, R-19.1 (tiers 4, 5, 6 `home-*`, 7)
+T11 Integration   depends: T3, T7, T10   Files: shared/.../AppNavHost.kt (onClose), KoinInit.kt (weatherModule)   Covers: R-19.1, R-19.2 (destination)   Tests (tier 7): WeatherNavigationTest (ForecastRoute opens as a dialog over HouseRoute; onClose pops it and HouseRoute is current; back closes it)
+then house-view T9 (house-view's plan): Now on the ground top left on phone and tablet (none in the panel), `house_weather`, OnWeatherClick -> onOpenForecast, `weatherVisible` false at Room, Device and Zone; Covers here: R-1.1, R-1.2, R-1.4, R-1.5, R-1.6, R-5.1, R-6.1, R-6.2, R-10.1, R-11.1, R-13.2, R-16.1, R-16.2, R-19.1, R-19.2 (tiers 4, 5, 6 `home-*`, 7); R-1.7 (zone) in house-view's T11, which adds the Zone level
 
 ## End-to-end check (run on a device in build step B2, mock variant, example home, fake Home Assistant connected)
 | Row | Scenario | Mock data | Steps (selectors) | Expected in layout |
@@ -181,7 +180,7 @@ then house-view T9 (house-view's plan): Now on the ground, NowHead in the tablet
 | E2 | R-19.1, R-7.2, R-1.3, R-12.1..R-12.3 | fake 24 hours | tap id=house_weather --wait=1500 | id=forecast_sheet, text=Next 24 hours, id=forecast_hour_0 with an hour, a word and text=/°/ |
 | E3 | R-19.1 (close) | same | (after E2) tap id=forecast_close --wait=1000; tap id=house_weather; back --wait=1000 | no id=forecast_sheet both times; id=house_weather |
 | E4 | R-6.2, R-6.4 | same | open Settings > Units (settings plan's tags), choose °C and 24-hour; back to home; tap id=house_weather | text=/\d\d:00/ in id=forecast_hours, temperatures without "F" |
-| E5 | R-16.1 | same | tap id=house_place_room_bedroom --wait=1500 | no id=house_weather |
+| E5 | R-16.1, R-1.5 | same | tap id=house_place_room_bedroom --wait=1500; then tap id=house_head_close --wait=1500 | no id=house_weather; then id=house_weather again (house-view R-21.7) |
 | E6 | R-1.4 | same | scroll id=house_sheet up --wait=1000 | no id=forecast_hours, no text=Next 24 hours |
 | E7 | R-3.1, R-4.1 | fake weather rainy | launch --wait=8000; capture | id=house_viewer shows no rain (looked at); no control to set the weather |
 
@@ -190,7 +189,7 @@ then house-view T9 (house-view's plan): Now on the ground, NowHead in the tablet
 |---|---|---|---|
 | R-1.1, R-1.2, R-13.1, R-14.1, R-14.2 | T3, T5, T8 (R-14), T9 (R-14), hv-T9 | 2, 4, 5, 6 | E1 |
 | R-1.3, R-12.1, R-12.2, R-12.3 | T6, T7, T8, T9 | 1, 2, 4, 5, 6 | E2 |
-| R-1.4, R-5.1, R-16.1, R-16.2 | T5 (NowHead), hv-T9 | 4, 5, 6 | E5 (R-16.1), E6 (R-1.4); tablet none |
+| R-1.4, R-1.5, R-1.6, R-1.7, R-5.1, R-16.1, R-16.2 | T5, hv-T9, hv-T11 (R-1.7) | 4, 5, 6 (`home-*-tablet`: Now top left, none in the panel) | E5 (R-16.1, R-1.5), E6 (R-1.4); device, zone and tablet none |
 | R-2.1, R-2.2, R-9.1 | T1, T3 | 1, 2 | none (a changing HA value; one fake entity) |
 | R-3.1, R-3.2, R-3.3, R-3.4 | T4 | houseviewer controller test (section 14) | E7 (R-3.1) |
 | R-4.1, R-9.2 | T5, T9 | 5 | E7 (R-4.1) |
@@ -200,7 +199,7 @@ then house-view T9 (house-view's plan): Now on the ground, NowHead in the tablet
 | R-10.1, R-15.1 | T3, T5, T9 (R-15.1), hv-T9 | 2, 5, 6 | none |
 | R-11.1 | T2, T3, T5, T6, T8, T9, hv-T9 | 1, 2, 3, 4, 5, 6 | none (needs a lost connection) |
 | R-18.1, R-18.2 | T6, T8, T10 | 1, 4 | none (time) |
-| R-19.1 | T5, T11, hv-T9 | 5, 7 | E2, E3 |
+| R-19.1, R-19.2 | T5, T9 (R-19.2), T11, hv-T9 | 5, 6, 7 | E2, E3 |
 
 ## Architecture questions
 (each question carries one tag in square brackets: blocking or non-blocking; the human changes it to resolved)
@@ -217,4 +216,4 @@ then house-view T9 (house-view's plan): Now on the ground, NowHead in the tablet
   through Actions.
 
 ## Review checklist (for the human)
-- Do the contracts express the spec? Does the diagram match the contracts? Every layer present, a mapper per model pair, use cases between ViewModel and repository? Routing only through lambdas? What moves into core (current weather, its tables, Now/NowHead, unit conversion), and is the rule of two met (AQ-1 to AQ-3)?
+- Do the contracts express the spec? Does the diagram match the contracts? Every layer present, a mapper per model pair, use cases between ViewModel and repository? Routing only through lambdas? What moves into core (current weather, its tables, Now, unit conversion), and is the rule of two met (AQ-1 to AQ-3)?

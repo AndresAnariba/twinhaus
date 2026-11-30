@@ -9,8 +9,9 @@ New components: none. Shared, added with the design review: `ActionTile state="s
 (`00-foundation-spec.md`, section 8). Local: `Actions`, `HomePanel`, `RoomPanel`.
 Still asked of the shared files (section 8): a two-line label in `ActionTile`, and a switched
 tile that is disabled.
-Status: drawn 2026-11-29; design review round 1 worked in (section 10, point 8); waits for
-the owner.
+Status: drawn 2026-11-29; design review round 1 worked in (section 10, point 8). Spec update
+of house-view and weather 2026-11-30: the two home tablet boards redrawn (section 10, point 9),
+no id changed; waits for the owner.
 
 Sections: 1 The action tile, 2 Words, 3 Home level, 4 Room panel, 5 Failed and not
 connected, 6 Interactions, 7 Motion, 8 Local compositions and gaps, 9 Raw values,
@@ -73,8 +74,9 @@ The shared `ActionTile` (`00-foundation-spec.md`, section 8): `size-tile` high, 
 `PanelHead` "Home" with one line about the house, then the grid. On a phone the sheet at rest
 holds exactly this: head (74) and two rows of tiles (120) are 194 of the 212 the sheet at
 rest shows, so the block is whole and nothing is cut (OQ-14 of the app notes; foundation
-11.2). On a tablet the same block opens the panel beside the model, and the rooms (house-view)
-follow under the caption "Rooms" (R-15.1).
+11.2). On a tablet the same block opens the panel beside the model, and house-view's entries
+follow (R-15.1): "Rooms", the rooms A to Z as `Place` tiles with their switch, then at the
+bottom "Zones", the zones as `Place` tiles in two columns (house-view R-20).
 
 | Board | What is shown | Scenario |
 |---|---|---|
@@ -85,12 +87,14 @@ follow under the caption "Rooms" (R-15.1).
 | `qa-home-lowest` | "All radiators / to lowest" on two balanced lines | R-8.2, R-23.2 |
 | `qa-home-mixed-night` | "Turn radiators down"; a home without a robot vacuum: three tiles | R-18, R-23.3 |
 | `qa-home-failed-night`, `qa-home-offline-night` | section 5 | R-13, R-14, R-24 |
-| `qa-home-rest-tablet`, `qa-home-switched-night-tablet` | the panel beside the model, the weather now in its head (`NowHead`), the rooms under the actions | R-15.1, R-9.1 |
+| `qa-home-rest-tablet`, `qa-home-switched-night-tablet` | the panel beside the model: the actions, the rooms, the zones at the bottom; the weather now on the ground top left (`Now`) | R-15.1, R-9.1 |
 
 The line under "Home" follows the state of the house, so it is the second place that shows
-an action has acted. On a tablet the weather stands in the panel's head, as on every home
-panel (`11-weather-spec.md`, sections 6 and 9; the values of `WEATHER` are weather's). The
-weather on the ground of a phone (house-view, weather) is not on these boards.
+an action has acted. On a tablet the weather stands on the ground top left, as on a phone,
+never in the panel (house-view R-11.6, R-21.3; `02-house-view-spec.md`, section 2b; the values
+of `WEATHER` are weather's). The phone boards here leave it out: they show the sheet.
+The entries keep their light while an action acts: the actions leave the lamps alone, so
+`qa-home-switched-night-tablet` has the same lit entries as the night house.
 
 ## 4 Room panel (`qa-room-*`)
 
@@ -169,9 +173,10 @@ A room without devices has no tiles (`dc-room-empty` stays as drawn). A zone has
 ## 8 Local compositions and gaps
 
 Local in `quick-actions.jsx`: `Actions` (the grid of `ActionTile`s for a scope), `HomePanel`,
-`RoomPanel`. They belong to this feature; the rooms under the actions on a tablet and the
-device rows are sample content of house-view and device-control. The numbers agree across
-`HOME`, `ROOM_LIST` and `ROOMS` (at night Living room 4 lights, Bedroom 1, Hall 1, the house 6).
+`RoomPanel`. They belong to this feature; the rooms and zones under the actions on a tablet
+(`Place`) and the device rows are sample content of house-view and device-control. The numbers
+agree across `HOME`, `ROOM_LIST`, `ZONES` and `ROOMS` (at night Living room 4 lights, Bedroom 1,
+Hall 1, the house 6; an entry's light is the lamps of `ROOMS` that are on).
 
 Shared change made with the review: `ActionTile state="switched"`, specimen on
 `cp-buttons-states`; `active` (ink) is unchanged and no longer used by a quick action.
@@ -221,3 +226,8 @@ Also raw, and not design values: `VIEW` (stand-ins for the viewer's room cameras
    lines; 7 `qa-room-failed-night` pulled up; 8 `qa-home-all-night` (the id the review
    proposed, `qa-home-switched-all-night`, does not pass the id rule of `check.py`); 10 the
    titles and the reference board for R-9.1.
+9. Spec update of house-view and weather (2026-11-30, owner; house-view R-11.6, R-20, R-21.3):
+   `qa-home-rest-tablet` and `qa-home-switched-night-tablet` redrawn as `hv-home-rest-tablet`:
+   no weather in the panel's head, the weather (`Now`) on the ground top left; under the
+   actions the rooms as `Place` tiles (they were rows with a line each), then the zones at the
+   bottom. The shared `NowHead` lost its last user and left `shared-house.jsx`.

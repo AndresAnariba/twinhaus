@@ -7,7 +7,7 @@
  *
  * Exposes on window.TH:
  *   StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, Mic, Scrim,
- *   AppBar, Menu, PanelHead, Page, HouseScreen, Now, NowHead (the weather now),
+ *   AppBar, Menu, PanelHead, Page, HouseScreen, Now (the weather now on the ground, phone and tablet),
  *   DeviceControl, DeviceList, LampTile, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
  *
  * The house is the committed render of the invented example home, by path. Nothing is
@@ -367,7 +367,7 @@
   const inline = (gap) => ({ display: 'flex', alignItems: 'center', gap: v(gap) });
   const opens = (tone) => <span style={{ display: 'flex', color: v(tone) }}><Icon name="chevron" size="icon-sm" /></span>;
   const condition = (now, size, stale) => <span style={{ display: 'flex', opacity: stale ? v('opacity-disabled') : 1 }}><Icon name={now.condition} size={size} /></span>;
-  /* On the ground of a phone: the figure, and beside it the condition over the wind. Ink on-canvas: it follows the
+  /* On the ground top left, phone and tablet: the figure, and beside it the condition over the wind. Ink on-canvas: it follows the
      house. plain: only the first ink, for the ground between day and night (12-daylight-spec.md, section 4). */
   function Now({ now, stale, plain }) {
     const main = stale ? 'on-canvas-secondary' : 'on-canvas';
@@ -382,20 +382,6 @@
           </div>
           {opens(second)}
         </div>
-      </div>
-    );
-  }
-  /* In the head of the tablet's panel (PanelHead trailing): icon and figure on the line of "Home", the condition
-     and the wind on the summary's line, the chevron after both. The home stays the largest thing in its panel. */
-  function NowHead({ now, stale }) {
-    const main = stale ? 'text-secondary' : 'text';
-    return (
-      <div style={{ flex: 'none', ...inline('space-2') }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-          <div style={{ ...inline('space-2'), color: v(main) }}>{condition(now, 'icon', stale)}<Text role="headline" tone={main}>{now.temperature}</Text></div>
-          <Text role="caption" tone="text-secondary" style={{ marginTop: v('space-1'), whiteSpace: 'nowrap' }}>{now.line}</Text>
-        </div>
-        {opens('text-tertiary')}
       </div>
     );
   }
@@ -589,7 +575,7 @@
   }
 
   Object.assign(TH, {
-    StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar, Menu, Page, HouseScreen, Now, NowHead,
+    StatusBar, NavHandle, House, TopControls, CanvasText, Sheet, SidePanel, PanelHead, Mic, Scrim, AppBar, Menu, Page, HouseScreen, Now,
     DeviceControl, DeviceList, LampTile, LightBands, LampPanel, RadiatorPanel, SpeakerPanel, VacuumPanel
   });
 })();

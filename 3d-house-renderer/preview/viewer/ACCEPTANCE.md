@@ -140,8 +140,8 @@ native text.
 
 ## 3 Requests for partial and missing items
 
-Each request lists the behaviour, then the acceptance criteria. "Proposal for the owner"
-marks a point the owner still has to confirm; it is not accepted until they do.
+Each request lists the behaviour, then the acceptance criteria. The points the handover left
+to the owner were answered on 2026-11-30 and are marked "confirmed by the owner".
 
 ### 3.1 Device close-up: `focusDevice(deviceId | null, { animate })` (C-5, C-19)
 
@@ -157,8 +157,8 @@ Behaviour:
   `resetCamera()` also end the close-up. A ceiling device is shown, because its room is open.
 - The close-up becomes the framing of the level: a double tap while zoomed in returns to it
   (R-6.7), pinch out may go back to the room framing but not further (R-6.5), gestures work
-  as at room level (R-6.9), taps follow the room-level rules (R-14). **Proposal for the
-  owner:** both framing rules (R-6.7 and R-6.5).
+  as at room level (R-6.9), taps follow the room-level rules (R-14). Both framing rules
+  (R-6.7 and R-6.5) were confirmed by the owner on 2026-11-30.
 - `cameraChanged` gains `focusedDevice`. `isDefault` is true at the close-up framing.
 - The app will not fake this with `setView`: `setView` does not know where the device is.
 
@@ -174,6 +174,8 @@ Acceptance, `tools/check_focus_device.py`:
 - [ ] 3.1-f: `focusRoom(...)` and `resetCamera()` end the close-up (`focusedDevice` is null).
 - [ ] 3.1-g: `cameraChanged` carries `focusedDevice`, and `isDefault` is true at the close-up.
 - [ ] 3.1-h: By hand, on a phone: the close-up does not look coarse.
+- [ ] 3.1-i: At the close-up, a double tap while zoomed in returns to the close-up framing,
+  and pinching out goes back to the room framing but not further.
 
 ### 3.2 Padding that animates, and re-framing on resize (C-8)
 
@@ -316,8 +318,8 @@ Behaviour:
 
 - Camera changes (`focusRoom`, `focusDevice`, `resetCamera`, padding) do not fly. The new view
   cross-fades in over about 0.2 s. Gestures follow the finger as usual.
-- Working animations: **proposal for the owner**, a still glow instead of moving rings,
-  rising lines or a driving robot.
+- Working animations become a still glow instead of moving rings, rising lines or a driving
+  robot (confirmed by the owner on 2026-11-30).
 
 Acceptance, `tools/check_reduced_motion.py`:
 
@@ -325,6 +327,8 @@ Acceptance, `tools/check_reduced_motion.py`:
   frame shows a camera between the two views.
 - [ ] 3.8-b: `setReducedMotion(true)` after `ready` has the same effect; `false` brings the
   moves back.
+- [ ] 3.8-c: With reduced motion, a heating radiator, a playing speaker and a cleaning robot
+  show a still glow, and `whenIdle()` resolves while they work.
 
 ### 3.9 Errors (C-22)
 
@@ -347,7 +351,8 @@ Acceptance, `tools/check_errors.py`:
 
 ### 3.10 Performance (C-24)
 
-There is no budget in the app's specs; the numbers are proposals for the owner.
+There is no budget in the app's specs. The owner confirmed these rules on 2026-11-30. Time
+limits (start time, smoothness) follow once they have been measured on the owner's phone.
 
 Behaviour:
 
@@ -364,6 +369,8 @@ Acceptance, `tools/check_perf.py`:
   throttled browser profile.
 - [ ] 3.10-c: The device pixel ratio is capped at 2.
 - [ ] 3.10-d: `BRIDGE.md` confirms that a paused WebView draws nothing and resumes cleanly.
+- [ ] 3.10-e: After the first measurements on the owner's phone, time limits for the start
+  and for smoothness are proposed to the owner, and added here once approved.
 
 ### 3.11 What `ready` should add
 
@@ -394,8 +401,9 @@ as checks in the panel, no close-up).
 Acceptance:
 
 - [ ] 4-a: With this load string, `weather=sunny&wind=0` and `surroundings=none` draw no
-  cloud shadow, no sky and no sun disc, and the house's own sun (`manifest.house.sun`) stays
-  fixed. `BRIDGE.md` says so.
+  cloud shadow, no sky and no sun disc, and the light on the house does not move. The first
+  version's house has the sun baked in and no `manifest.house.sun` (6.2); with a house that
+  has one, the house's own sun stays fixed. `BRIDGE.md` says so.
 - [ ] 4-b: Nothing on the list above appears while the app uses only the calls of section 2
   and section 3.
 
@@ -417,7 +425,7 @@ The items can land one at a time; `ready.capabilities` (3.11) tells the app whic
 ## 6 Added by the renderer side
 
 Not part of the app's handover. Points the renderer knows from its own work that bear on
-accepting a version for the app.
+accepting a version for the app. The owner confirmed all three on 2026-11-30.
 
 ### 6.1 A version is accepted on the owner's phone, not only in the browser
 
@@ -430,18 +438,30 @@ older viewer, on and off, with nothing changed. The investigation is in
   load string: several starts, and some time drawing continuously (gestures, lamp fades). The
   previous version is started as often, in turns, so a failure can be pinned on the change.
 
-### 6.2 Which house build the first version ships (decision for the owner)
+### 6.2 The first version ships the house with the sun baked in
 
 In 1.6 a manifest with `house.sun` makes the viewer draw the sun's shadows live, from a fixed
 position when nothing calls `setSun`. That live shadow map is the first suspect for the blank
 view on the owner's phone (H2a in the investigation). A house built with the sun baked into
-its lightmap (no `house.sun` in the manifest) has no live shadow map for the sun. Which of
-the two the first version uses is open. Criterion 4-a depends on it.
+its lightmap (no `house.sun` in the manifest) has no live shadow map for the sun.
 
-### 6.3 A context loss that does not come back (proposal)
+The owner decided on 2026-11-30: the first version uses the house with the sun baked in, like
+the house files from before 1.6. Since 1.6 the build always bakes the sky only
+(`renderer/build_house.py`), so this needs a build option again.
+
+- [ ] 6.2-a: `tools/build.py` can build a house with the sun baked into the lightmap, and
+  its manifest has no `house.sun`. The option is in the renderer's README.
+- [ ] 6.2-b: With such a house the viewer creates no live shadow map for the sun.
+- [ ] 6.2-c: By hand: the house looks as lit as with the house files from before 1.6, by
+  day and at night.
+
+### 6.3 A context loss that does not come back
 
 1.3 already recovers from a lost graphics context in the browser (`check_lamps.py` forces
 one). On the owner's phone a context loss caused by the driver left the view blank, and the
 picture did not come back. A forced `WEBGL_lose_context` in a desktop browser does not show
-this, so 3.9-b alone does not cover it. Proposal: if the picture is not back within a few
-seconds after `context-lost`, the viewer emits a fatal `error`, so the app reloads it.
+this, so 3.9-b alone does not cover it.
+
+- [ ] 6.3-a: If the picture is not back within a few seconds after `context-lost`, the viewer
+  emits `error {code: "context-lost", fatal: true}`, so the app handles it as its spec says
+  (house-view R-9). The delay is documented in `BRIDGE.md`.

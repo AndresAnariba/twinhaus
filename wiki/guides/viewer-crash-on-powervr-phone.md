@@ -9,7 +9,7 @@ sources:
   - resource: /decisions/0005-3d-display-layer.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T20:40:00Z'
+  at: '2026-11-30T12:30:00Z'
 ---
 
 # Sun and weather viewer crashes on a PowerVR phone (open investigation)
@@ -103,6 +103,10 @@ on a phone that is known to be in a good state.
 
 ## What was changed, and what it is worth
 
+These changes are not on `main`. Since 2026-11-30 they are on the local branch
+`v2-sun-weather`, together with the app's weather test panel, parked for the second version.
+`main` keeps viewer 1.6 as it was committed.
+
 | Change | Verified on the phone? |
 |---|---|
 | Canvases that become textures are created with `willReadFrequently` (`paintCanvas` in `shaderkit.js`) | Yes: failure A is gone |
@@ -129,6 +133,9 @@ on a phone that is known to be in a good state.
 5. Until the cause is known, the live sun must not be the default on a phone. A house built
    with the sun in its lightmap (no `house.sun` in the manifest) runs without the sun's
    shadow map; whether viewer 1.6 is stable in that mode on this phone was not tested.
+   Decided by the owner on 2026-11-30: the first app version ships the house with the sun
+   baked in, and every viewer version is accepted only after it ran on the owner's phone
+   (`3d-house-renderer/preview/viewer/ACCEPTANCE.md`, section 6).
 
 ## How the tests were done
 

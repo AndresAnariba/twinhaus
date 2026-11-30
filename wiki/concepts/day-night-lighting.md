@@ -10,7 +10,7 @@ sources:
   - resource: /concepts/app-design.md
 generated:
   by: claude-code/claude-fable-5-2
-  at: '2026-11-28T20:40:00Z'
+  at: '2026-11-30T12:30:00Z'
 ---
 
 # Sun, weather and garden in the 3D view
@@ -23,6 +23,11 @@ generated:
 > the same day to leave the garden out for now (they did not like its look): the code stays,
 > the house stands on the plain background unless the garden is asked for. And night is to
 > be as bright as it was with the old day and night switch, not darker.
+>
+> **2026-11-30:** the garden-on-request and brighter-night changes, the crash fix and the
+> app's weather test panel are parked on the local branch `v2-sun-weather`; `main` keeps
+> bridge 1.6 as committed. The first app version ships the house with the sun baked in (no
+> live sun), as recorded in `3d-house-renderer/preview/viewer/ACCEPTANCE.md`, section 6.
 
 Built in the viewer on 2026-11-28 (bridge 1.6, schemas 1.3). Until then this page was a parked
 idea. The app still has to pass the values of
